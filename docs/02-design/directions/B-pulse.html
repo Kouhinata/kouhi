@@ -1,0 +1,483 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Kouhi — Direction B · Pulse</title>
+<style>
+  :root{
+    --ink:#15152B; --ink-2:#0E0E20; --card:#232348; --card-2:#2E2E5E;
+    --line:rgba(255,255,255,.10); --line-2:rgba(255,255,255,.06);
+    --text:#F7F4FF; --muted:#A9A4D4; --faint:#7E79AC;
+    --sun:#FFB23E; --sun-ink:#2A1A00; --mint:#6FE0C8; --coral:#FF7A6B;
+    --cream:#FBF6EC; --cream-2:#F0E7D6; --cocoa:#262034;
+    --sans:"SF Pro Display",system-ui,-apple-system,"Roboto","Noto Sans",sans-serif;
+  }
+  *{box-sizing:border-box}
+  html,body{margin:0}
+  body{
+    background:#0B0B1A;color:#F7F4FF;font-family:var(--sans);
+    -webkit-font-smoothing:antialiased;padding:22px 14px 44px;
+    background-image:radial-gradient(60% 30% at 82% 0%, rgba(111,224,200,.10), transparent 70%), radial-gradient(50% 26% at 8% 6%, rgba(255,178,62,.10), transparent 70%);
+    background-repeat:no-repeat;
+  }
+  .page{max-width:1280px;margin:0 auto}
+
+  .head{display:flex;flex-wrap:wrap;gap:14px 24px;align-items:flex-end;justify-content:space-between;max-width:860px;margin:0 auto 16px}
+  .eyebrow{font-size:10.5px;letter-spacing:.22em;text-transform:uppercase;color:var(--faint);font-weight:800}
+  h1.dir{font-size:clamp(32px,5.4vw,46px);line-height:.98;margin:7px 0 7px;font-weight:800;letter-spacing:-.035em;color:#fff}
+  h1.dir em{color:var(--sun);font-style:normal}
+  .tagline{font-size:15px;line-height:1.5;color:var(--muted);margin:0;max-width:460px}
+  .swatches{display:flex;gap:10px;align-items:center}
+  .swatch{width:26px;height:26px;border-radius:50%;box-shadow:inset 0 0 0 1px rgba(255,255,255,.18)}
+  .meta-line{font-size:11px;letter-spacing:.04em;color:var(--faint);margin-top:8px;text-align:right}
+
+  .tabs{display:flex;gap:8px;justify-content:center;margin:18px auto 18px;flex-wrap:wrap}
+  .tab{font:800 11.5px/1 var(--sans);letter-spacing:.08em;text-transform:uppercase;color:var(--muted);background:var(--card);border:1px solid var(--line);border-radius:999px;padding:12px 18px;cursor:pointer;min-height:40px;transition:background .2s,color .2s}
+  .tab.on{background:var(--sun);color:var(--sun-ink);border-color:var(--sun)}
+  .tab:focus-visible{outline:2px solid var(--mint);outline-offset:2px}
+
+  .stage{display:flex;flex-direction:column;align-items:center;gap:26px}
+  .screen{display:none;flex-direction:column;align-items:center;gap:12px;width:100%}
+  .screen.active{display:flex}
+  .hint{font-size:11.5px;color:var(--faint);letter-spacing:.02em;text-align:center;margin:0}
+  .phone-wrap{width:100%;max-width:390px;position:relative}
+  .phone{
+    width:390px;height:844px;transform-origin:top left;position:relative;overflow:hidden;
+    border-radius:40px;background:var(--ink);
+    box-shadow:0 0 0 7px #05050E, 0 0 0 8px rgba(255,255,255,.08), 0 34px 70px -20px rgba(0,0,0,.9), 0 0 80px -30px rgba(255,178,62,.35);
+  }
+  .phone.light-paper{background:var(--cream)}
+  .status{height:36px;display:flex;align-items:center;justify-content:space-between;padding:7px 24px 0;font:700 12px var(--sans);letter-spacing:.01em;position:relative;z-index:30}
+  .status .st-icons{display:flex;gap:5px;align-items:center}
+  .status svg{display:block}
+  .gesture{position:absolute;left:50%;bottom:7px;width:108px;height:4px;border-radius:4px;transform:translateX(-50%);background:rgba(255,255,255,.36);z-index:40}
+  .light-paper .gesture{background:rgba(38,32,52,.28)}
+  .ic{display:block;width:22px;height:22px;stroke:currentColor;fill:none;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+
+  /* ================= LIBRARY ================= */
+  .lib{position:absolute;inset:36px 0 0 0;display:flex;flex-direction:column;padding-bottom:92px}
+  .lib-head{display:flex;align-items:center;justify-content:space-between;padding:4px 20px 0}
+  .lib-head h2{font-size:34px;line-height:1;font-weight:800;letter-spacing:-.035em;margin:0;color:#fff}
+  .lib-head p{margin:6px 0 0;font-size:12.5px;color:var(--muted);font-weight:600}
+  .glass-btn{width:44px;height:44px;border-radius:50%;background:var(--card);border:1px solid var(--line);color:var(--text);display:flex;align-items:center;justify-content:center;padding:0;cursor:pointer}
+  .glass-btn:hover{background:var(--card-2)}
+  .lib-tools{display:flex;gap:8px}
+
+  .search{display:flex;align-items:center;gap:10px;margin:12px 20px 0;height:46px;border-radius:999px;background:var(--card);border:1px solid var(--line);padding:0 8px 0 16px}
+  .search .ic{width:20px;height:20px;color:var(--muted);flex:none}
+  .search input{flex:1;border:0;background:transparent;font:600 14px var(--sans);color:#fff;outline:none;min-width:0}
+  .search input::placeholder{color:var(--muted);opacity:1}
+  .search .mini{width:36px;height:36px;border-radius:50%;background:var(--card-2);border:0;display:flex;align-items:center;justify-content:center;color:var(--text);flex:none;padding:0}
+  .search .mini .ic{width:17px;height:17px;color:var(--text)}
+
+  .chips{display:flex;gap:8px;padding:10px 20px 0;overflow:hidden}
+  .chip{flex:none;height:36px;border-radius:999px;padding:0 14px;background:var(--card);border:1px solid var(--line);color:var(--text);font:800 12.5px var(--sans);display:flex;align-items:center;gap:6px;cursor:pointer}
+  .chip b{font-weight:700;color:var(--faint)}
+  .chip.on{background:var(--sun);border-color:var(--sun);color:var(--sun-ink)}
+  .chip.on b{color:rgba(42,26,0,.6)}
+
+  .hero{position:relative;margin:12px 20px 0;border-radius:28px;padding:13px 18px 13px;height:138px;overflow:hidden;background:linear-gradient(118deg,#15766F 0%,#1E4B6E 52%,#2D2F78 100%);box-shadow:0 18px 34px -18px rgba(0,0,0,.8);display:flex;flex-direction:column;justify-content:space-between}
+  .hero::before{content:"";position:absolute;right:-28px;top:-36px;width:150px;height:150px;border-radius:50%;background:radial-gradient(circle at 35% 35%, rgba(255,255,255,.5), rgba(255,178,62,.55) 40%, rgba(255,178,62,0) 70%)}
+  .hero::after{content:"";position:absolute;left:-30px;bottom:-60px;width:130px;height:130px;border-radius:50%;background:radial-gradient(circle at 50% 50%, rgba(111,224,200,.45), rgba(111,224,200,0) 70%)}
+  .hero>*{position:relative;z-index:1}
+  .hero .kick{align-self:flex-start;background:var(--sun);color:var(--sun-ink);font:800 9.5px var(--sans);letter-spacing:.12em;text-transform:uppercase;padding:6px 10px;border-radius:999px}
+  .hero h3{font-size:22px;line-height:1.08;font-weight:800;letter-spacing:-.02em;margin:6px 0 1px;color:#fff}
+  .hero .by{font-size:12.5px;font-weight:600;color:rgba(255,255,255,.78)}
+  .hero .prog{display:flex;align-items:center;gap:12px;margin-top:8px}
+  .hero .bar{flex:1;height:8px;border-radius:999px;background:rgba(255,255,255,.22);overflow:hidden}
+  .hero .bar i{display:block;height:100%;width:62%;border-radius:999px;background:var(--sun)}
+  .hero .prog b{font-size:13px;font-weight:800;color:#fff;font-variant-numeric:tabular-nums}
+
+  .sec{display:flex;align-items:baseline;justify-content:space-between;padding:14px 22px 8px}
+  .sec b{font-size:17px;font-weight:800;letter-spacing:-.01em}
+  .sec a{font-size:12.5px;font-weight:800;color:var(--sun);text-decoration:none}
+
+  .grid{display:grid;grid-template-columns:1fr 1fr;gap:12px;padding:0 20px}
+  .card{background:var(--card);border:1px solid var(--line);border-radius:22px;padding:8px 8px 11px;text-decoration:none;color:inherit;display:block}
+  .card .art{position:relative;height:94px;border-radius:16px;overflow:hidden;box-shadow:inset 0 0 0 1px rgba(255,255,255,.10)}
+  .card .badge{position:absolute;left:8px;top:8px;font:800 9px var(--sans);letter-spacing:.1em;text-transform:uppercase;background:rgba(12,12,30,.62);color:#fff;padding:4px 8px;border-radius:999px;backdrop-filter:blur(4px)}
+  .card .pct{position:absolute;right:8px;bottom:8px;font:800 9.5px var(--sans);letter-spacing:.04em;background:rgba(12,12,30,.66);color:#fff;padding:4px 8px;border-radius:999px}
+  .card h4{margin:8px 4px 2px;font-size:14px;line-height:1.2;font-weight:800;letter-spacing:-.005em;color:#fff;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .card p{margin:0 4px;font-size:11.5px;font-weight:600;color:var(--muted)}
+  .art-a{background:radial-gradient(circle at 72% 30%, #FFD28A 0 16%, rgba(255,210,138,.25) 17% 21%, transparent 22%), linear-gradient(155deg,#6A2238 0%,#B84A3F 55%,#FF8B4A 100%)}
+  .art-a::after{content:"";position:absolute;left:-10%;right:-10%;bottom:-22%;height:52%;border-radius:50%;background:#3A1226;opacity:.75}
+  .art-b{background:radial-gradient(circle at 50% 22%, #E9FBFF 0 11%, transparent 12%), repeating-radial-gradient(circle at 50% 125%, #123E5A 0 12px,#1F6A8A 13px 24px,#2F98AA 25px 36px)}
+  .art-c{background:radial-gradient(circle at 22% 26%, #FFE2A8 0 7%, rgba(255,226,168,.3) 8% 15%, transparent 16%), radial-gradient(circle at 72% 20%, #FFC576 0 9%, rgba(255,197,118,.28) 10% 17%, transparent 18%), radial-gradient(circle at 48% 42%, #FFB07A 0 5%, transparent 6%), linear-gradient(172deg,#2C2358 0%,#63356F 52%,#DB7E6E 100%)}
+  .art-d{background:repeating-linear-gradient(112deg, rgba(255,255,255,.18) 0 1.5px, transparent 1.5px 11px), radial-gradient(circle at 68% 64%, #FFCB7E 0 12%, transparent 13%), linear-gradient(168deg,#566F8C 0%,#33496A 48%,#1C2A4A 100%)}
+
+  .dock{position:absolute;left:14px;right:14px;bottom:22px;height:70px;border-radius:999px;background:rgba(30,30,64,.96);border:1px solid var(--line);box-shadow:0 22px 40px -14px rgba(0,0,0,.85);display:flex;align-items:center;justify-content:space-between;padding:0 10px;z-index:20}
+  .dock a{display:flex;align-items:center;justify-content:center;gap:7px;height:52px;min-width:46px;border-radius:999px;color:var(--muted);text-decoration:none;font:800 13px var(--sans);padding:0 12px}
+  .dock a.on{background:var(--sun);color:var(--sun-ink);padding:0 16px 0 13px}
+  .dock a .ic{width:21px;height:21px}
+  .dock .add{width:52px;min-width:52px;height:52px;background:var(--sun);color:var(--sun-ink);padding:0;box-shadow:0 8px 22px -6px rgba(255,178,62,.6)}
+  .dock .add .ic{width:25px;height:25px;stroke-width:2.2}
+
+  /* ================= READING ================= */
+  .read{position:absolute;inset:36px 0 0 0;background:var(--cream);color:var(--cocoa);display:flex;flex-direction:column}
+  .read .status{color:var(--cocoa)}
+  .topline{height:3px;background:rgba(38,32,52,.08);position:relative;z-index:26}
+  .topline i{display:block;height:100%;width:62%;background:var(--sun);border-radius:0 3px 3px 0}
+  .read-nav{display:flex;align-items:center;gap:10px;padding:6px 14px 0;position:relative;z-index:20;transition:opacity .25s,transform .25s}
+  .rbtn{width:44px;height:44px;flex:none;border-radius:50%;background:rgba(38,32,52,.07);border:1px solid rgba(38,32,52,.08);color:var(--cocoa);display:flex;align-items:center;justify-content:center;padding:0;cursor:pointer}
+  .rpill{flex:1;min-width:0;height:44px;border-radius:999px;background:#fff;box-shadow:0 8px 22px -12px rgba(60,40,20,.35);display:flex;flex-direction:column;align-items:center;justify-content:center;padding:0 14px}
+  .rpill b{font:800 13.5px var(--sans);letter-spacing:-.005em;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:100%}
+  .rpill span{font:800 9px var(--sans);letter-spacing:.14em;text-transform:uppercase;color:#9A8FA8;margin-top:1px}
+  .read-body{flex:1;padding:12px 24px 0;overflow:hidden;position:relative;cursor:pointer}
+  .chpill{display:inline-block;background:var(--sun);color:var(--sun-ink);font:800 10.5px var(--sans);letter-spacing:.13em;text-transform:uppercase;padding:6px 11px;border-radius:999px}
+  .read-body h3{font-size:29px;line-height:1.05;font-weight:800;letter-spacing:-.03em;margin:9px 0 10px;color:var(--cocoa)}
+  .prose{font-size:17px;line-height:1.62;font-weight:500;color:#332B42;letter-spacing:-.003em}
+  .prose p{margin:0 0 10px}
+  .prose p:first-of-type::first-letter{font-size:52px;line-height:.9;font-weight:800;float:left;padding:5px 9px 0 0;color:#262034}
+  .mark{background:linear-gradient(180deg,transparent 10%, rgba(255,178,62,.52) 10% 90%, transparent 90%);padding:0 2px;border-radius:4px}
+  .note-dot{display:inline-flex;align-items:center;justify-content:center;vertical-align:super;width:15px;height:15px;border-radius:50%;background:var(--mint);color:#083B34;font:800 9px var(--sans);margin-left:2px}
+  .rdock{position:absolute;left:14px;right:14px;bottom:20px;border-radius:32px;background:#1C1B3A;color:#fff;padding:14px 18px 14px;z-index:20;box-shadow:0 22px 44px -16px rgba(27,22,50,.55);transition:transform .28s ease,opacity .25s}
+  .rscrub{display:flex;align-items:center;gap:12px}
+  .rscrub .val{font:800 13px var(--sans);color:var(--sun);width:38px;font-variant-numeric:tabular-nums}
+  .rscrub .rtrack{flex:1;height:6px;border-radius:999px;background:rgba(255,255,255,.16);position:relative}
+  .rscrub .rtrack i{position:absolute;left:0;top:0;bottom:0;width:62%;border-radius:999px;background:var(--sun)}
+  .rscrub .rtrack u{position:absolute;left:62%;top:50%;width:18px;height:18px;border-radius:50%;background:var(--sun);border:3px solid #1C1B3A;transform:translate(-50%,-50%);box-shadow:0 0 0 1px var(--sun)}
+  .rscrub .pg{font:700 11.5px var(--sans);color:rgba(255,255,255,.6);white-space:nowrap}
+  .ract-row{display:flex;justify-content:space-between;margin-top:11px}
+  .ract{display:flex;flex-direction:column;align-items:center;gap:4px;background:transparent;border:0;color:rgba(255,255,255,.62);font:700 9px var(--sans);letter-spacing:.01em;padding:0;min-width:40px;min-height:44px;justify-content:center;cursor:pointer}
+  .ract .ic{width:21px;height:21px}
+  .ract.on{color:var(--sun)}
+  .controls-off .read-nav{opacity:0;transform:translateY(-12px);pointer-events:none}
+  .controls-off .rdock{opacity:0;transform:translateY(26px);pointer-events:none}
+
+  /* ================= WATCHING ================= */
+  .watch{position:absolute;inset:36px 0 0 0;display:flex;flex-direction:column}
+  .w-head{display:flex;align-items:center;gap:10px;padding:8px 16px 12px}
+  .w-head .wt{flex:1;min-width:0}
+  .w-head .wt b{display:block;font:800 15.5px var(--sans);letter-spacing:-.01em;color:#fff;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .w-head .wt span{display:block;font:600 11.5px var(--sans);color:var(--muted);margin-top:1px}
+  .player{position:relative;margin:0 16px;border-radius:28px;overflow:hidden;height:201px;flex:none;background:#1D2C46;box-shadow:0 20px 40px -18px rgba(0,0,0,.9);isolation:isolate}
+  .poster{position:absolute;inset:0;background:
+    radial-gradient(circle at 66% 58%, #FFD083 0 13%, rgba(255,208,131,.32) 14% 22%, transparent 23%),
+    linear-gradient(180deg,#243A5C 0%,#3E557A 36%,#B77C74 56%,#3A3148 57%,#1A1E33 100%)}
+  .poster::before{content:"";position:absolute;left:-5%;right:-5%;bottom:0;height:46%;background:linear-gradient(168deg, transparent 0 44%, #1C2340 45% 66%, #10142A 67% 100%)}
+  .poster::after{content:"";position:absolute;inset:0;background:repeating-linear-gradient(108deg, rgba(255,255,255,.14) 0 1.2px, transparent 1.2px 12px);opacity:.55}
+  .shade{position:absolute;inset:0;background:linear-gradient(180deg,rgba(8,8,22,.42),transparent 30%,transparent 56%,rgba(8,8,22,.82) 100%);z-index:1}
+  .mini-links{position:absolute;right:10px;top:10px;display:flex;gap:6px;z-index:3;transition:opacity .25s}
+  .mlbtn{width:34px;height:34px;border-radius:999px;background:rgba(10,10,28,.55);border:1px solid rgba(255,255,255,.14);color:#fff;display:flex;align-items:center;justify-content:center;padding:0;backdrop-filter:blur(6px)}
+  .mlbtn .ic{width:16px;height:16px}
+  .wplay{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);width:66px;height:66px;border-radius:50%;background:var(--sun);color:var(--sun-ink);border:0;display:flex;align-items:center;justify-content:center;z-index:3;cursor:pointer;box-shadow:0 14px 30px -8px rgba(255,178,62,.65), 0 0 0 6px rgba(255,178,62,.22);padding:0;transition:opacity .25s}
+  .wplay .ic{width:28px;height:28px;fill:var(--sun-ink);stroke:none;margin-left:3px}
+  .vover{position:absolute;left:0;right:0;bottom:0;padding:10px 14px 12px;z-index:3;transition:opacity .25s}
+  .vbar{height:5px;border-radius:999px;background:rgba(255,255,255,.28);position:relative}
+  .vbar i{position:absolute;left:0;top:0;bottom:0;width:36%;border-radius:999px;background:var(--sun)}
+  .vbar u{position:absolute;left:36%;top:50%;width:14px;height:14px;border-radius:50%;background:var(--sun);border:2.5px solid #fff;transform:translate(-50%,-50%)}
+  .vtimes{display:flex;justify-content:space-between;margin-top:7px;font:700 11px var(--sans);font-variant-numeric:tabular-nums;color:rgba(255,255,255,.74)}
+  .vtimes b{color:#fff}
+  .watch-off .mini-links, .watch-off .wplay, .watch-off .vover{opacity:0;pointer-events:none}
+
+  .w-panel{margin:12px 16px 0;border-radius:28px;background:var(--card);border:1px solid var(--line);padding:14px 12px 14px}
+  .transport{display:flex;align-items:center;justify-content:center;gap:14px}
+  .tbtn{width:46px;height:46px;border-radius:50%;background:var(--card-2);border:0;color:#fff;display:flex;flex-direction:column;align-items:center;justify-content:center;position:relative;padding:0;cursor:pointer}
+  .tbtn .ic{width:21px;height:21px}
+  .tbtn small{position:absolute;bottom:5px;font:800 7px var(--sans);color:var(--muted)}
+  .tbtn.big{width:64px;height:64px;background:var(--sun);color:var(--sun-ink);box-shadow:0 12px 24px -8px rgba(255,178,62,.6)}
+  .tbtn.big .ic{width:28px;height:28px;fill:var(--sun-ink);stroke:none;margin-left:2px}
+  .wchips{display:flex;flex-wrap:wrap;gap:8px;justify-content:center;margin-top:14px}
+  .wchip{height:36px;border-radius:999px;padding:0 13px;background:var(--card-2);color:#fff;font:800 11.5px var(--sans);display:inline-flex;align-items:center;gap:6px}
+  .wchip.on{background:var(--sun);color:var(--sun-ink)}
+  .wchip .ic{width:14px;height:14px}
+
+  .gestures{display:grid;grid-template-columns:1fr 1fr 1fr;gap:8px;margin:12px 16px 0}
+  .gest{border-radius:16px;background:rgba(255,255,255,.05);border:1px solid var(--line-2);padding:8px 6px;text-align:center;font:700 10px var(--sans);color:var(--muted)}
+  .gest b{display:block;color:#fff;font-weight:800;font-size:11px;margin-bottom:2px}
+
+  .upnext{margin:14px 16px 0}
+  .upnext .lab{display:flex;justify-content:space-between;align-items:baseline;margin:0 4px 8px}
+  .upnext .lab b{font:800 15px var(--sans);color:#fff}
+  .upnext .lab a{font:800 12px var(--sans);color:var(--sun);text-decoration:none}
+  .nrow{display:flex;align-items:center;gap:11px;background:var(--card);border:1px solid var(--line);border-radius:20px;padding:8px 12px 8px 8px}
+  .nrow .thumb{width:76px;height:46px;border-radius:12px;flex:none;background:radial-gradient(circle at 22% 30%, #FFE2A8 0 9%, transparent 10%), radial-gradient(circle at 68% 24%, #FFC576 0 11%, transparent 12%), linear-gradient(170deg,#2C2358,#63356F 55%,#DB7E6E)}
+  .nrow .thumb.t2{background:radial-gradient(circle at 50% 44%, #9FD5C7 0 16%, transparent 17%), linear-gradient(155deg,#1E2B33,#3C5554 60%,#6B8B7C)}
+  .nrow .nt{flex:1;min-width:0}
+  .nrow .nt b{display:block;font:800 13.5px var(--sans);color:#fff}
+  .nrow .nt span{display:block;font:600 11px var(--sans);color:var(--muted);margin-top:1px}
+  .nrow .ic{width:18px;height:18px;color:var(--muted)}
+
+  .carry{max-width:860px;margin:22px auto 0;font-size:12.5px;line-height:1.6;color:var(--faint);text-align:center}
+  .carry b{color:var(--muted)}
+
+  @media (min-width:1180px){
+    .tabs{display:none}
+    .stage{flex-direction:row;align-items:flex-start;justify-content:center;gap:26px;margin-top:8px}
+    .screen{display:flex !important}
+    .hint{display:none}
+    .head{max-width:1260px}
+  }
+</style>
+</head>
+<body>
+<div class="page">
+  <header class="head">
+    <div>
+      <div class="eyebrow">Direction B · proposal T-002</div>
+      <h1 class="dir">Pulse<em>.</em></h1>
+      <p class="tagline">Content is the hero. Bold marigold on deep violet, chunky rounded cards, heavy display type and pills you can hit with a thumb — bright, playful, and built around covers and posters.</p>
+    </div>
+    <div>
+      <div class="swatches" aria-label="Palette">
+        <span class="swatch" style="background:#15152B" title="violet ink #15152B"></span>
+        <span class="swatch" style="background:#FFB23E" title="marigold #FFB23E"></span>
+        <span class="swatch" style="background:#6FE0C8" title="mint #6FE0C8"></span>
+        <span class="swatch" style="background:#FF7A6B" title="coral #FF7A6B"></span>
+        <span class="swatch" style="background:#FBF6EC" title="cream #FBF6EC"></span>
+      </div>
+      <div class="meta-line">Heavy sans · radius 22–28 · pills everywhere</div>
+    </div>
+  </header>
+
+  <nav class="tabs" role="tablist">
+    <button class="tab on" data-screen="library">Library</button>
+    <button class="tab" data-screen="reading">Reading</button>
+    <button class="tab" data-screen="watching">Watching</button>
+  </nav>
+
+  <main class="stage">
+
+    <!-- ============ LIBRARY ============ -->
+    <section class="screen active" data-screen="library">
+      <div class="phone-wrap"><div class="phone">
+        <div class="status" style="color:#F7F4FF"><span>09:41</span><span class="st-icons">
+          <svg width="14" height="12" viewBox="0 0 14 12"><path d="M1 11h2V8H1zM4.5 11h2V6h-2zM8 11h2V3.5H8zM11.5 11h2V1h-2z" fill="currentColor"/></svg>
+          <svg width="15" height="12" viewBox="0 0 16 12" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M1 4.3a10 10 0 0 1 14 0M3.4 6.8a6.6 6.6 0 0 1 9.2 0M5.8 9.3a3.2 3.2 0 0 1 4.4 0"/><circle cx="8" cy="11" r=".8" fill="currentColor"/></svg>
+          <svg width="22" height="12" viewBox="0 0 24 12"><rect x="1" y="1.5" width="18" height="9" rx="2.4" fill="none" stroke="currentColor" stroke-width="1.2"/><rect x="3" y="3.5" width="12" height="5" rx="1" fill="currentColor"/><rect x="20.4" y="4.2" width="1.8" height="3.6" rx=".9" fill="currentColor"/></svg>
+        </span></div>
+
+        <div class="lib">
+          <div class="lib-head">
+            <div>
+              <h2>Library</h2>
+              <p>24 items · 6 in progress</p>
+            </div>
+            <div class="lib-tools">
+              <button class="glass-btn" aria-label="Select items"><svg class="ic" viewBox="0 0 24 24"><rect x="4" y="4" width="16" height="16" rx="5"/><path d="m8.5 12.2 2.4 2.4 4.6-5"/></svg></button>
+              <button class="glass-btn" aria-label="Sort"><svg class="ic" viewBox="0 0 24 24"><path d="M7 5v14M7 19l-3-3M7 19l3-3M13 7h7M13 12h5M13 17h3"/></svg></button>
+            </div>
+          </div>
+
+          <label class="search">
+            <svg class="ic" viewBox="0 0 24 24"><circle cx="11" cy="11" r="6.5"/><path d="m16 16 4 4"/></svg>
+            <input type="search" placeholder="Search 24 items" aria-label="Search library">
+            <button class="mini" type="button" aria-label="Filter"><svg class="ic" viewBox="0 0 24 24"><path d="M4 7h16M7 12h10M10 17h4"/></svg></button>
+          </label>
+
+          <div class="chips" role="tablist" aria-label="Filter">
+            <button class="chip on">All <b>24</b></button>
+            <button class="chip">Reading <b>6</b></button>
+            <button class="chip">Watching <b>3</b></button>
+            <button class="chip">Finished <b>15</b></button>
+          </div>
+
+          <article class="hero">
+            <div>
+              <span class="kick">Continue reading</span>
+              <h3>The Glass Orchard</h3>
+              <span class="by">Ilse Marchetti · Chapter 12 of 24</span>
+            </div>
+            <div class="prog"><div class="bar"><i></i></div><b>62%</b></div>
+          </article>
+
+          <div class="sec"><b>Your items</b><a href="#" onclick="return false">See all</a></div>
+
+          <div class="grid">
+            <a class="card" href="#" onclick="return false">
+              <div class="art art-a"><span class="badge">Novel</span><span class="pct">18%</span></div>
+              <h4>Salt &amp; Ember</h4><p>EPUB · 18% read</p>
+            </a>
+            <a class="card" href="#" onclick="return false">
+              <div class="art art-b"><span class="badge">Manga</span><span class="pct">Ch. 12</span></div>
+              <h4>Nine Tides of Sora</h4><p>Manga · 12 / 84</p>
+            </a>
+            <a class="card" href="#" onclick="return false">
+              <div class="art art-c"><span class="badge">Anime</span><span class="pct">Ep. 7</span></div>
+              <h4>Paper Lanterns</h4><p>Anime · 7 / 12</p>
+            </a>
+            <a class="card" href="#" onclick="return false">
+              <div class="art art-d"><span class="badge">Movie</span><span class="pct">36%</span></div>
+              <h4>The Longest Monsoon</h4><p>Movie · 00:42 of 1:58</p>
+            </a>
+          </div>
+        </div>
+
+        <nav class="dock" aria-label="Main">
+          <a class="on" href="#" onclick="return false"><svg class="ic" viewBox="0 0 24 24"><path d="M5 4.5h5.5A2.5 2.5 0 0 1 13 7v13a2 2 0 0 0-2-2H5zM19 4.5h-3.5A2.5 2.5 0 0 0 13 7v13a2 2 0 0 1 2-2h4z"/></svg>Library</a>
+          <a href="#" onclick="return false" aria-label="Discover"><svg class="ic" viewBox="0 0 24 24"><circle cx="12" cy="12" r="8.5"/><path d="m15 9-1.8 4.2L9 15l1.8-4.2z"/></svg></a>
+          <a class="add" href="#" onclick="return false" aria-label="Add item"><svg class="ic" viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></svg></a>
+          <a href="#" onclick="return false" aria-label="History"><svg class="ic" viewBox="0 0 24 24"><circle cx="12" cy="12" r="8.5"/><path d="M12 7.5V12l3 2"/></svg></a>
+          <a href="#" onclick="return false" aria-label="Settings"><svg class="ic" viewBox="0 0 24 24"><circle cx="12" cy="12" r="3"/><path d="M19 12a7 7 0 0 0-.1-1.2l2-1.6-2-3.4-2.4 1a7 7 0 0 0-2-1.2L14 3h-4l-.5 2.6a7 7 0 0 0-2 1.2l-2.4-1-2 3.4 2 1.6A7 7 0 0 0 5 12c0 .4 0 .8.1 1.2l-2 1.6 2 3.4 2.4-1a7 7 0 0 0 2 1.2L10 21h4l.5-2.6a7 7 0 0 0 2-1.2l2.4 1 2-3.4-2-1.6c.1-.4.1-.8.1-1.2z"/></svg></a>
+        </nav>
+        <div class="gesture"></div>
+      </div></div>
+      <p class="hint">Library — tabs switch screens</p>
+    </section>
+
+    <!-- ============ READING ============ -->
+    <section class="screen" data-screen="reading">
+      <div class="phone-wrap"><div class="phone light-paper">
+        <div class="status" style="color:#262034"><span>09:41</span><span class="st-icons">
+          <svg width="14" height="12" viewBox="0 0 14 12"><path d="M1 11h2V8H1zM4.5 11h2V6h-2zM8 11h2V3.5H8zM11.5 11h2V1h-2z" fill="currentColor"/></svg>
+          <svg width="15" height="12" viewBox="0 0 16 12" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M1 4.3a10 10 0 0 1 14 0M3.4 6.8a6.6 6.6 0 0 1 9.2 0M5.8 9.3a3.2 3.2 0 0 1 4.4 0"/><circle cx="8" cy="11" r=".8" fill="currentColor"/></svg>
+          <svg width="22" height="12" viewBox="0 0 24 12"><rect x="1" y="1.5" width="18" height="9" rx="2.4" fill="none" stroke="currentColor" stroke-width="1.2"/><rect x="3" y="3.5" width="12" height="5" rx="1" fill="currentColor"/><rect x="20.4" y="4.2" width="1.8" height="3.6" rx=".9" fill="currentColor"/></svg>
+        </span></div>
+
+        <div class="read">
+          <div class="topline"><i></i></div>
+
+          <div class="read-nav">
+            <button class="rbtn" aria-label="Back"><svg class="ic" viewBox="0 0 24 24"><path d="m14.5 5-7 7 7 7"/></svg></button>
+            <div class="rpill"><b>The Glass Orchard</b><span>Chapter 12 · 62%</span></div>
+            <button class="rbtn" aria-label="Menu"><svg class="ic" viewBox="0 0 24 24"><circle cx="12" cy="6" r="1.1" fill="currentColor"/><circle cx="12" cy="12" r="1.1" fill="currentColor"/><circle cx="12" cy="18" r="1.1" fill="currentColor"/></svg></button>
+          </div>
+
+          <div class="read-body tapzone" title="Tap to hide or show controls">
+            <span class="chpill">Chapter 12</span>
+            <h3>The Lantern Room</h3>
+            <div class="prose">
+              <p>The lantern room smelled of cedar oil and the sea. Mira set the lamp down on the sill, where the glass still held a little of the afternoon's warmth, and listened. Somewhere below, the tide turned over the shingle like a hand smoothing a page.</p>
+              <p>She had promised her father she would keep the light burning through October, though no ship had passed in nine days. The wick was trimmed too short; the flame leaned and <span class="mark">breathed against the glass like something alive</span><span class="note-dot">2</span>, and the shadow of the ladder swung across the whitewashed wall.</p>
+              <p>“You came up without your coat,” a voice said from the stair.</p>
+              <p>Mira did not turn. She knew that hesitation in his footsteps, the way Tomas paused on the third step from the top.</p>
+            </div>
+          </div>
+
+          <div class="rdock">
+            <div class="rscrub">
+              <span class="val">62%</span>
+              <div class="rtrack"><i></i><u></u></div>
+              <span class="pg">p. 84 / 312</span>
+            </div>
+            <div class="ract-row">
+              <button class="ract" aria-label="Orientation"><svg class="ic" viewBox="0 0 24 24"><rect x="7" y="3.5" width="10" height="17" rx="3"/><path d="M10 17.5h4"/></svg>Rotate</button>
+              <button class="ract" aria-label="Day or night"><svg class="ic" viewBox="0 0 24 24"><path d="M19 14.5A8 8 0 0 1 9.5 5a8 8 0 1 0 9.5 9.5z"/></svg>Night</button>
+              <button class="ract" aria-label="Read aloud"><svg class="ic" viewBox="0 0 24 24"><path d="M4 10v4h3l5 4V6l-5 4zM16 9.5a4 4 0 0 1 0 5M18.5 7a7.5 7.5 0 0 1 0 10"/></svg>Voice</button>
+              <button class="ract on" aria-label="Auto scroll"><svg class="ic" viewBox="0 0 24 24"><path d="M12 4v16M12 20l-4-4M12 20l4-4M5 8l3-4 3 4M13 8l3-4 3 4"/></svg>Auto</button>
+              <button class="ract" aria-label="Contents"><svg class="ic" viewBox="0 0 24 24"><path d="M8 6h12M8 12h12M8 18h12M4 6h.01M4 12h.01M4 18h.01"/></svg>Contents</button>
+              <button class="ract" aria-label="Search in book"><svg class="ic" viewBox="0 0 24 24"><circle cx="11" cy="11" r="6.5"/><path d="m16 16 4 4"/></svg>Search</button>
+              <button class="ract" aria-label="More"><svg class="ic" viewBox="0 0 24 24"><circle cx="5" cy="12" r="1.3" fill="currentColor"/><circle cx="12" cy="12" r="1.3" fill="currentColor"/><circle cx="19" cy="12" r="1.3" fill="currentColor"/></svg>More</button>
+            </div>
+          </div>
+          <div class="gesture"></div>
+        </div>
+      </div></div>
+      <p class="hint">Reading — tap the page to hide or show controls</p>
+    </section>
+
+    <!-- ============ WATCHING ============ -->
+    <section class="screen" data-screen="watching">
+      <div class="phone-wrap"><div class="phone">
+        <div class="status" style="color:#F7F4FF"><span>09:41</span><span class="st-icons">
+          <svg width="14" height="12" viewBox="0 0 14 12"><path d="M1 11h2V8H1zM4.5 11h2V6h-2zM8 11h2V3.5H8zM11.5 11h2V1h-2z" fill="currentColor"/></svg>
+          <svg width="15" height="12" viewBox="0 0 16 12" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M1 4.3a10 10 0 0 1 14 0M3.4 6.8a6.6 6.6 0 0 1 9.2 0M5.8 9.3a3.2 3.2 0 0 1 4.4 0"/><circle cx="8" cy="11" r=".8" fill="currentColor"/></svg>
+          <svg width="22" height="12" viewBox="0 0 24 12"><rect x="1" y="1.5" width="18" height="9" rx="2.4" fill="none" stroke="currentColor" stroke-width="1.2"/><rect x="3" y="3.5" width="12" height="5" rx="1" fill="currentColor"/><rect x="20.4" y="4.2" width="1.8" height="3.6" rx=".9" fill="currentColor"/></svg>
+        </span></div>
+
+        <div class="watch">
+          <div class="w-head">
+            <button class="glass-btn" aria-label="Back"><svg class="ic" viewBox="0 0 24 24"><path d="m14.5 5-7 7 7 7"/></svg></button>
+            <div class="wt"><b>The Longest Monsoon</b><span>Movie · 01:58:00</span></div>
+            <button class="glass-btn" aria-label="Menu"><svg class="ic" viewBox="0 0 24 24"><circle cx="12" cy="6" r="1.1" fill="currentColor"/><circle cx="12" cy="12" r="1.1" fill="currentColor"/><circle cx="12" cy="18" r="1.1" fill="currentColor"/></svg></button>
+          </div>
+
+          <div class="player">
+            <div class="poster"></div>
+            <div class="shade"></div>
+            <div class="mini-links">
+              <button class="mlbtn" aria-label="Audio track"><svg class="ic" viewBox="0 0 24 24"><path d="M4 10v4h3l5 4V6l-5 4zM16 9.5a4 4 0 0 1 0 5"/></svg></button>
+              <button class="mlbtn" aria-label="Subtitles"><svg class="ic" viewBox="0 0 24 24"><rect x="3" y="5" width="18" height="14" rx="3"/><path d="M7 14h4M13 14h4"/></svg></button>
+              <button class="mlbtn" aria-label="Decoder"><svg class="ic" viewBox="0 0 24 24"><rect x="6" y="6" width="12" height="12" rx="2"/><path d="M9 3v3M15 3v3M9 18v3M15 18v3M3 9h3M3 15h3M18 9h3M18 15h3"/></svg></button>
+            </div>
+            <button class="wplay" aria-label="Play"><svg class="ic" viewBox="0 0 24 24"><path d="M8 5.5v13l11-6.5z"/></svg></button>
+            <div class="vover">
+              <div class="vbar"><i></i><u></u></div>
+              <div class="vtimes"><span><b>00:42:10</b></span><span>01:58:00</span></div>
+            </div>
+          </div>
+
+          <div class="w-panel">
+            <div class="transport">
+              <button class="tbtn" aria-label="Previous"><svg class="ic" viewBox="0 0 24 24"><path d="M6 5v14M19 5.5v13L9 12z"/></svg></button>
+              <button class="tbtn" aria-label="Back 10 seconds"><svg class="ic" viewBox="0 0 24 24"><path d="M5 12a7 7 0 1 0 2.3-5.2M5 5v4h4"/></svg><small>10</small></button>
+              <button class="tbtn big" aria-label="Play"><svg class="ic" viewBox="0 0 24 24"><path d="M8 5.5v13l11-6.5z"/></svg></button>
+              <button class="tbtn" aria-label="Forward 10 seconds"><svg class="ic" viewBox="0 0 24 24"><path d="M19 12a7 7 0 1 1-2.3-5.2M19 5v4h-4"/></svg><small>10</small></button>
+              <button class="tbtn" aria-label="Next"><svg class="ic" viewBox="0 0 24 24"><path d="M18 5v14M5 5.5v13L15 12z"/></svg></button>
+            </div>
+            <div class="wchips">
+              <span class="wchip on">1.0× Speed</span>
+              <span class="wchip">A–B Repeat</span>
+              <span class="wchip">Aspect · Fit</span>
+              <span class="wchip">PiP</span>
+              <span class="wchip">Background</span>
+              <span class="wchip">Resume</span>
+              <span class="wchip"><svg class="ic" viewBox="0 0 24 24"><rect x="5" y="11" width="14" height="9" rx="3"/><path d="M8 11V8a4 4 0 0 1 8 0v3"/></svg>Lock</span>
+            </div>
+          </div>
+
+          <div class="gestures">
+            <div class="gest"><b>Left</b>brightness</div>
+            <div class="gest"><b>Center ↔</b>seek</div>
+            <div class="gest"><b>Right</b>volume</div>
+          </div>
+
+          <div class="upnext">
+            <div class="lab"><b>Up next</b><a href="#" onclick="return false">Queue</a></div>
+            <div class="nrow">
+              <div class="thumb"></div>
+              <div class="nt"><b>Paper Lanterns</b><span>Anime · Ep. 1 · 24 min</span></div>
+              <svg class="ic" viewBox="0 0 24 24"><path d="m9 5 7 7-7 7"/></svg>
+            </div>
+            <div class="nrow" style="margin-top:8px">
+              <div class="thumb t2"></div>
+              <div class="nt"><b>Static Garden</b><span>Donghua · Ep. 3 · 22 min</span></div>
+              <svg class="ic" viewBox="0 0 24 24"><path d="m9 5 7 7-7 7"/></svg>
+            </div>
+          </div>
+        </div>
+        <div class="gesture"></div>
+      </div></div>
+      <p class="hint">Watching — tap the player to hide its overlays</p>
+    </section>
+
+  </main>
+
+  <p class="carry"><b>How it carries:</b> Discover becomes poster shelves with bold badges; History is a bright timeline of cards; Settings groups into big rounded rows with switch pills.</p>
+</div>
+
+<script>
+  const tabs = document.querySelectorAll('.tab');
+  const screens = document.querySelectorAll('.screen');
+  tabs.forEach(t => t.addEventListener('click', () => {
+    tabs.forEach(x => x.classList.toggle('on', x === t));
+    screens.forEach(s => s.classList.toggle('active', s.dataset.screen === t.dataset.screen));
+    fit();
+  }));
+  document.querySelectorAll('.tapzone').forEach(z => {
+    z.addEventListener('click', e => {
+      if (e.target.closest('a,button')) return;
+      z.closest('.screen').classList.toggle('controls-off');
+    });
+  });
+  document.querySelectorAll('.screen[data-screen="watching"] .player').forEach(p => {
+    p.addEventListener('click', e => {
+      if (e.target.closest('button')) return;
+      p.closest('.screen').classList.toggle('watch-off');
+    });
+  });
+  function fit(){
+    document.querySelectorAll('.phone-wrap').forEach(w => {
+      const cw = w.clientWidth;
+      if (!cw) return;
+      const s = Math.min(1, cw / 390);
+      w.style.height = (844 * s) + 'px';
+      w.firstElementChild.style.transform = 'scale(' + s + ')';
+    });
+  }
+  window.addEventListener('resize', fit);
+  fit();
+</script>
+</body>
+</html>

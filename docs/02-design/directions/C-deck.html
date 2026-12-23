@@ -1,0 +1,557 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Kouhi — Direction C · Deck</title>
+<style>
+  :root{
+    --bg:#0B0D10; --panel:#13171C; --panel-2:#1A1F26; --panel-3:#232A33;
+    --line:#2A323D; --line-soft:rgba(255,255,255,.07);
+    --text:#E9ECF0; --dim:#8D97A6; --faint:#5E6977;
+    --blue:#5AB2FF; --amber:#FFB224; --green:#43D483; --red:#FF5C5C;
+    --mono:ui-monospace,"Roboto Mono","Droid Sans Mono","Courier New",monospace;
+    --sans:system-ui,-apple-system,"Roboto","Noto Sans",sans-serif;
+  }
+  *{box-sizing:border-box}
+  html,body{margin:0}
+  body{
+    background:#060709;color:#E9ECF0;font-family:var(--sans);
+    -webkit-font-smoothing:antialiased;padding:22px 14px 44px;
+    background-image:linear-gradient(rgba(90,178,255,.045) 1px, transparent 1px), linear-gradient(90deg, rgba(90,178,255,.045) 1px, transparent 1px);
+    background-size:44px 44px;
+  }
+  .page{max-width:1280px;margin:0 auto}
+
+  .head{display:flex;flex-wrap:wrap;gap:14px 24px;align-items:flex-end;justify-content:space-between;max-width:860px;margin:0 auto 16px}
+  .eyebrow{font:700 10.5px var(--mono);letter-spacing:.2em;text-transform:uppercase;color:var(--blue)}
+  h1.dir{font-size:clamp(32px,5.4vw,46px);line-height:1;margin:8px 0 8px;font-weight:700;letter-spacing:-.03em;color:#fff}
+  h1.dir span{color:var(--amber);font-family:var(--mono);font-weight:500}
+  .tagline{font-size:15px;line-height:1.55;color:var(--dim);margin:0;max-width:470px}
+  .swatches{display:flex;gap:10px;align-items:center}
+  .swatch{width:26px;height:26px;border-radius:5px;box-shadow:inset 0 0 0 1px rgba(255,255,255,.16)}
+  .meta-line{font:600 10.5px var(--mono);letter-spacing:.04em;color:var(--faint);margin-top:8px;text-align:right}
+
+  .tabs{display:flex;gap:6px;justify-content:center;margin:18px auto 18px;flex-wrap:wrap}
+  .tab{font:700 11px var(--mono);letter-spacing:.1em;text-transform:uppercase;color:var(--dim);background:var(--panel);border:1px solid var(--line);border-radius:5px;padding:11px 18px;cursor:pointer;min-height:40px}
+  .tab.on{background:var(--amber);border-color:var(--amber);color:#1B1300}
+  .tab:focus-visible{outline:2px solid var(--blue);outline-offset:2px}
+
+  .stage{display:flex;flex-direction:column;align-items:center;gap:26px}
+  .screen{display:none;flex-direction:column;align-items:center;gap:12px;width:100%}
+  .screen.active{display:flex}
+  .hint{font:600 11px var(--mono);color:var(--faint);letter-spacing:.02em;text-align:center;margin:0}
+  .phone-wrap{width:100%;max-width:390px;position:relative}
+  .phone{
+    width:390px;height:844px;transform-origin:top left;position:relative;overflow:hidden;
+    border-radius:26px;background:var(--bg);color:var(--text);
+    box-shadow:0 0 0 7px #16191E, 0 0 0 8px rgba(255,255,255,.07), 0 34px 70px -20px rgba(0,0,0,.95), 0 0 90px -40px rgba(90,178,255,.4);
+  }
+  .phone.oled{background:#07080A}
+  .status{height:34px;display:flex;align-items:center;justify-content:space-between;padding:6px 20px 0;font:600 12px var(--sans);letter-spacing:.02em;position:relative;z-index:30;color:#DCE2EA}
+  .status .st-icons{display:flex;gap:5px;align-items:center}
+  .status svg{display:block}
+  .gesture{position:absolute;left:50%;bottom:7px;width:108px;height:4px;border-radius:4px;transform:translateX(-50%);background:rgba(233,236,240,.32);z-index:40}
+  .ic{display:block;width:20px;height:20px;stroke:currentColor;fill:none;stroke-width:1.6;stroke-linecap:round;stroke-linejoin:round}
+  .mono{font-family:var(--mono)}
+
+  /* ================= LIBRARY ================= */
+  .lib{position:absolute;inset:34px 0 0 0;display:flex;flex-direction:column;padding-bottom:74px}
+  .c-top{display:flex;align-items:center;justify-content:space-between;padding:8px 18px 0}
+  .brand{display:flex;align-items:center;gap:7px;font:700 11px var(--mono);letter-spacing:.22em;color:#fff}
+  .brand i{width:7px;height:7px;background:var(--amber);display:block}
+  .brand span{color:var(--faint);font-weight:600;letter-spacing:.12em}
+  .c-tools{display:flex;gap:6px}
+  .sqbtn{width:38px;height:38px;border-radius:6px;background:var(--panel);border:1px solid var(--line);color:var(--text);display:flex;align-items:center;justify-content:center;padding:0;cursor:pointer}
+  .sqbtn:hover{background:var(--panel-2)}
+  .sqbtn .ic{width:18px;height:18px}
+
+  .stats{display:flex;margin:14px 18px 0;border-top:1px solid var(--line);border-bottom:1px solid var(--line)}
+  .stat{flex:1;padding:11px 0 11px 10px;border-left:1px solid var(--line-soft)}
+  .stat:first-child{border-left:0;padding-left:0}
+  .stat b{display:block;font:700 25px var(--mono);letter-spacing:-.02em;line-height:1;color:#fff;font-variant-numeric:tabular-nums}
+  .stat.blue b{color:var(--blue)} .stat.amber b{color:var(--amber)}
+  .stat span{display:block;margin-top:5px;font:600 8.5px var(--mono);letter-spacing:.14em;color:var(--faint);text-transform:uppercase}
+
+  .search{display:flex;align-items:center;gap:8px;margin:12px 18px 0;height:44px;border-radius:6px;background:var(--panel);border:1px solid var(--line);padding:0 6px 0 12px}
+  .search .ic{width:18px;height:18px;color:var(--dim);flex:none}
+  .search input{flex:1;border:0;background:transparent;outline:none;font:500 12.5px var(--mono);color:#fff;min-width:0}
+  .search input::placeholder{color:var(--faint);opacity:1}
+  .search .tag{font:700 8.5px var(--mono);letter-spacing:.12em;color:var(--amber);border:1px solid rgba(255,178,36,.4);border-radius:4px;padding:5px 7px}
+
+  .ctabs{display:flex;gap:18px;padding:6px 18px 0;border-bottom:1px solid var(--line-soft)}
+  .ctab{font:700 10.5px var(--mono);letter-spacing:.08em;color:var(--dim);background:transparent;border:0;border-bottom:2px solid transparent;padding:11px 0 9px;cursor:pointer;white-space:nowrap}
+  .ctab b{font-weight:600;color:var(--faint);margin-left:2px}
+  .ctab.on{color:#fff;border-bottom-color:var(--amber)}
+  .ctab.on b{color:var(--amber)}
+
+  .lib-scroll{flex:1;overflow:hidden;padding:0 18px}
+  .shead{display:flex;justify-content:space-between;align-items:center;margin:13px 0 7px}
+  .shead .l{font:700 9px var(--mono);letter-spacing:.16em;color:var(--dim);text-transform:uppercase}
+  .shead .r{font:600 9px var(--mono);letter-spacing:.08em;color:var(--faint)}
+
+  .clist{border:1px solid var(--line);border-radius:8px;overflow:hidden;background:var(--panel)}
+  .cfoot{margin-top:10px;padding:0 2px;font:600 8.5px var(--mono);letter-spacing:.12em;color:var(--faint);text-transform:uppercase}
+  .crow{display:flex;align-items:center;gap:10px;padding:8px 10px;border-bottom:1px solid var(--line-soft);height:60px;text-decoration:none;color:inherit;position:relative}
+  .crow:last-child{border-bottom:0}
+  .crow .cv{width:34px;height:46px;border-radius:3px;flex:none;overflow:hidden;position:relative;box-shadow:inset 0 0 0 1px rgba(255,255,255,.12)}
+  .crow .cv::after{content:"";position:absolute;inset:0;background:linear-gradient(90deg,rgba(255,255,255,.16),transparent 22%,rgba(0,0,0,.22) 24%,transparent 40%)}
+  .cv1{background:radial-gradient(circle at 68% 30%, #E8C273 0 18%, transparent 19%), linear-gradient(155deg,#3C6B5A,#122622)}
+  .cv2{background:radial-gradient(circle at 30% 70%, #E4915A 0 17%, transparent 18%), linear-gradient(150deg,#4A2A2E,#C96B48)}
+  .cv3{background:radial-gradient(circle at 50% 26%, #BFE3E6 0 15%, transparent 16%), repeating-radial-gradient(circle at 50% 115%, #1F4C63 0 6px,#2C6E86 7px 12px,#17394C 13px 18px)}
+  .cv4{background:radial-gradient(circle at 24% 30%, #FFD9A0 0 9%, transparent 10%), radial-gradient(circle at 70% 22%, #FFC978 0 11%, transparent 12%), linear-gradient(170deg,#3C2B57,#D07A66)}
+  .cv5{background:repeating-linear-gradient(112deg, rgba(255,255,255,.18) 0 1px, transparent 1px 7px), radial-gradient(circle at 68% 58%, #FFCB7E 0 12%, transparent 13%), linear-gradient(165deg,#51677B,#1D2C3C)}
+  .cv6{background:radial-gradient(circle at 50% 44%, #9FD5C7 0 16%, transparent 17%), linear-gradient(155deg,#1E2B33,#3C5554 60%,#6B8B7C)}
+  .cv7{background:radial-gradient(circle at 30% 70%, #E4915A 0 15%, transparent 16%), radial-gradient(circle at 72% 28%, #FFD28A 0 10%, transparent 11%), linear-gradient(150deg,#3A2B4A,#6D4A5E)}
+  .crow .cb{flex:1;min-width:0}
+  .crow .cb b{display:block;font:600 14.5px var(--sans);letter-spacing:-.005em;color:#F2F4F7;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .crow .cb span{display:block;margin-top:4px;font:500 9.5px var(--mono);letter-spacing:.06em;color:var(--faint);text-transform:uppercase;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .crow .cr{display:flex;flex-direction:column;align-items:flex-end;gap:4px;flex:none;width:74px}
+  .crow .cr b{font:700 15px var(--mono);font-variant-numeric:tabular-nums;letter-spacing:-.02em}
+  .crow .cr b.rd{color:var(--blue)} .crow .cr b.wt{color:var(--amber)}
+  .crow .cr .tr{width:58px;height:2px;background:var(--panel-3);border-radius:2px;overflow:hidden}
+  .crow .cr .tr i{display:block;height:100%;border-radius:2px}
+  .crow .cr .tr i.rd{background:var(--blue)} .crow .cr .tr i.wt{background:var(--amber)}
+  .crow .tk{flex:none;width:20px;height:20px;border-radius:4px;display:flex;align-items:center;justify-content:center;font:700 9px var(--mono)}
+  .crow .tk.rd{color:var(--blue);border:1px solid rgba(90,178,255,.45);background:rgba(90,178,255,.08)}
+  .crow .tk.wt{color:var(--amber);border:1px solid rgba(255,178,36,.45);background:rgba(255,178,36,.08)}
+
+  .cnav{position:absolute;left:0;right:0;bottom:0;height:72px;background:var(--panel);border-top:1px solid var(--line);display:flex;align-items:center;padding:0 8px 12px;z-index:20}
+  .cnav a{flex:1;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px;color:var(--faint);text-decoration:none;font:700 8.5px var(--mono);letter-spacing:.1em;text-transform:uppercase;min-height:48px;position:relative}
+  .cnav a .ic{width:20px;height:20px}
+  .cnav a.on{color:#fff}
+  .cnav a.on::before{content:"";position:absolute;top:-8px;width:26px;height:2px;background:var(--blue)}
+  .cnav a.on .ic{color:var(--blue)}
+  .cnav .cadd{flex:none;width:46px;height:46px;margin-left:4px;border-radius:6px;background:var(--amber);color:#1B1300;display:flex;align-items:center;justify-content:center}
+  .cnav .cadd .ic{width:24px;height:24px;stroke-width:2}
+
+  /* ================= READING ================= */
+  .read{position:absolute;inset:34px 0 0 0;background:#07080A;display:flex;flex-direction:column}
+  .rtop{height:2px;background:rgba(255,255,255,.08);flex:none}
+  .rtop i{display:block;height:100%;width:62%;background:var(--amber)}
+  .rbar{height:46px;flex:none;display:flex;align-items:center;gap:4px;padding:0 8px;border-bottom:1px solid var(--line-soft);position:relative;z-index:10;transition:opacity .25s,transform .25s}
+  .rbar .mid{flex:1;min-width:0;text-align:center;font:600 10px var(--mono);letter-spacing:.14em;color:var(--dim);text-transform:uppercase;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .rbar .mid b{color:var(--amber);font-weight:700}
+  .ibtn{width:40px;height:40px;flex:none;display:flex;align-items:center;justify-content:center;background:transparent;border:0;border-radius:5px;color:var(--text);padding:0;cursor:pointer}
+  .ibtn:hover{background:var(--panel-2)}
+  .rbody{flex:1;padding:16px 22px 0;overflow:hidden;position:relative;cursor:pointer}
+  .rbody .tag{font:700 10px var(--mono);letter-spacing:.16em;color:var(--amber);text-transform:uppercase}
+  .rbody h3{font:700 25px var(--sans);letter-spacing:-.02em;line-height:1.12;margin:8px 0 14px;color:#fff}
+  .prose{font:400 16.6px/1.68 var(--sans);color:#C3CAD4;letter-spacing:.001em}
+  .prose p{margin:0 0 10px}
+  .prose .mk{background:rgba(255,178,36,.14);border-bottom:1.5px solid var(--amber);padding:1px 2px;color:#FFF3DC}
+  .prose .fn{font:700 9px var(--mono);color:var(--amber);vertical-align:super;margin-left:2px}
+  .rpage{position:absolute;right:24px;bottom:16px;font:600 9.5px var(--mono);letter-spacing:.12em;color:var(--faint)}
+  .rctl{flex:none;background:var(--panel);border-top:1px solid var(--line);padding:12px 14px 26px;position:relative;z-index:12;transition:transform .28s ease,opacity .25s}
+  .cscrub{display:flex;align-items:center;gap:10px}
+  .cscrub .v{font:700 10.5px var(--mono);color:var(--amber);width:34px}
+  .cscrub .v.d{color:var(--dim);text-align:right;width:62px}
+  .ctrack{flex:1;height:2px;background:var(--panel-3);position:relative}
+  .ctrack i{position:absolute;left:0;top:0;bottom:0;width:62%;background:var(--amber)}
+  .ctrack u{position:absolute;left:62%;top:50%;width:12px;height:12px;background:var(--amber);border-radius:2px;transform:translate(-50%,-50%);box-shadow:0 0 0 2px #07080A}
+  .cacts{display:flex;justify-content:space-between;margin-top:12px}
+  .cact{flex:1;display:flex;flex-direction:column;align-items:center;gap:5px;background:transparent;border:0;color:var(--dim);font:600 7.5px var(--mono);letter-spacing:.08em;text-transform:uppercase;padding:4px 0;min-height:46px;justify-content:center;cursor:pointer}
+  .cact .ic{width:19px;height:19px}
+  .cact.on{color:var(--amber)}
+  .cact.on .ic{stroke-width:2}
+  .controls-off .rbar{opacity:0;transform:translateY(-10px);pointer-events:none}
+  .controls-off .rctl{opacity:0;transform:translateY(24px);pointer-events:none}
+  .controls-off .rbody{padding-bottom:40px}
+  .minipill{display:none;position:absolute;left:18px;bottom:18px;z-index:9;font:700 9.5px var(--mono);letter-spacing:.1em;color:var(--amber);border:1px solid rgba(255,178,36,.4);background:rgba(11,13,16,.8);padding:6px 9px;border-radius:4px}
+  .controls-off .minipill{display:block}
+
+  /* ================= WATCHING ================= */
+  .watch{position:absolute;inset:34px 0 0 0;display:flex;flex-direction:column}
+  .cvid{position:relative;height:219px;flex:none;background:#0D1620;overflow:hidden}
+  .cposter{position:absolute;inset:0;background:
+    radial-gradient(circle at 68% 58%, #FFC46B 0 9%, rgba(255,196,107,.22) 10% 18%, transparent 19%),
+    linear-gradient(180deg,#0F2030 0%,#24405A 38%,#806A5A 55%,#20242C 56%,#0C0E12 100%)}
+  .cposter::before{content:"";position:absolute;left:0;right:0;bottom:0;height:46%;background:linear-gradient(166deg,transparent 0 46%, #10151C 47% 62%, #07090C 63% 100%)}
+  .cposter::after{content:"";position:absolute;inset:0;background:repeating-linear-gradient(106deg, rgba(255,255,255,.10) 0 1px, transparent 1px 12px);opacity:.65}
+  .cshade{position:absolute;inset:0;background:linear-gradient(180deg,rgba(5,7,10,.62),transparent 30%,transparent 55%,rgba(5,7,10,.86) 100%);z-index:1}
+  .vtop{position:absolute;left:8px;right:8px;top:8px;display:flex;align-items:center;gap:6px;z-index:3}
+  .vtop .sp{flex:1}
+  .vbtn{width:34px;height:34px;border-radius:5px;background:rgba(10,13,17,.6);border:1px solid rgba(255,255,255,.14);color:#fff;display:flex;align-items:center;justify-content:center;padding:0;backdrop-filter:blur(6px)}
+  .vbtn .ic{width:17px;height:17px}
+  .vtag{height:34px;padding:0 8px;border-radius:5px;background:rgba(10,13,17,.6);border:1px solid rgba(255,255,255,.14);color:#E9ECF0;font:700 9px var(--mono);letter-spacing:.08em;display:flex;align-items:center;backdrop-filter:blur(6px)}
+  .vtag.amber{color:var(--amber);border-color:rgba(255,178,36,.45)}
+  .cplay{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);width:62px;height:62px;border-radius:10px;background:var(--amber);color:#1B1300;border:0;display:flex;align-items:center;justify-content:center;z-index:3;cursor:pointer;box-shadow:0 12px 30px -8px rgba(0,0,0,.8), 0 0 0 6px rgba(255,178,36,.16);padding:0}
+  .cplay .ic{width:26px;height:26px;fill:#1B1300;stroke:none;margin-left:3px}
+  .vfoot{position:absolute;left:0;right:0;bottom:0;padding:0 12px 11px;z-index:3}
+  .vt{display:flex;justify-content:space-between;font:700 10px var(--mono);font-variant-numeric:tabular-nums;letter-spacing:.04em;margin-bottom:6px}
+  .vt b{color:var(--amber);font-weight:700} .vt span{color:rgba(233,236,240,.62)}
+  .cvtr{height:2px;background:rgba(255,255,255,.24);position:relative}
+  .cvtr i{position:absolute;left:0;top:0;bottom:0;width:36%;background:var(--amber)}
+  .cvtr u{position:absolute;left:36%;top:50%;width:12px;height:12px;background:var(--amber);border-radius:2px;transform:translate(-50%,-50%);box-shadow:0 0 0 2px rgba(7,9,12,.9)}
+  .cvtr .t{position:absolute;top:-2px;width:1px;height:6px;background:rgba(255,255,255,.4)}
+  .woff .vtop, .woff .cplay, .woff .vfoot{opacity:0;pointer-events:none}
+  .vtop,.cplay,.vfoot{transition:opacity .25s}
+
+  .wbody{padding:14px 16px 0;flex:1}
+  .nowrow{display:flex;align-items:flex-end;justify-content:space-between;gap:10px}
+  .nowrow .lab{font:700 9px var(--mono);letter-spacing:.16em;color:var(--amber);text-transform:uppercase;margin-bottom:4px}
+  .nowrow h3{font:700 19px var(--sans);letter-spacing:-.015em;margin:0;color:#fff}
+  .nowrow .dur{font:600 10px var(--mono);color:var(--faint);white-space:nowrap;padding-bottom:3px}
+
+  .ctrans{display:flex;align-items:center;justify-content:center;gap:8px;margin-top:13px}
+  .cbtn{width:48px;height:48px;border-radius:6px;background:var(--panel-2);border:1px solid var(--line);color:#fff;display:flex;flex-direction:column;align-items:center;justify-content:center;position:relative;padding:0;cursor:pointer}
+  .cbtn .ic{width:20px;height:20px}
+  .cbtn small{position:absolute;bottom:5px;font:700 7px var(--mono);color:var(--dim)}
+  .cbtn.big{width:58px;height:58px;background:var(--amber);border-color:var(--amber);border-radius:8px;color:#1B1300}
+  .cbtn.big .ic{width:26px;height:26px;fill:#1B1300;stroke:none;margin-left:2px}
+
+  .cchips{display:flex;gap:6px;justify-content:center;margin-top:11px;flex-wrap:wrap}
+  .cchip{height:30px;padding:0 9px;border-radius:4px;background:var(--panel);border:1px solid var(--line);color:var(--dim);font:700 9px var(--mono);letter-spacing:.08em;display:inline-flex;align-items:center;gap:5px;text-transform:uppercase}
+  .cchip.on{color:var(--amber);border-color:rgba(255,178,36,.45);background:rgba(255,178,36,.07)}
+  .cchip .ic{width:13px;height:13px}
+
+  .cdiv{height:1px;background:var(--line-soft);margin:14px 0 12px}
+  .readout{border:1px solid var(--line);border-radius:6px;overflow:hidden;display:grid;grid-template-columns:1fr 1fr;background:var(--line-soft);gap:1px}
+  .rcell{background:var(--panel);padding:8px 10px}
+  .rcell span{display:block;font:700 8px var(--mono);letter-spacing:.14em;color:var(--faint);text-transform:uppercase;margin-bottom:3px}
+  .rcell b{font:600 11px var(--mono);color:#E9ECF0;letter-spacing:.02em}
+  .rcell b.blue{color:var(--blue)} .rcell b.amber{color:var(--amber)} .rcell b.green{color:var(--green)}
+
+  .upnext{margin-top:12px}
+  .upnext .ul{display:flex;justify-content:space-between;align-items:baseline;margin-bottom:7px}
+  .upnext .ul b{font:700 9px var(--mono);letter-spacing:.16em;color:var(--dim);text-transform:uppercase}
+  .upnext .ul span{font:600 9px var(--mono);color:var(--faint)}
+  .urow{display:flex;align-items:center;gap:10px;padding:7px;border:1px solid var(--line);border-radius:6px;background:var(--panel)}
+  .urow .th{width:62px;height:38px;border-radius:4px;flex:none;background:radial-gradient(circle at 24% 30%, #FFE2A8 0 8%, transparent 9%), radial-gradient(circle at 70% 24%, #FFC576 0 10%, transparent 11%), linear-gradient(170deg,#3C2B57,#D07A66)}
+  .urow .ub{flex:1;min-width:0}
+  .urow .ub b{display:block;font:600 13.5px var(--sans);color:#fff;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .urow .ub span{display:block;font:600 8.5px var(--mono);letter-spacing:.08em;color:var(--faint);margin-top:3px;text-transform:uppercase}
+  .urow .ep{font:700 9px var(--mono);color:var(--blue);border:1px solid rgba(90,178,255,.4);border-radius:4px;padding:4px 6px;flex:none}
+  .cchap{margin-top:12px}
+  .cchap .ul{display:flex;justify-content:space-between;align-items:baseline;margin-bottom:7px}
+  .cchap .ul b{font:700 9px var(--mono);letter-spacing:.16em;color:var(--dim);text-transform:uppercase}
+  .cchap .ul span{font:600 9px var(--mono);color:var(--faint)}
+  .chl{border:1px solid var(--line);border-radius:6px;background:var(--panel);overflow:hidden}
+  .chr{display:flex;align-items:center;gap:10px;height:33px;padding:0 10px;border-bottom:1px solid var(--line-soft);text-decoration:none;color:#E9ECF0}
+  .chr:last-child{border-bottom:0}
+  .chr time{font:700 10px var(--mono);font-variant-numeric:tabular-nums;color:var(--faint);width:38px;flex:none}
+  .chr .t{font:500 12.5px var(--sans);flex:1;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .chr.now{background:rgba(255,178,36,.07);box-shadow:inset 2px 0 0 var(--amber)}
+  .chr.now time,.chr.now .t{color:var(--amber)}
+  .chr em{font:700 8px var(--mono);font-style:normal;letter-spacing:.1em;color:#1B1300;background:var(--amber);border-radius:3px;padding:2px 5px}
+
+  .carry{max-width:860px;margin:22px auto 0;font-size:12.5px;line-height:1.6;color:var(--faint);text-align:center}
+  .carry b{color:var(--dim)}
+
+  @media (min-width:1180px){
+    .tabs{display:none}
+    .stage{flex-direction:row;align-items:flex-start;justify-content:center;gap:26px;margin-top:8px}
+    .screen{display:flex !important}
+    .hint{display:none}
+    .head{max-width:1260px}
+  }
+</style>
+</head>
+<body>
+<div class="page">
+  <header class="head">
+    <div>
+      <div class="eyebrow">Direction C // proposal T-002</div>
+      <h1 class="dir">Deck<span>_</span></h1>
+      <p class="tagline">Night-shift broadcast console. Graphite panels, hairline rules, monospaced readouts and one signal amber — precise, calm, and made for people who like their numbers exact.</p>
+    </div>
+    <div>
+      <div class="swatches" aria-label="Palette">
+        <span class="swatch" style="background:#0B0D10" title="graphite #0B0D10"></span>
+        <span class="swatch" style="background:#13171C" title="panel #13171C"></span>
+        <span class="swatch" style="background:#5AB2FF" title="signal blue #5AB2FF"></span>
+        <span class="swatch" style="background:#FFB224" title="amber #FFB224"></span>
+        <span class="swatch" style="background:#43D483" title="green #43D483"></span>
+      </div>
+      <div class="meta-line">Grotesk + mono readouts · radius 4–6 · dark-first</div>
+    </div>
+  </header>
+
+  <nav class="tabs" role="tablist">
+    <button class="tab on" data-screen="library">Library</button>
+    <button class="tab" data-screen="reading">Reading</button>
+    <button class="tab" data-screen="watching">Watching</button>
+  </nav>
+
+  <main class="stage">
+
+    <!-- ============ LIBRARY ============ -->
+    <section class="screen active" data-screen="library">
+      <div class="phone-wrap"><div class="phone">
+        <div class="status"><span>09:41</span><span class="st-icons">
+          <svg width="14" height="12" viewBox="0 0 14 12"><path d="M1 11h2V8H1zM4.5 11h2V6h-2zM8 11h2V3.5H8zM11.5 11h2V1h-2z" fill="currentColor"/></svg>
+          <svg width="15" height="12" viewBox="0 0 16 12" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M1 4.3a10 10 0 0 1 14 0M3.4 6.8a6.6 6.6 0 0 1 9.2 0M5.8 9.3a3.2 3.2 0 0 1 4.4 0"/><circle cx="8" cy="11" r=".8" fill="currentColor"/></svg>
+          <svg width="22" height="12" viewBox="0 0 24 12"><rect x="1" y="1.5" width="18" height="9" rx="2.4" fill="none" stroke="currentColor" stroke-width="1.2"/><rect x="3" y="3.5" width="12" height="5" rx="1" fill="currentColor"/><rect x="20.4" y="4.2" width="1.8" height="3.6" rx=".9" fill="currentColor"/></svg>
+        </span></div>
+
+        <div class="lib">
+          <div class="c-top">
+            <div class="brand"><i></i>KOUHI<span>/LIBRARY</span></div>
+            <div class="c-tools">
+              <button class="sqbtn" aria-label="Select items"><svg class="ic" viewBox="0 0 24 24"><rect x="4" y="4" width="16" height="16" rx="3"/><path d="m8.5 12.2 2.4 2.4 4.6-5"/></svg></button>
+              <button class="sqbtn" aria-label="Sort"><svg class="ic" viewBox="0 0 24 24"><path d="M7 5v14M7 19l-3-3M7 19l3-3M13 7h7M13 12h5M13 17h3"/></svg></button>
+              <button class="sqbtn" aria-label="Filter"><svg class="ic" viewBox="0 0 24 24"><path d="M4 7h16M7 12h10M10 17h4"/></svg></button>
+            </div>
+          </div>
+
+          <div class="stats">
+            <div class="stat"><b>24</b><span>Items</span></div>
+            <div class="stat blue"><b>06</b><span>In progress</span></div>
+            <div class="stat amber"><b>03</b><span>Watching</span></div>
+          </div>
+
+          <label class="search">
+            <svg class="ic" viewBox="0 0 24 24"><circle cx="11" cy="11" r="6.5"/><path d="m16 16 4 4"/></svg>
+            <input type="search" placeholder="search shelf" aria-label="Search library">
+            <span class="tag">ALL</span>
+          </label>
+
+          <div class="ctabs" role="tablist" aria-label="Filter">
+            <button class="ctab on">ALL<b>24</b></button>
+            <button class="ctab">READING<b>06</b></button>
+            <button class="ctab">WATCHING<b>03</b></button>
+            <button class="ctab">DONE<b>15</b></button>
+          </div>
+
+          <div class="lib-scroll">
+            <div class="shead"><span class="l">In progress</span><span class="r">SORT: RECENT ↓</span></div>
+            <div class="clist">
+              <a class="crow" href="#" onclick="return false">
+                <div class="cv cv1"></div>
+                <div class="cb"><b>The Glass Orchard</b><span>Novel · EPUB · 214 pgs</span></div>
+                <div class="cr"><b class="rd">62%</b><div class="tr"><i class="rd" style="width:62%"></i></div></div>
+                <span class="tk rd">R</span>
+              </a>
+              <a class="crow" href="#" onclick="return false">
+                <div class="cv cv2"></div>
+                <div class="cb"><b>Salt &amp; Ember</b><span>Novel · EPUB · 18%</span></div>
+                <div class="cr"><b class="rd">18%</b><div class="tr"><i class="rd" style="width:18%"></i></div></div>
+                <span class="tk rd">R</span>
+              </a>
+              <a class="crow" href="#" onclick="return false">
+                <div class="cv cv3"></div>
+                <div class="cb"><b>Nine Tides of Sora</b><span>Manga · Ch. 12 / 84</span></div>
+                <div class="cr"><b class="rd">14%</b><div class="tr"><i class="rd" style="width:14%"></i></div></div>
+                <span class="tk rd">R</span>
+              </a>
+              <a class="crow" href="#" onclick="return false">
+                <div class="cv cv4"></div>
+                <div class="cb"><b>Paper Lanterns</b><span>Anime · Ep. 7 / 12</span></div>
+                <div class="cr"><b class="wt">58%</b><div class="tr"><i class="wt" style="width:58%"></i></div></div>
+                <span class="tk wt">W</span>
+              </a>
+              <a class="crow" href="#" onclick="return false">
+                <div class="cv cv5"></div>
+                <div class="cb"><b>The Longest Monsoon</b><span>Movie · MKV · 01:58:00</span></div>
+                <div class="cr"><b class="wt">36%</b><div class="tr"><i class="wt" style="width:36%"></i></div></div>
+                <span class="tk wt">W</span>
+              </a>
+              <a class="crow" href="#" onclick="return false">
+                <div class="cv cv6"></div>
+                <div class="cb"><b>Static Garden</b><span>Donghua · Ep. 3 / 12</span></div>
+                <div class="cr"><b class="wt">25%</b><div class="tr"><i class="wt" style="width:25%"></i></div></div>
+                <span class="tk wt">W</span>
+              </a>
+              <a class="crow" href="#" onclick="return false">
+                <div class="cv cv7"></div>
+                <div class="cb"><b>Moss &amp; Machine</b><span>Comic · Ch. 9 / 40</span></div>
+                <div class="cr"><b class="rd">22%</b><div class="tr"><i class="rd" style="width:22%"></i></div></div>
+                <span class="tk rd">R</span>
+              </a>
+            </div>
+            <div class="cfoot">Showing 7 of 24 · sorted by recent</div>
+          </div>
+        </div>
+
+        <nav class="cnav" aria-label="Main">
+          <a class="on" href="#" onclick="return false"><svg class="ic" viewBox="0 0 24 24"><path d="M5 4.5h5.5A2.5 2.5 0 0 1 13 7v13a2 2 0 0 0-2-2H5zM19 4.5h-3.5A2.5 2.5 0 0 0 13 7v13a2 2 0 0 1 2-2h4z"/></svg>Library</a>
+          <a href="#" onclick="return false"><svg class="ic" viewBox="0 0 24 24"><circle cx="12" cy="12" r="8.5"/><path d="m15 9-1.8 4.2L9 15l1.8-4.2z"/></svg>Discover</a>
+          <a href="#" onclick="return false"><svg class="ic" viewBox="0 0 24 24"><circle cx="12" cy="12" r="8.5"/><path d="M12 7.5V12l3 2"/></svg>History</a>
+          <a href="#" onclick="return false"><svg class="ic" viewBox="0 0 24 24"><circle cx="12" cy="12" r="3"/><path d="M19 12a7 7 0 0 0-.1-1.2l2-1.6-2-3.4-2.4 1a7 7 0 0 0-2-1.2L14 3h-4l-.5 2.6a7 7 0 0 0-2 1.2l-2.4-1-2 3.4 2 1.6A7 7 0 0 0 5 12c0 .4 0 .8.1 1.2l-2 1.6 2 3.4 2.4-1a7 7 0 0 0 2 1.2L10 21h4l.5-2.6a7 7 0 0 0 2-1.2l2.4 1 2-3.4-2-1.6c.1-.4.1-.8.1-1.2z"/></svg>Settings</a>
+          <a class="cadd" href="#" onclick="return false" aria-label="Add item"><svg class="ic" viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></svg></a>
+        </nav>
+        <div class="gesture"></div>
+      </div></div>
+      <p class="hint">Library — tabs switch screens</p>
+    </section>
+
+    <!-- ============ READING ============ -->
+    <section class="screen" data-screen="reading">
+      <div class="phone-wrap"><div class="phone oled">
+        <div class="status"><span>09:41</span><span class="st-icons">
+          <svg width="14" height="12" viewBox="0 0 14 12"><path d="M1 11h2V8H1zM4.5 11h2V6h-2zM8 11h2V3.5H8zM11.5 11h2V1h-2z" fill="currentColor"/></svg>
+          <svg width="15" height="12" viewBox="0 0 16 12" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M1 4.3a10 10 0 0 1 14 0M3.4 6.8a6.6 6.6 0 0 1 9.2 0M5.8 9.3a3.2 3.2 0 0 1 4.4 0"/><circle cx="8" cy="11" r=".8" fill="currentColor"/></svg>
+          <svg width="22" height="12" viewBox="0 0 24 12"><rect x="1" y="1.5" width="18" height="9" rx="2.4" fill="none" stroke="currentColor" stroke-width="1.2"/><rect x="3" y="3.5" width="12" height="5" rx="1" fill="currentColor"/><rect x="20.4" y="4.2" width="1.8" height="3.6" rx=".9" fill="currentColor"/></svg>
+        </span></div>
+
+        <div class="read">
+          <div class="rtop"><i></i></div>
+          <div class="rbar">
+            <button class="ibtn" aria-label="Back"><svg class="ic" viewBox="0 0 24 24"><path d="m14.5 5-7 7 7 7"/></svg></button>
+            <div class="mid">GLASS ORCHARD <b>// CH.12</b></div>
+            <button class="ibtn" aria-label="Menu"><svg class="ic" viewBox="0 0 24 24"><circle cx="12" cy="6" r="1.1" fill="currentColor"/><circle cx="12" cy="12" r="1.1" fill="currentColor"/><circle cx="12" cy="18" r="1.1" fill="currentColor"/></svg></button>
+          </div>
+
+          <div class="rbody tapzone" title="Tap to hide or show controls">
+            <div class="tag">[ CH.12 ]</div>
+            <h3>The Lantern Room</h3>
+            <div class="prose">
+              <p>The lantern room smelled of cedar oil and the sea. Mira set the lamp down on the sill, where the glass still held a little of the afternoon's warmth, and listened. Somewhere below, the tide turned over the shingle like a hand smoothing a page.</p>
+              <p>She had promised her father she would keep the light burning through October, though no ship had passed the point in nine days. The wick was trimmed too short; the flame leaned and <span class="mk">breathed against the glass like something alive</span><span class="fn">2</span>, and the shadow of the ladder swung across the whitewashed wall.</p>
+              <p>“You came up without your coat,” a voice said from the stair.</p>
+              <p>Mira did not turn. She knew that hesitation in his footsteps, the way Tomas paused on the third step from the top.</p>
+            </div>
+            <div class="rpage">P.084 / 312</div>
+            <div class="minipill">62% · P.084</div>
+          </div>
+
+          <div class="rctl">
+            <div class="cscrub">
+              <span class="v">62%</span>
+              <div class="ctrack"><i></i><u></u></div>
+              <span class="v d">P.084/312</span>
+            </div>
+            <div class="cacts">
+              <button class="cact" aria-label="Orientation"><svg class="ic" viewBox="0 0 24 24"><rect x="7" y="3.5" width="10" height="17" rx="2"/><path d="M10 17.5h4"/></svg>Rotate</button>
+              <button class="cact" aria-label="Day or night"><svg class="ic" viewBox="0 0 24 24"><path d="M19 14.5A8 8 0 0 1 9.5 5a8 8 0 1 0 9.5 9.5z"/></svg>Night</button>
+              <button class="cact" aria-label="Read aloud"><svg class="ic" viewBox="0 0 24 24"><path d="M4 10v4h3l5 4V6l-5 4zM16 9.5a4 4 0 0 1 0 5M18.5 7a7.5 7.5 0 0 1 0 10"/></svg>Voice</button>
+              <button class="cact on" aria-label="Auto scroll"><svg class="ic" viewBox="0 0 24 24"><path d="M12 4v16M12 20l-4-4M12 20l4-4M5 8l3-4 3 4M13 8l3-4 3 4"/></svg>Auto</button>
+              <button class="cact" aria-label="Contents"><svg class="ic" viewBox="0 0 24 24"><path d="M8 6h12M8 12h12M8 18h12M4 6h.01M4 12h.01M4 18h.01"/></svg>Index</button>
+              <button class="cact" aria-label="Search in book"><svg class="ic" viewBox="0 0 24 24"><circle cx="11" cy="11" r="6.5"/><path d="m16 16 4 4"/></svg>Find</button>
+              <button class="cact" aria-label="More"><svg class="ic" viewBox="0 0 24 24"><circle cx="5" cy="12" r="1.3" fill="currentColor"/><circle cx="12" cy="12" r="1.3" fill="currentColor"/><circle cx="19" cy="12" r="1.3" fill="currentColor"/></svg>More</button>
+            </div>
+          </div>
+          <div class="gesture"></div>
+        </div>
+      </div></div>
+      <p class="hint">Reading — tap the page to hide or show controls</p>
+    </section>
+
+    <!-- ============ WATCHING ============ -->
+    <section class="screen" data-screen="watching">
+      <div class="phone-wrap"><div class="phone">
+        <div class="status"><span>09:41</span><span class="st-icons">
+          <svg width="14" height="12" viewBox="0 0 14 12"><path d="M1 11h2V8H1zM4.5 11h2V6h-2zM8 11h2V3.5H8zM11.5 11h2V1h-2z" fill="currentColor"/></svg>
+          <svg width="15" height="12" viewBox="0 0 16 12" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M1 4.3a10 10 0 0 1 14 0M3.4 6.8a6.6 6.6 0 0 1 9.2 0M5.8 9.3a3.2 3.2 0 0 1 4.4 0"/><circle cx="8" cy="11" r=".8" fill="currentColor"/></svg>
+          <svg width="22" height="12" viewBox="0 0 24 12"><rect x="1" y="1.5" width="18" height="9" rx="2.4" fill="none" stroke="currentColor" stroke-width="1.2"/><rect x="3" y="3.5" width="12" height="5" rx="1" fill="currentColor"/><rect x="20.4" y="4.2" width="1.8" height="3.6" rx=".9" fill="currentColor"/></svg>
+        </span></div>
+
+        <div class="watch">
+          <div class="cvid">
+            <div class="cposter"></div>
+            <div class="cshade"></div>
+            <div class="vtop">
+              <button class="vbtn" aria-label="Back"><svg class="ic" viewBox="0 0 24 24"><path d="m14.5 5-7 7 7 7"/></svg></button>
+              <span class="sp"></span>
+              <span class="vtag">AUDIO·JP</span>
+              <span class="vtag amber">SUB·EN</span>
+              <span class="vtag">DEC·HW</span>
+              <button class="vbtn" aria-label="Menu"><svg class="ic" viewBox="0 0 24 24"><circle cx="12" cy="6" r="1.1" fill="currentColor"/><circle cx="12" cy="12" r="1.1" fill="currentColor"/><circle cx="12" cy="18" r="1.1" fill="currentColor"/></svg></button>
+            </div>
+            <button class="cplay" aria-label="Play"><svg class="ic" viewBox="0 0 24 24"><path d="M8 5.5v13l11-6.5z"/></svg></button>
+            <div class="vfoot">
+              <div class="vt"><span><b>00:42:10</b> / 01:58:00</span><span>CH 04 / 12</span></div>
+              <div class="cvtr">
+                <i></i><u></u>
+                <span class="t" style="left:12%"></span><span class="t" style="left:26%"></span><span class="t" style="left:48%"></span><span class="t" style="left:66%"></span><span class="t" style="left:84%"></span>
+              </div>
+            </div>
+          </div>
+
+          <div class="wbody">
+            <div class="nowrow">
+              <div><div class="lab">Now playing</div><h3>The Longest Monsoon</h3></div>
+              <span class="dur">MOVIE · MKV</span>
+            </div>
+
+            <div class="ctrans">
+              <button class="cbtn" aria-label="Previous"><svg class="ic" viewBox="0 0 24 24"><path d="M6 5v14M19 5.5v13L9 12z"/></svg></button>
+              <button class="cbtn" aria-label="Back 10 seconds"><svg class="ic" viewBox="0 0 24 24"><path d="M5 12a7 7 0 1 0 2.3-5.2M5 5v4h4"/></svg><small>10</small></button>
+              <button class="cbtn big" aria-label="Play"><svg class="ic" viewBox="0 0 24 24"><path d="M8 5.5v13l11-6.5z"/></svg></button>
+              <button class="cbtn" aria-label="Forward 10 seconds"><svg class="ic" viewBox="0 0 24 24"><path d="M19 12a7 7 0 1 1-2.3-5.2M19 5v4h-4"/></svg><small>10</small></button>
+              <button class="cbtn" aria-label="Next"><svg class="ic" viewBox="0 0 24 24"><path d="M18 5v14M5 5.5v13L15 12z"/></svg></button>
+            </div>
+
+            <div class="cchips">
+              <span class="cchip on">1.0×</span>
+              <span class="cchip">A–B</span>
+              <span class="cchip">FIT 16:9</span>
+              <span class="cchip">LOCK</span>
+              <span class="cchip">PIP</span>
+              <span class="cchip">BG PLAY</span>
+              <span class="cchip">RESUME</span>
+            </div>
+
+            <div class="cdiv"></div>
+
+            <div class="readout">
+              <div class="rcell"><span>Stream</span><b>MKV · 1080p · 23.976</b></div>
+              <div class="rcell"><span>Decoder</span><b class="green">HW · MediaCodec</b></div>
+              <div class="rcell"><span>Audio</span><b class="blue">JP · 5.1 · AAC</b></div>
+              <div class="rcell"><span>Subtitles</span><b class="amber">EN · ASS</b></div>
+            </div>
+
+            <div class="upnext">
+              <div class="ul"><b>Next in queue</b><span>1 / 3</span></div>
+              <div class="urow">
+                <div class="th"></div>
+                <div class="ub"><b>Paper Lanterns</b><span>Anime · Ep. 1 · 24 min</span></div>
+                <span class="ep">EP 01</span>
+                <svg class="ic" viewBox="0 0 24 24" style="width:16px;height:16px;color:#5E6977"><path d="m9 5 7 7-7 7"/></svg>
+              </div>
+            </div>
+
+            <div class="cchap">
+              <div class="ul"><b>Chapters</b><span>03 / 12</span></div>
+              <div class="chl">
+                <a class="chr" href="#" onclick="return false"><time>00:24</time><span class="t">The river rises</span></a>
+                <a class="chr now" href="#" onclick="return false"><time>00:41</time><span class="t">The lantern room</span><em>NOW</em></a>
+                <a class="chr" href="#" onclick="return false"><time>00:58</time><span class="t">Monsoon week</span></a>
+              </div>
+            </div>
+          </div>
+        </div>
+        <div class="gesture"></div>
+      </div></div>
+      <p class="hint">Watching — tap the video to hide its overlays</p>
+    </section>
+
+  </main>
+
+  <p class="carry"><b>How it carries:</b> Discover becomes an instrument panel of source cards with live status dots; History is a monospaced log with timestamps; Settings uses grouped readout rows.</p>
+</div>
+
+<script>
+  const tabs = document.querySelectorAll('.tab');
+  const screens = document.querySelectorAll('.screen');
+  tabs.forEach(t => t.addEventListener('click', () => {
+    tabs.forEach(x => x.classList.toggle('on', x === t));
+    screens.forEach(s => s.classList.toggle('active', s.dataset.screen === t.dataset.screen));
+    fit();
+  }));
+  document.querySelectorAll('.tapzone').forEach(z => {
+    z.addEventListener('click', e => {
+      if (e.target.closest('a,button')) return;
+      z.closest('.screen').classList.toggle('controls-off');
+    });
+  });
+  document.querySelectorAll('.screen[data-screen="watching"] .cvid').forEach(v => {
+    v.addEventListener('click', e => {
+      if (e.target.closest('button')) return;
+      v.closest('.screen').classList.toggle('woff');
+    });
+  });
+  function fit(){
+    document.querySelectorAll('.phone-wrap').forEach(w => {
+      const cw = w.clientWidth;
+      if (!cw) return;
+      const s = Math.min(1, cw / 390);
+      w.style.height = (844 * s) + 'px';
+      w.firstElementChild.style.transform = 'scale(' + s + ')';
+    });
+  }
+  window.addEventListener('resize', fit);
+  fit();
+</script>
+</body>
+</html>
