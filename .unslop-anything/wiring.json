@@ -1,0 +1,230 @@
+{
+  "version": 1,
+  "targets": [
+    "docs/02-design/directions/D-impression.html"
+  ],
+  "items": [
+    {
+      "kind": "file",
+      "value": "docs/02-design/directions/D-impression.html",
+      "file": "docs/02-design/directions/D-impression.html",
+      "line": 1
+    },
+    {
+      "kind": "link",
+      "value": "#",
+      "line": 327,
+      "file": "docs/02-design/directions/D-impression.html"
+    },
+    {
+      "kind": "link",
+      "value": "#",
+      "line": 332,
+      "file": "docs/02-design/directions/D-impression.html"
+    },
+    {
+      "kind": "link",
+      "value": "#",
+      "line": 335,
+      "file": "docs/02-design/directions/D-impression.html"
+    },
+    {
+      "kind": "link",
+      "value": "#",
+      "line": 340,
+      "file": "docs/02-design/directions/D-impression.html"
+    },
+    {
+      "kind": "link",
+      "value": "#",
+      "line": 345,
+      "file": "docs/02-design/directions/D-impression.html"
+    },
+    {
+      "kind": "link",
+      "value": "#",
+      "line": 350,
+      "file": "docs/02-design/directions/D-impression.html"
+    },
+    {
+      "kind": "link",
+      "value": "#",
+      "line": 355,
+      "file": "docs/02-design/directions/D-impression.html"
+    },
+    {
+      "kind": "link",
+      "value": "#",
+      "line": 364,
+      "file": "docs/02-design/directions/D-impression.html"
+    },
+    {
+      "kind": "link",
+      "value": "#",
+      "line": 365,
+      "file": "docs/02-design/directions/D-impression.html"
+    },
+    {
+      "kind": "link",
+      "value": "#",
+      "line": 366,
+      "file": "docs/02-design/directions/D-impression.html"
+    },
+    {
+      "kind": "link",
+      "value": "#",
+      "line": 367,
+      "file": "docs/02-design/directions/D-impression.html"
+    },
+    {
+      "kind": "link",
+      "value": "#",
+      "line": 368,
+      "file": "docs/02-design/directions/D-impression.html"
+    },
+    {
+      "kind": "link",
+      "value": "#",
+      "line": 482,
+      "file": "docs/02-design/directions/D-impression.html"
+    },
+    {
+      "kind": "link",
+      "value": "#",
+      "line": 483,
+      "file": "docs/02-design/directions/D-impression.html"
+    },
+    {
+      "kind": "link",
+      "value": "#",
+      "line": 488,
+      "file": "docs/02-design/directions/D-impression.html"
+    },
+    {
+      "kind": "link",
+      "value": "#",
+      "line": 497,
+      "file": "docs/02-design/directions/D-impression.html"
+    },
+    {
+      "kind": "link",
+      "value": "#",
+      "line": 498,
+      "file": "docs/02-design/directions/D-impression.html"
+    },
+    {
+      "kind": "link",
+      "value": "#",
+      "line": 499,
+      "file": "docs/02-design/directions/D-impression.html"
+    },
+    {
+      "kind": "handler",
+      "value": "onclick false",
+      "line": 327,
+      "file": "docs/02-design/directions/D-impression.html"
+    },
+    {
+      "kind": "handler",
+      "value": "onclick false",
+      "line": 332,
+      "file": "docs/02-design/directions/D-impression.html"
+    },
+    {
+      "kind": "handler",
+      "value": "onclick false",
+      "line": 335,
+      "file": "docs/02-design/directions/D-impression.html"
+    },
+    {
+      "kind": "handler",
+      "value": "onclick false",
+      "line": 340,
+      "file": "docs/02-design/directions/D-impression.html"
+    },
+    {
+      "kind": "handler",
+      "value": "onclick false",
+      "line": 345,
+      "file": "docs/02-design/directions/D-impression.html"
+    },
+    {
+      "kind": "handler",
+      "value": "onclick false",
+      "line": 350,
+      "file": "docs/02-design/directions/D-impression.html"
+    },
+    {
+      "kind": "handler",
+      "value": "onclick false",
+      "line": 355,
+      "file": "docs/02-design/directions/D-impression.html"
+    },
+    {
+      "kind": "handler",
+      "value": "onclick false",
+      "line": 364,
+      "file": "docs/02-design/directions/D-impression.html"
+    },
+    {
+      "kind": "handler",
+      "value": "onclick false",
+      "line": 365,
+      "file": "docs/02-design/directions/D-impression.html"
+    },
+    {
+      "kind": "handler",
+      "value": "onclick false",
+      "line": 366,
+      "file": "docs/02-design/directions/D-impression.html"
+    },
+    {
+      "kind": "handler",
+      "value": "onclick false",
+      "line": 367,
+      "file": "docs/02-design/directions/D-impression.html"
+    },
+    {
+      "kind": "handler",
+      "value": "onclick false",
+      "line": 368,
+      "file": "docs/02-design/directions/D-impression.html"
+    },
+    {
+      "kind": "handler",
+      "value": "onclick false",
+      "line": 482,
+      "file": "docs/02-design/directions/D-impression.html"
+    },
+    {
+      "kind": "handler",
+      "value": "onclick false",
+      "line": 483,
+      "file": "docs/02-design/directions/D-impression.html"
+    },
+    {
+      "kind": "handler",
+      "value": "onclick false",
+      "line": 488,
+      "file": "docs/02-design/directions/D-impression.html"
+    },
+    {
+      "kind": "handler",
+      "value": "onclick false",
+      "line": 497,
+      "file": "docs/02-design/directions/D-impression.html"
+    },
+    {
+      "kind": "handler",
+      "value": "onclick false",
+      "line": 498,
+      "file": "docs/02-design/directions/D-impression.html"
+    },
+    {
+      "kind": "handler",
+      "value": "onclick false",
+      "line": 499,
+      "file": "docs/02-design/directions/D-impression.html"
+    }
+  ]
+}
