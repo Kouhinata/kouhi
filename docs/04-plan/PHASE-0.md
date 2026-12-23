@@ -1,0 +1,16 @@
+# Phase 0: Design and foundation
+
+Read first: `docs/02-design/`, `docs/03-technical/ARCHITECTURE.md`, `docs/03-technical/FOLDERS.md`
+
+| Done | ID | Task | Folders | Proof |
+| --- | --- | --- | --- | --- |
+| [x] | T-001 | Answer the PRD open questions | docs | Owner's answers |
+| [ ] | T-002 | 3 mockup directions: Library, Reading, Watching | docs/02-design | Owner picks |
+| [ ] | T-003 | Design tokens and other screen mockups | docs/02-design | Approved |
+| [ ] | T-004 | Technical decisions (2 options each) | docs/03-technical | Owner picks |
+| [ ] | T-005 | Data schema incl. Mitsuki separation | core/database | Migration test |
+| [ ] | T-006 | Minimal project, logo, navigation | app, core/design | APK installed on Antigem |
+| [ ] | T-007 | Create and back up the signing key | outside repo | Owner confirms |
+| [ ] | T-090 | Audit by a second AI (`docs/05-work/AUDIT.md`), report only | - | Findings closed |
+
+Done when: Design approved and the CI APK opens.

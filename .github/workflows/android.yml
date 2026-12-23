@@ -1,0 +1,39 @@
+name: CI
+
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+
+jobs:
+  rules:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - run: bash tools/check-rules.sh
+
+  build:
+    needs: rules
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v7
+      - id: project
+        run: echo "found=$([ -f gradlew ] && echo true || echo false)" >> "$GITHUB_OUTPUT"
+      - uses: actions/setup-java@v6
+        if: steps.project.outputs.found == 'true'
+        with:
+          distribution: temurin
+          java-version: '21'
+      - uses: gradle/actions/setup-gradle@v6
+        if: steps.project.outputs.found == 'true'
+      - if: steps.project.outputs.found == 'true'
+        run: ./gradlew testDebugUnitTest lintDebug assembleDebug
+      - uses: actions/upload-artifact@v7
+        if: steps.project.outputs.found == 'true'
+        with:
+          name: kouhi-debug
+          path: app/build/outputs/apk/debug/*.apk
+          if-no-files-found: error

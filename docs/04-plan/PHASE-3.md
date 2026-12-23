@@ -1,0 +1,16 @@
+# Phase 3: Player
+
+Read first: `docs/02-design/SCREENS.md` (Watching), `docs/03-technical/FORMATS.md`
+
+| Done | ID | Task | Folders | Proof |
+| --- | --- | --- | --- | --- |
+| [ ] | T-301 | Watching layout + local files | feature/player, core/player | Antigem |
+| [ ] | T-302 | URL, HLS, DASH | core/player | Antigem |
+| [ ] | T-303 | Gestures (FR-021) | feature/player | Antigem |
+| [ ] | T-304 | Subtitles (FR-022) | core/player | Test + Antigem |
+| [ ] | T-305 | Speed, audio, ratio, lock (FR-023) | feature/player | Antigem |
+| [ ] | T-306 | PiP, background, resume (FR-024) | core/player | Antigem |
+| [ ] | T-307 | Decoder choice (FR-025) | core/player | Antigem |
+| [ ] | T-390 | Audit by a second AI (`docs/05-work/AUDIT.md`), report only | - | Findings closed |
+
+Done when: Every video format plays or shows why it cannot.
