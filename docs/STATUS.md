@@ -1,8 +1,8 @@
 # Status
 
-Phase: 0 — T-007 signing key done; T-090 audit open
-Task: T-007 create and back up the signing key — done; next is T-090 audit by a second AI (report only)
-Last green commit: df44153 (CI run 51527084177: rules, build, device 26/34/35 green)
-Release APK: signed v2 with CN=Kouhi, O=Kouhinata, C=ID (cert SHA-256 5B:99:77:E1:AD:1E:D4:22:EA:27:2E:05:2B:72:83:DE:22:C6:CE:AD:2D:59:99:A2:73:43:EA:3B:CE:74:15:39), 18,336,228 bytes, sha256 413dd135b154612abd24b68d65c6fae66bb80bd16601bdb5639982cefca9e052; Release APK run 51527086271 green
-Signing setup: keystore outside repo at ~/kouhi-keys/kouhi-release.jks, backed up by owner; GitHub secrets KEYSTORE_BASE64, KEYSTORE_PASSWORD, KEY_ALIAS, KEY_PASSWORD set; app/build.gradle.kts reads KEYSTORE_FILE, KEYSTORE_PASSWORD, KEY_ALIAS, KEY_PASSWORD; release.yml runs testDebugUnitTest and assembleRelease
-Waiting on owner: T-090 audit by a second AI (docs/05-work/AUDIT.md)
+Phase: 0 — complete (T-001 to T-007 and T-090 done); Phase 1 not started
+Task: T-090 audit by a second AI — closed 2026-12-24; F-01 owner accepts keeping early `core/documents` + `core/player` (with their out-of-folder Phase 2/3 edits) in the app for now; F-02 fixed `0224f3b`; F-03 fixed `74f1cf3`; re-audit passed
+Last green commit: 74f1cf3 (CI run 51532916632: rules, build, device 26/34/35 green)
+APK: CI debug 22,647,956 bytes, sha256 6c4de073180f209b391272323c6d697335ddec5a7aba61a08c7880def63515db; not installed over the prior CI build because CI debug keys rotate per run (app UI code unchanged; prior APK ff87691a…dd07 opened and tested on the Antigem virtual screen)
+Release APK: signed v2 with CN=Kouhi, O=Kouhinata, C=ID, 18,336,228 bytes, sha256 413dd135b154612abd24b68d65c6fae66bb80bd16601bdb5639982cefca9e052 (run 51527086271)
+Next: Phase 1 (waiting on owner to start)
