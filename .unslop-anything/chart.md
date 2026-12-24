@@ -15,6 +15,7 @@ LO, reading or watching one-handed on a phone, often in a dim room. Controls sit
 ## Brand
 - Color: owner palette — bg #06140F, cards #103028, text #F2ECD9, muted #A89F80, gold #C89B4A, vermilion #FF5A36, lime #D9FF5C (very sparingly)
 - Type: serif system stack (Iowan Old Style / Palatino / Georgia); Bodoni-style display stack for titles
+- Logo: owner-supplied mark (gold crescent, white 妃, vermilion dot and offset edge, KOUHI below the icon)
 - Keep: the palette, the lacquer-palace literary magazine character, and the vermilion square seal as the single repeating signature
 - Style: none (pre-Compose mockup, 2026-12-24)
 
