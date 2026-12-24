@@ -30,7 +30,7 @@ jobs:
           KEYSTORE_PASSWORD: ${{ secrets.KEYSTORE_PASSWORD }}
           KEY_ALIAS: ${{ secrets.KEY_ALIAS }}
           KEY_PASSWORD: ${{ secrets.KEY_PASSWORD }}
-        run: ./gradlew testReleaseUnitTest assembleRelease --stacktrace
+        run: ./gradlew testDebugUnitTest assembleRelease --stacktrace
 
       - uses: actions/upload-artifact@v7
         with:
