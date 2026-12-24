@@ -5,7 +5,7 @@ Read first: `docs/02-design/`, `docs/03-technical/ARCHITECTURE.md`, `docs/03-tec
 | Done | ID | Task | Folders | Proof |
 | --- | --- | --- | --- | --- |
 | [x] | T-001 | Answer the PRD open questions | docs | Owner's answers |
-| [ ] | T-002 | 3 mockup directions: Library, Reading, Watching | docs/02-design | Owner picks |
+| [x] | T-002 | 3 mockup directions: Library, Reading, Watching | docs/02-design | Owner picked D · Impression (2026-12-24) |
 | [ ] | T-003 | Design tokens and other screen mockups | docs/02-design | Approved |
 | [ ] | T-004 | Technical decisions (2 options each) | docs/03-technical | Owner picks |
 | [ ] | T-005 | Data schema incl. Mitsuki separation | core/database | Migration test |
