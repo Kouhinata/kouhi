@@ -1,0 +1,1972 @@
+<!doctype html>
+<html lang="en" data-theme="dark">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Kouhi T-003: tokens and the other screens</title>
+<!-- Canonical values live in docs/02-design/tokens.css; the block below is injected from that file. -->
+<style>
+/* Kouhi design tokens
+   Direction D · Impression, approved by the owner 2026-12-24.
+   Values only. Docs: docs/02-design/TOKENS.md
+   A tweak to a value here is a token change, not a new direction.
+   Structural changes still need a mockup and the owner's approval. */
+
+:root,
+[data-theme="dark"] {
+  color-scheme: dark;
+
+  /* Owner palette, never renamed by a theme */
+  --c-forest: #06140F;
+  --c-forest-deep: #030C08;
+  --c-lacquer: #103028;
+  --c-lacquer-hi: #153A2F;
+  --c-lacquer-lo: #0C241D;
+  --c-cream: #F2ECD9;
+  --c-muted: #A89F80;
+  --c-gold: #C89B4A;
+  --c-vermilion: #FF5A36;
+  --c-lime: #D9FF5C;
+
+  /* Surfaces */
+  --bg: #06140F;
+  --bg-deep: #030C08;
+  --card: #103028;
+  --card-2: #153A2F;
+  --card-3: #0C241D;
+  --field: #0E2A22;
+  --field-2: #0C261F;
+
+  /* Text and ink */
+  --text: #F2ECD9;
+  --muted: #A89F80;
+  --faint: #9A9078;
+  --ink: #0F2A22;
+  --ink-2: #504F3F;
+  --ink-red: #B43620;
+  --stamp-ink: #0B140F;
+
+  /* Accents */
+  --gold: #C89B4A;
+  --gold-hi: #E4BD6E;
+  --gold-lo: #BF8F3D;
+  --gold-ink: #1B1204;
+  --gold-bright: #C89B4A;
+  --verm: #FF5A36;
+  --verm-bright: #FF5A36;
+  --lime: #D9FF5C;
+  --focus: #E4BD6E;
+
+  /* The vermilion seal (constant on both themes) */
+  --seal-1: #FF6B49;
+  --seal-2: #F24A27;
+  --seal-3: #D63C1B;
+  --seal-ink: #0B140F;
+
+  /* Reading paper (constant on both themes) */
+  --paper: #F2ECD9;
+  --paper-2: #ECE4CF;
+  --paper-hi: #F5F0E1;
+  --paper-rule: #55584A;
+  --paper-rule-accent: #40564A;
+  --paper-ink: #12291F;
+  --paper-smallcaps: #2F4A3C;
+  --paper-shadow: rgba(122,96,44,.13);
+
+  /* Lines and washes */
+  --line: rgba(200,155,74,.36);
+  --line-soft: rgba(200,155,74,.18);
+  --line-row: rgba(200,155,74,.13);
+  --line-row-soft: rgba(200,155,74,.11);
+  --wash: rgba(200,155,74,.08);
+  --wash-strong: rgba(200,155,74,.12);
+  --wash-press: rgba(200,155,74,.2);
+  --bar-track: rgba(242,236,217,.16);
+  --bar-track-strong: rgba(242,236,217,.28);
+  --scrim: rgba(2,10,7,.74);
+  --sheet-scrim: rgba(2,10,7,.68);
+
+  /* Gradients */
+  --grad-page: radial-gradient(120% 42% at 50% 0%, #123A2E 0%, #081C16 48%, #06140F 100%);
+  --grad-panel: linear-gradient(180deg, #163D31 0%, #0F2C24 58%, #0B231C 100%);
+  --grad-panel-hi: linear-gradient(180deg, #1A4638 0%, #12342A 58%, #0C251E 100%);
+  --grad-nav: linear-gradient(180deg, #103127 0%, #0A1F19 58%, #081812 100%);
+  --grad-field: linear-gradient(180deg, #133529 0%, #0E2A22 100%);
+  --grad-feature: linear-gradient(135deg, #174034 0%, #103028 52%, #0B241D 100%);
+  --grad-sheet: linear-gradient(180deg, #1A4638 0%, #0F2C24 46%, #081C16 100%);
+  --grad-gold: linear-gradient(180deg, #E6BE72 0%, #C89B4A 56%, #B08036 100%);
+  --grad-gold-round: radial-gradient(circle at 34% 28%, #F2D28C 0%, #C89B4A 58%, #A37530 100%);
+  --grad-seal: linear-gradient(160deg, #FF6B49 0%, #F24A27 62%, #D63C1B 100%);
+  --grad-paper: linear-gradient(180deg, #F5F0E1 0%, #F2ECD9 46%, #ECE4CF 100%);
+  --grad-lacquer-paper: linear-gradient(180deg, #0F2C23 0%, #0B211A 52%, #081A14 100%);
+
+  /* Elevation */
+  --shadow-panel: inset 0 1px 0 rgba(242,236,217,.09), 0 16px 30px -18px rgba(0,0,0,.92);
+  --shadow-sheet: 0 -18px 44px -14px rgba(0,0,0,.95), inset 0 1px 0 rgba(242,236,217,.1);
+  --shadow-gold: inset 0 1px 0 rgba(255,255,255,.38), inset 0 -1px 0 rgba(0,0,0,.28), 0 6px 12px -6px rgba(0,0,0,.85);
+  --shadow-seal: inset 0 0 0 2px rgba(11,20,15,.2), 0 3px 6px -2px rgba(0,0,0,.42);
+  --shadow-cover: 0 4px 8px -3px rgba(0,0,0,.85), 0 0 0 1px rgba(200,155,74,.4);
+  --shadow-phone: 0 0 0 5px #0B221B, 0 0 0 6px rgba(200,155,74,.5), 0 0 0 11px #04100B, 0 36px 70px -24px rgba(0,0,0,.95);
+  --shadow-dock: inset 0 1px 0 rgba(242,236,217,.1), inset 0 0 0 3px rgba(6,20,15,.28), 0 20px 36px -16px rgba(0,0,0,.92);
+  --vignette: linear-gradient(180deg, rgba(2,10,7,.62) 0%, rgba(2,10,7,.08) 26%, rgba(2,10,7,0) 55%, rgba(2,10,7,.8) 100%);
+
+  /* Typography */
+  --font-serif: "Iowan Old Style", "Palatino Linotype", "Palatino", "Book Antiqua", "Noto Serif", "Droid Serif", Georgia, serif;
+  --font-display: "Bodoni 72", "Didot", "Bodoni MT", "Iowan Old Style", "Palatino Linotype", "Noto Serif", Georgia, serif;
+  --fs-display-xl: 34px;
+  --fs-display-l: 31px;
+  --fs-display-m: 26px;
+  --fs-title: 20px;
+  --fs-heading: 15.5px;
+  --fs-body: 15px;
+  --fs-prose: 15.9px;
+  --fs-ui: 13.5px;
+  --fs-label: 13px;
+  --fs-ui-s: 12.5px;
+  --fs-caption: 11.5px;
+  --fs-micro: 10.5px;
+  --lh-tight: 1.1;
+  --lh-snug: 1.3;
+  --lh-body: 1.45;
+  --lh-prose: 1.56;
+  --lh-loose: 1.65;
+  --fw-regular: 400;
+  --fw-medium: 500;
+  --fw-semibold: 600;
+  --fw-bold: 700;
+  --ls-display: -.005em;
+  --ls-ui: .005em;
+  --ls-wordmark: .13em;
+  --ls-caps: .07em;
+
+  /* Spacing: 2px half-step on a 4px rhythm */
+  --sp-1: 2px;
+  --sp-2: 4px;
+  --sp-3: 6px;
+  --sp-4: 8px;
+  --sp-5: 10px;
+  --sp-6: 12px;
+  --sp-8: 16px;
+  --sp-10: 20px;
+  --sp-12: 24px;
+  --sp-16: 32px;
+  --sp-20: 40px;
+  --sp-24: 48px;
+
+  /* Radii */
+  --r-xs: 2px;
+  --r-s: 4px;
+  --r-m: 6px;
+  --r-l: 10px;
+  --r-sheet: 14px;
+  --r-shell: 36px;
+  --r-full: 999px;
+
+  /* Icons: one 24px line set, 1.6 stroke, round caps and joins */
+  --ic-s: 16px;
+  --ic-m: 20px;
+  --ic-l: 22px;
+  --ic-xl: 26px;
+  --ic-stroke: 1.6;
+  --ic-stroke-bold: 2;
+
+  /* Layout: 390 x 844 reference frame, one hand */
+  --phone-w: 390px;
+  --phone-h: 844px;
+  --status-h: 34px;
+  --appbar-h: 52px;
+  --nav-h: 78px;
+  --nav-btn-h: 58px;
+  --add-size: 52px;
+  --sheet-radius: var(--r-sheet);
+  --sheet-handle-w: 38px;
+  --sheet-handle-h: 4px;
+  --tab-h: 62px;
+  --field-h: 50px;
+  --row-h: 60px;
+  --row-h-compact: 48px;
+  --row-h-medium: 52px;
+  --touch-min: 48px;
+  --gutter: 16px;
+
+  /* Motion */
+  --dur-fast: 120ms;
+  --dur-base: 200ms;
+  --dur-slow: 280ms;
+  --dur-sheet: 320ms;
+  --ease: cubic-bezier(.2, .7, .2, 1);
+}
+
+/* Paper day: the same room in morning light */
+[data-theme="light"] {
+  color-scheme: light;
+
+  --bg: #F2ECD9;
+  --bg-deep: #E6DDC4;
+  --card: #FAF4E4;
+  --card-2: #FFF9ED;
+  --card-3: #EDE4CE;
+  --field: #F0E8D6;
+  --field-2: #EAE0CA;
+
+  --text: #0F2A22;
+  --muted: #5A5948;
+  --faint: #6B6552;
+  --stamp-ink: #0B140F;
+
+  --gold: #7A5A1E;
+  --gold-hi: #5E4414;
+  --gold-lo: #6B4E16;
+  --gold-ink: #1B1204;
+  --gold-bright: #C89B4A;
+  --verm: #B43620;
+  --verm-bright: #FF5A36;
+  --lime: #4F6B00;
+  --focus: #5E4414;
+
+  --line: rgba(122,90,30,.42);
+  --line-soft: rgba(122,90,30,.2);
+  --line-row: rgba(122,90,30,.16);
+  --line-row-soft: rgba(122,90,30,.12);
+  --wash: rgba(122,90,30,.07);
+  --wash-strong: rgba(122,90,30,.11);
+  --wash-press: rgba(122,90,30,.18);
+  --bar-track: rgba(15,42,34,.16);
+  --bar-track-strong: rgba(15,42,34,.26);
+  --scrim: rgba(15,42,34,.45);
+  --sheet-scrim: rgba(15,42,34,.42);
+
+  --grad-page: radial-gradient(120% 42% at 50% 0%, #FBF6E9 0%, #F4EEDD 48%, #EFE7D2 100%);
+  --grad-panel: linear-gradient(180deg, #FFF9ED 0%, #F6EFDF 58%, #EEE5D0 100%);
+  --grad-panel-hi: linear-gradient(180deg, #FFFBF2 0%, #F8F1E2 58%, #F0E7D3 100%);
+  --grad-nav: linear-gradient(180deg, #FBF5E7 0%, #F3EBD9 58%, #EDE3CC 100%);
+  --grad-field: linear-gradient(180deg, #FFFBF1 0%, #F5EEDC 100%);
+  --grad-feature: linear-gradient(135deg, #FFFBF1 0%, #FAF3E2 52%, #EFE6D1 100%);
+  --grad-sheet: linear-gradient(180deg, #FFF9ED 0%, #F4ECDA 46%, #EDE3CC 100%);
+
+  --shadow-panel: inset 0 1px 0 rgba(255,255,255,.85), 0 12px 24px -16px rgba(63,47,17,.35);
+  --shadow-sheet: 0 -18px 40px -18px rgba(40,30,8,.45), inset 0 1px 0 rgba(255,255,255,.9);
+  --shadow-gold: inset 0 1px 0 rgba(255,255,255,.38), inset 0 -1px 0 rgba(0,0,0,.28), 0 6px 12px -6px rgba(60,42,10,.45);
+  --shadow-cover: 0 4px 8px -3px rgba(48,35,10,.35), 0 0 0 1px rgba(122,90,30,.45);
+  --shadow-phone: 0 0 0 5px #E6DCC2, 0 0 0 6px rgba(122,90,30,.55), 0 0 0 11px #D9CEB3, 0 36px 70px -24px rgba(56,42,12,.55);
+  --shadow-dock: inset 0 1px 0 rgba(255,255,255,.85), 0 16px 30px -16px rgba(50,37,12,.35);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  :root {
+    --dur-fast: 0ms;
+    --dur-base: 0ms;
+    --dur-slow: 0ms;
+    --dur-sheet: 0ms;
+  }
+}
+</style>
+<style>
+  *{box-sizing:border-box}
+  html,body{margin:0}
+  html{background:var(--bg-deep)}
+  body{
+    min-height:100vh;background-color:var(--bg-deep);color:var(--text);
+    font-family:var(--font-serif);-webkit-font-smoothing:antialiased;
+    padding:24px 14px 48px;
+    background-image:radial-gradient(70% 36% at 84% 0%, var(--wash), transparent 70%), radial-gradient(48% 28% at 6% 3%, var(--wash), transparent 72%);
+    background-repeat:no-repeat;background-attachment:fixed;
+    transition:background-color var(--dur-base) var(--ease), color var(--dur-base) var(--ease);
+  }
+  button{font:inherit;color:inherit}
+  a{color:var(--gold-hi)}
+  :focus-visible{outline:2px solid var(--focus);outline-offset:2px}
+  .page{max-width:1320px;margin:0 auto}
+  .sr{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
+
+  /* ---------- presentation header ---------- */
+  .head{display:flex;flex-wrap:wrap;gap:18px 28px;align-items:flex-end;justify-content:space-between;max-width:960px;margin:0 auto 18px}
+  .kicker{display:flex;align-items:center;gap:9px;font:italic 400 13.5px var(--font-serif);color:var(--gold-hi);margin-bottom:8px}
+  .kmark{display:block;flex:none;width:24px;height:24px}
+  h1.dir{font:500 clamp(34px,5.2vw,52px)/1 var(--font-display);letter-spacing:var(--ls-display);margin:0 0 10px;color:var(--text)}
+  .tagline{font:400 15.5px/1.56 var(--font-serif);color:var(--muted);margin:0;max-width:560px}
+  .headside{display:flex;flex-direction:column;align-items:flex-end;gap:8px}
+  .themeswitch{display:flex;gap:6px;align-items:center}
+  .themebtn{display:inline-flex;align-items:center;gap:7px;height:48px;padding:0 14px;border-radius:var(--r-s);border:1px solid var(--line-soft);background:var(--field);color:var(--muted);font:500 var(--fs-ui) var(--font-serif);cursor:pointer;transition:background-color var(--dur-fast) var(--ease), color var(--dur-fast) var(--ease), border-color var(--dur-fast) var(--ease)}
+  .themebtn .ic{width:16px;height:16px}
+  .themebtn:hover{color:var(--text);border-color:var(--line)}
+  .themebtn[aria-pressed="true"]{background:var(--grad-panel-hi);color:var(--text);border-color:var(--gold);box-shadow:var(--shadow-panel)}
+  .meta-line{font:italic 400 12px/1.4 var(--font-serif);color:var(--faint);text-align:right;margin:0}
+
+  /* ---------- presentation tabs ---------- */
+  .tabs{display:flex;gap:8px;justify-content:center;margin:20px auto;flex-wrap:wrap;max-width:960px}
+  .tab{font:500 var(--fs-ui) var(--font-serif);color:var(--muted);background:var(--card);border:1px solid var(--line-soft);border-radius:var(--r-s);height:48px;padding:0 18px;cursor:pointer;transition:background var(--dur-base) var(--ease), border-color var(--dur-base) var(--ease), color var(--dur-base) var(--ease)}
+  .tab:hover{color:var(--text);border-color:var(--line)}
+  .tab.on{background:var(--grad-panel-hi);color:var(--text);border-color:var(--gold);box-shadow:var(--shadow-panel)}
+
+  /* ---------- stage and phone ---------- */
+  .stage{display:flex;flex-direction:column;align-items:center;gap:14px}
+  .screen{display:none;flex-direction:column;align-items:center;gap:12px;width:100%}
+  .screen.active{display:flex}
+  .hint{font:italic 400 var(--fs-ui-s)/1.5 var(--font-serif);color:var(--muted);text-align:center;margin:0;max-width:420px}
+  .phone-wrap{width:100%;max-width:390px;position:relative}
+  .phone{
+    width:390px;height:844px;transform-origin:top left;position:relative;overflow:hidden;
+    border-radius:var(--r-shell);background:var(--bg);color:var(--text);font-family:var(--font-serif);
+    box-shadow:var(--shadow-phone);
+    transition:background-color var(--dur-base) var(--ease), color var(--dur-base) var(--ease);
+  }
+  .status{height:var(--status-h);display:flex;align-items:center;justify-content:space-between;padding:6px 22px 0;font:600 12px var(--font-serif);letter-spacing:.02em;position:relative;z-index:30;color:var(--text);flex:none}
+  .status .st-icons{display:flex;gap:5px;align-items:center}
+  .status svg{display:block;flex:none}
+  .gesture{position:absolute;left:50%;bottom:7px;width:108px;height:4px;border-radius:var(--r-s);transform:translateX(-50%);background:var(--bar-track-strong);z-index:70;pointer-events:none}
+  .ic{display:block;width:var(--ic-m);height:var(--ic-m);stroke:currentColor;fill:none;stroke-width:var(--ic-stroke);stroke-linecap:round;stroke-linejoin:round;flex:none}
+  .phone button:focus-visible,.phone a:focus-visible{outline:2px solid var(--focus);outline-offset:2px}
+  .phone .sr{position:absolute}
+
+  /* ---------- shared phone chrome ---------- */
+  .mast{display:flex;align-items:center;justify-content:space-between;padding:0 6px 0 16px;height:48px;flex:none;position:relative;z-index:4}
+  .brand{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:1px;height:48px;padding:0 7px;margin:0 -7px;border:0;border-radius:var(--r-m);background:transparent;text-decoration:none;color:var(--text);cursor:pointer}
+  .brand:hover{background:var(--wash)}
+  .brand .kmark{width:29px;height:29px;filter:drop-shadow(0 2px 3px rgba(0,0,0,.5))}
+  .brand strong{font:var(--fw-semibold) var(--fs-micro)/1 var(--font-display);letter-spacing:var(--ls-wordmark);color:var(--text)}
+  .mtools{display:flex}
+  .ibtn{width:48px;height:48px;border-radius:var(--r-full);border:0;background:transparent;color:var(--gold-hi);display:grid;place-items:center;cursor:pointer;padding:0;flex:none;transition:background-color var(--dur-fast) var(--ease), color var(--dur-fast) var(--ease), border-color var(--dur-fast) var(--ease)}
+  .ibtn:hover{background:var(--wash)}
+  .ibtn:active{background:var(--wash-press)}
+  .ibtn .ic{width:21px;height:21px}
+  .topbar{height:var(--appbar-h);display:flex;align-items:center;gap:2px;padding:0 5px;flex:none;position:relative;z-index:6}
+  .topbar-title{flex:1;min-width:0;text-align:center}
+  .topbar-title b{display:block;font:italic 500 15.5px/1.25 var(--font-serif);color:var(--text);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .topbar-title span{display:block;font:400 var(--fs-caption)/1.3 var(--font-serif);color:var(--muted);margin-top:1px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .screen-title{padding:6px 18px 10px;flex:none}
+  .screen-title h2{font:500 var(--fs-display-xl)/1.05 var(--font-display);letter-spacing:var(--ls-display);margin:0;color:var(--text)}
+  .screen-title p{font:italic 400 var(--fs-ui-s)/1.45 var(--font-serif);color:var(--muted);margin:5px 0 0}
+  .topground{background:radial-gradient(120% 38% at 50% 0%, var(--wash-strong), transparent 64%), var(--bg)}
+  .scroll{flex:1;min-height:0;overflow-y:auto;overflow-x:hidden;padding-bottom:24px;scrollbar-width:none;-webkit-overflow-scrolling:touch}
+  .scroll::-webkit-scrollbar{width:0;height:0}
+  .column{display:flex;flex-direction:column;min-height:100%}
+
+  /* ---------- shared controls ---------- */
+  .cta{display:inline-flex;align-items:center;justify-content:center;gap:8px;height:48px;padding:0 18px;border:0;border-radius:var(--r-s);white-space:nowrap;background:var(--grad-gold);color:var(--gold-ink);font:var(--fw-bold) var(--fs-label) var(--font-serif);letter-spacing:.015em;cursor:pointer;box-shadow:var(--shadow-gold);transition:filter var(--dur-fast) var(--ease), transform var(--dur-fast) var(--ease)}
+  .cta:hover{filter:brightness(1.05)}
+  .cta:active{transform:translateY(1px)}
+  .cta .ic{width:17px;height:17px;stroke-width:var(--ic-stroke-bold)}
+  .quiet{display:inline-flex;align-items:center;justify-content:center;gap:6px;min-height:48px;padding:0 12px;border-radius:var(--r-s);border:1px solid var(--line-soft);background:var(--grad-field);color:var(--gold-hi);font:500 var(--fs-ui-s) var(--font-serif);letter-spacing:var(--ls-ui);cursor:pointer;white-space:nowrap;transition:border-color var(--dur-fast) var(--ease), background-color var(--dur-fast) var(--ease)}
+  .quiet:hover{border-color:var(--line)}
+  .quiet:active{background:var(--field-2)}
+  .quiet .ic{width:16px;height:16px}
+  .chip{display:inline-flex;align-items:center;gap:5px;min-height:26px;padding:2px 9px;border-radius:var(--r-s);border:1px solid var(--line-soft);background:var(--field);font:600 var(--fs-caption)/1.25 var(--font-serif);color:var(--muted);white-space:nowrap}
+  .chip.gold{color:var(--gold-hi);border-color:var(--line)}
+  .chip.verm{color:var(--verm);border-color:var(--line-soft)}
+  .newbadge{font:italic 600 var(--fs-caption)/1.25 var(--font-serif);color:var(--lime)}
+  .note{font:italic 400 var(--fs-ui-s)/1.45 var(--font-serif);color:var(--muted);margin:0}
+  .sechead{display:flex;align-items:baseline;justify-content:space-between;gap:10px;margin:10px 18px 4px;height:26px;flex:none}
+  .sechead b{font:600 var(--fs-heading)/1.25 var(--font-serif);color:var(--text);letter-spacing:var(--ls-ui)}
+  .sechead .meta{font:italic 400 var(--fs-caption)/1.3 var(--font-serif);color:var(--muted);white-space:nowrap}
+  .divider{height:1px;background:var(--line-row);margin:0 16px;border:0}
+  .state-dot{display:inline-block;width:7px;height:7px;border-radius:var(--r-full);flex:none}
+  .state-dot.ok{background:var(--gold-hi)}
+  .state-dot.bad{background:var(--verm)}
+  .statusline{display:inline-flex;align-items:center;gap:6px;font:600 var(--fs-caption)/1.2 var(--font-serif);white-space:nowrap}
+  .statusline.ok{color:var(--gold-hi)}
+  .statusline.bad{color:var(--verm)}
+
+  /* progress */
+  .tbar{position:relative;height:3px;border-radius:var(--r-xs);background:var(--bar-track)}
+  .tbar i{position:absolute;left:0;top:0;bottom:0;border-radius:var(--r-xs);background:var(--verm)}
+  .tbar u{position:absolute;top:50%;width:8px;height:8px;background:var(--gold-hi);border-radius:var(--r-xs);transform:translate(-50%,-50%) rotate(45deg);box-shadow:0 0 0 2px var(--card)}
+
+  /* toast */
+  .toast{position:absolute;left:50%;bottom:96px;transform:translate(-50%,8px);width:max-content;max-width:calc(100% - 32px);padding:10px 14px;border-radius:var(--r-m);border:1px solid var(--line);background:var(--grad-panel-hi);color:var(--text);font:500 var(--fs-ui-s)/1.4 var(--font-serif);text-align:center;box-shadow:var(--shadow-panel);z-index:90;opacity:0;pointer-events:none;transition:opacity var(--dur-base) var(--ease), transform var(--dur-base) var(--ease)}
+  .toast.on{opacity:1;transform:translate(-50%,0)}
+
+  /* dock and bottom nav */
+  .dock{position:relative;flex:none;z-index:15;padding:10px 12px 16px;background:var(--grad-panel);border-top:1px solid var(--line);box-shadow:var(--shadow-dock)}
+  .dock-row{display:flex;align-items:center;gap:8px}
+  .dock-row .cta{flex:1;min-width:0}
+  .dock .ibtn{border:1px solid var(--line-soft);background:var(--grad-field)}
+  .dock .ibtn[aria-pressed="true"]{color:var(--verm);border-color:var(--line);background:var(--wash-strong)}
+  .nav{flex:none;height:var(--nav-h);display:flex;align-items:flex-start;padding:5px 4px 0;background:var(--grad-nav);border-top:1px solid var(--line);box-shadow:inset 0 1px 0 var(--line-soft);position:relative;z-index:20}
+  .nitem{flex:1;height:var(--nav-btn-h);border:0;background:transparent;border-radius:var(--r-m);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px;color:var(--muted);font:500 11px/1.1 var(--font-serif);cursor:pointer;padding:0;text-decoration:none;transition:color var(--dur-fast) var(--ease), background-color var(--dur-fast) var(--ease)}
+  .nitem .ic{width:var(--ic-l);height:var(--ic-l);color:var(--gold);opacity:.82}
+  .nitem:hover{color:var(--text);background:var(--wash)}
+  .nitem.on{color:var(--text)}
+  .nitem.on .ic{color:var(--gold-hi);opacity:1}
+  .addbtn{flex:none;width:64px;height:58px;border:0;border-radius:var(--r-m);background:transparent;display:grid;place-items:center;cursor:pointer;padding:0}
+  .addbtn span{display:grid;place-items:center;width:var(--add-size);height:var(--add-size);border-radius:var(--r-full);background:var(--grad-seal);color:var(--seal-ink);box-shadow:var(--shadow-seal);transition:transform var(--dur-fast) var(--ease), filter var(--dur-fast) var(--ease)}
+  .addbtn:hover span{filter:brightness(1.06)}
+  .addbtn:active span{transform:translateY(1px)}
+  .addbtn .ic{width:var(--ic-xl);height:var(--ic-xl);stroke-width:var(--ic-stroke-bold)}
+
+  /* sheet */
+  .scrim{position:absolute;inset:0;background:var(--sheet-scrim);z-index:50;opacity:1;transition:opacity var(--dur-base) var(--ease)}
+  .scrim.off{opacity:0;pointer-events:none}
+  .sheet{position:absolute;left:0;right:0;bottom:0;z-index:60;border-radius:var(--r-sheet) var(--r-sheet) 0 0;background:var(--grad-sheet);border:1px solid var(--line);border-bottom:0;box-shadow:var(--shadow-sheet);padding:8px 0 26px;transform:translateY(0);opacity:1;transition:transform var(--dur-sheet) var(--ease), opacity var(--dur-base) var(--ease)}
+  .sheet.off{transform:translateY(103%);opacity:0;pointer-events:none}
+  .handle{display:block;width:var(--sheet-handle-w);height:var(--sheet-handle-h);border-radius:var(--r-s);background:var(--line);margin:0 auto 8px}
+  .sheet-head{display:flex;align-items:center;gap:10px;padding:0 8px 8px 20px}
+  .sheet-title{flex:1;min-width:0}
+  .sheet-title h3{font:500 var(--fs-title)/1.15 var(--font-display);margin:0;color:var(--text)}
+  .sheet-title p{font:italic 400 var(--fs-caption)/1.4 var(--font-serif);color:var(--muted);margin:3px 0 0}
+  /* ================= FOUNDATIONS ================= */
+  .fbody{width:100%;max-width:920px;border-radius:var(--r-l);border:1px solid var(--line);background:var(--grad-panel);box-shadow:var(--shadow-panel);padding:22px;display:grid;gap:22px}
+  .fhero{display:flex;flex-wrap:wrap;align-items:flex-end;justify-content:space-between;gap:12px}
+  .fhero h2{font:500 var(--fs-display-m)/1.05 var(--font-display);margin:0 0 6px;color:var(--text);letter-spacing:var(--ls-display)}
+  .fhero p{margin:0;max-width:560px}
+  .fsec{display:grid;gap:10px}
+  .fsec-head{display:flex;align-items:baseline;justify-content:space-between;gap:12px;flex-wrap:wrap}
+  .fsec-head h3{font:600 var(--fs-heading)/1.3 var(--font-serif);margin:0;color:var(--text)}
+  .fsec-head span{font:italic 400 var(--fs-caption)/1.3 var(--font-serif);color:var(--muted)}
+  .swatches{display:grid;grid-template-columns:repeat(auto-fit,minmax(112px,1fr));gap:8px}
+  .sw{border:1px solid var(--line-soft);border-radius:var(--r-m);overflow:hidden;background:var(--card-3)}
+  .sw i{display:block;height:52px;border-bottom:1px solid var(--line-soft)}
+  .sw div{padding:8px 10px}
+  .sw b{display:block;font:600 var(--fs-ui-s)/1.25 var(--font-serif);color:var(--text)}
+  .sw small{display:block;font:italic 400 var(--fs-caption)/1.4 var(--font-serif);color:var(--muted);margin-top:2px}
+  .sems{display:grid;grid-template-columns:repeat(auto-fit,minmax(148px,1fr));gap:8px}
+  .sem{display:flex;align-items:center;gap:9px;padding:8px 10px;border:1px solid var(--line-soft);border-radius:var(--r-m);background:var(--card-3);min-height:48px}
+  .sem i{width:28px;height:28px;border-radius:var(--r-s);border:1px solid var(--line-soft);flex:none}
+  .sem b{display:block;font:600 var(--fs-ui-s)/1.2 var(--font-serif);color:var(--text)}
+  .sem small{display:block;font:italic 400 var(--fs-caption)/1.3 var(--font-serif);color:var(--muted);margin-top:1px}
+  .typespec{display:grid;gap:10px;border:1px solid var(--line-soft);border-radius:var(--r-m);padding:14px 16px;background:var(--card-3)}
+  .tsrow{display:flex;flex-wrap:wrap;align-items:baseline;gap:6px 16px;padding-bottom:9px;border-bottom:1px solid var(--line-row)}
+  .tsrow:last-child{border-bottom:0;padding-bottom:0}
+  .tsrow small{flex:none;width:118px;font:italic 400 var(--fs-caption)/1.4 var(--font-serif);color:var(--muted)}
+  .ts-display{font:500 var(--fs-display-m)/1.05 var(--font-display);color:var(--text)}
+  .ts-heading{font:600 var(--fs-heading)/1.3 var(--font-serif);color:var(--text)}
+  .ts-body{font:400 var(--fs-body)/1.45 var(--font-serif);color:var(--text)}
+  .ts-prose{font:400 var(--fs-prose)/1.56 var(--font-serif);color:var(--text);max-width:48ch}
+  .ts-caption{font:italic 400 var(--fs-caption)/1.35 var(--font-serif);color:var(--muted)}
+  .fcontrols{display:flex;flex-wrap:wrap;align-items:center;gap:10px 14px;border:1px solid var(--line-soft);border-radius:var(--r-m);padding:14px 16px;background:var(--card-3)}
+  .fprog{width:150px;display:grid;gap:6px}
+  .fprog b{font:700 var(--fs-ui-s)/1 var(--font-serif);color:var(--gold-hi);font-variant-numeric:tabular-nums}
+  .ftouch{display:inline-flex;align-items:center;gap:8px}
+  .ftouch i{display:grid;place-items:center;width:48px;height:48px;border-radius:var(--r-s);border:1px dashed var(--line);color:var(--muted);font:italic 400 10px var(--font-serif)}
+  .fdemo{font:italic 400 var(--fs-ui-s)/1.4 var(--font-serif);color:var(--gold-hi);min-height:20px;margin:0}
+
+  /* ================= DISCOVER ================= */
+  .srcgroup{padding:0 16px;margin-bottom:4px}
+  .srcgroup-head{display:flex;align-items:baseline;justify-content:space-between;gap:8px;height:28px;padding:4px 2px 0}
+  .srcgroup-head b{font:600 var(--fs-ui-s)/1.2 var(--font-serif);color:var(--text);letter-spacing:var(--ls-ui)}
+  .srcgroup-head span{font:italic 400 var(--fs-caption)/1.2 var(--font-serif);color:var(--muted)}
+  .srcrow{border-bottom:1px solid var(--line-row)}
+  .srcrow:last-child{border-bottom:0}
+  .srcmain{display:flex;align-items:center;gap:11px;width:100%;min-height:68px;padding:8px 2px;border:0;background:transparent;text-align:left;cursor:pointer}
+  .srcmain:hover{background:var(--wash)}
+  .srcmain:active{background:var(--wash-strong)}
+  .sicon{display:grid;place-items:center;width:40px;height:40px;border-radius:var(--r-m);flex:none;border:1px solid var(--line-soft);background:var(--grad-field);color:var(--gold-hi)}
+  .sicon.bad{color:var(--verm);border-color:var(--line)}
+  .sinfo{flex:1;min-width:0}
+  .sname{display:flex;align-items:center;gap:7px;min-width:0;font:600 var(--fs-body)/1.25 var(--font-serif);color:var(--text)}
+  .sname span{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+  .smeta{display:block;font:400 var(--fs-caption)/1.4 var(--font-serif);color:var(--muted);margin-top:3px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .sstatus{flex:none;display:flex;flex-direction:column;align-items:flex-end;gap:3px}
+  .schev{color:var(--gold);opacity:.8}
+  .failbox{margin:0 2px 12px;padding:10px 11px 8px;border-radius:var(--r-m);border:1px solid var(--line-soft);border-left:2px solid var(--verm);background:var(--card-3)}
+  .failbox p{margin:0;font:400 var(--fs-ui-s)/1.5 var(--font-serif);color:var(--text)}
+  .failbox p b{font-weight:600;color:var(--verm)}
+  .failacts{display:flex;flex-wrap:wrap;gap:6px;margin-top:8px}
+  .failacts .quiet{flex:1 1 auto;padding:0 9px;font-size:var(--fs-caption)}
+  .disc-legend{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:0 20px 8px;flex:none}
+  .disc-legend p{margin:0;font:italic 400 var(--fs-caption)/1.4 var(--font-serif);color:var(--muted)}
+  .disc-legend .legendkeys{display:flex;gap:10px;white-space:nowrap}
+  .disc-legend .legendkeys span{display:inline-flex;align-items:center;gap:5px;font:500 var(--fs-caption)/1 var(--font-serif);color:var(--muted)}
+
+  /* ================= TITLE DETAILS ================= */
+  .titlescroll{padding:4px 16px 24px}
+  .hero{display:flex;gap:14px;align-items:flex-start}
+  .dcover{flex:none;width:104px;height:146px;border-radius:var(--r-s);padding:3px;background:var(--grad-gold);box-shadow:var(--shadow-cover),0 14px 24px -10px rgba(0,0,0,.85)}
+  .dcover svg{display:block;width:98px;height:140px;border-radius:var(--r-xs)}
+  .dmeta{flex:1;min-width:0;padding-top:2px}
+  .dmeta h2{font:500 var(--fs-display-m)/1.04 var(--font-display);letter-spacing:var(--ls-display);margin:0 0 6px;color:var(--text);overflow-wrap:anywhere}
+  .dby{font:italic 400 var(--fs-ui-s)/1.4 var(--font-serif);color:var(--muted);margin:0 0 9px}
+  .dchips{display:flex;flex-wrap:wrap;gap:6px;margin-bottom:9px}
+  .also{font:italic 400 var(--fs-caption)/1.45 var(--font-serif);color:var(--muted);margin:0}
+  .also b{font-style:normal;font-weight:600;color:var(--text)}
+  .progcard{margin-top:14px;padding:12px 13px 12px;border-radius:var(--r-m);border:1px solid var(--line);background:var(--grad-panel-hi);box-shadow:var(--shadow-panel)}
+  .progtop{display:flex;align-items:baseline;justify-content:space-between;gap:10px;margin-bottom:4px}
+  .progtop b{font:500 var(--fs-title)/1.15 var(--font-display);color:var(--gold-hi);font-variant-numeric:tabular-nums}
+  .progtop span{font:400 var(--fs-caption)/1.3 var(--font-serif);color:var(--muted);text-align:right}
+  .progcard .tbar{height:4px}
+  .progcard .tbar u{width:8px;height:8px;left:62%;box-shadow:0 0 0 2px var(--card)}
+  .progfoot{display:flex;align-items:center;justify-content:space-between;gap:10px;margin-top:8px;font:400 var(--fs-caption)/1.35 var(--font-serif);color:var(--muted)}
+  .progfoot strong{font-weight:600;color:var(--text)}
+  .tsection{margin-top:18px}
+  .tsection > h3{font:600 var(--fs-heading)/1.25 var(--font-serif);color:var(--text);margin:0 0 7px;display:flex;align-items:baseline;justify-content:space-between;gap:10px}
+  .tsection > h3 span{font:italic 400 var(--fs-caption)/1.3 var(--font-serif);color:var(--muted)}
+  .synopsis{font:400 var(--fs-body)/1.56 var(--font-serif);color:var(--text);margin:0}
+  .synopsis .more{display:block;margin-top:6px;font:italic 400 var(--fs-ui-s)/1.3 var(--font-serif);color:var(--gold-hi)}
+  .facts{display:grid;grid-template-columns:1fr 1fr;gap:1px;background:var(--line-row);border:1px solid var(--line-soft);border-radius:var(--r-m);overflow:hidden}
+  .fact{background:var(--card-3);padding:9px 11px;min-width:0}
+  .fact small{display:block;font:italic 400 var(--fs-caption)/1.25 var(--font-serif);color:var(--muted)}
+  .fact b{display:block;font:500 var(--fs-ui-s)/1.35 var(--font-serif);color:var(--text);margin-top:2px;overflow-wrap:anywhere}
+  .chapters{border:1px solid var(--line-soft);border-radius:var(--r-m);overflow:hidden;background:var(--card-3)}
+  .chrow{display:flex;align-items:center;gap:10px;width:100%;min-height:52px;padding:6px 11px;border:0;border-bottom:1px solid var(--line-row);background:transparent;text-align:left;cursor:pointer}
+  .chrow:last-child{border-bottom:0}
+  .chrow:hover{background:var(--wash)}
+  .chrow .chnum{width:36px;flex:none;font:600 var(--fs-caption)/1.2 var(--font-serif);color:var(--muted);font-variant-numeric:tabular-nums}
+  .chrow .chname{flex:1;min-width:0;font:500 var(--fs-ui-s)/1.35 var(--font-serif);color:var(--text);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+  .chrow .chmeta{flex:none;font:italic 400 var(--fs-caption)/1.2 var(--font-serif);color:var(--muted);white-space:nowrap}
+  .chrow.current{background:var(--wash-strong)}
+  .chrow.current .chnum{color:var(--gold-hi)}
+  .chrow.current .chname{font-weight:600}
+  .chrow.current .chmeta{color:var(--gold-hi);font-style:normal;font-weight:600}
+  .chrow .ic{width:16px;height:16px;color:var(--gold)}
+  .chrow.read .chname{color:var(--muted)}
+  .chrow.read .ic{color:var(--gold-hi)}
+
+  /* ================= HISTORY ================= */
+  .hgroups{padding:0 16px}
+  .hgroup{margin-bottom:2px}
+  .hgroup-head{display:flex;align-items:baseline;justify-content:space-between;height:28px;padding:6px 2px 0}
+  .hgroup-head b{font:600 var(--fs-ui-s)/1.2 var(--font-serif);color:var(--text);letter-spacing:var(--ls-ui)}
+  .hgroup-head span{font:italic 400 var(--fs-caption)/1.2 var(--font-serif);color:var(--muted)}
+  .hrow{display:flex;align-items:center;gap:11px;width:100%;min-height:64px;padding:8px 2px;border:0;border-bottom:1px solid var(--line-row);background:transparent;text-align:left;cursor:pointer}
+  .hrow:hover{background:var(--wash)}
+  .hrow:active{background:var(--wash-strong)}
+  .hthumb{flex:none;width:42px;height:54px;border-radius:var(--r-xs);overflow:hidden;box-shadow:var(--shadow-cover);background:var(--card-3)}
+  .hthumb svg{display:block;width:100%;height:100%}
+  .hinfo{flex:1;min-width:0}
+  .hinfo b{display:block;font:600 var(--fs-body)/1.25 var(--font-serif);color:var(--text);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .hinfo .hby{display:block;font:400 var(--fs-caption)/1.35 var(--font-serif);color:var(--muted);margin-top:1px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .hres{display:inline-flex;align-items:center;gap:5px;font:italic 400 var(--fs-caption)/1.3 var(--font-serif);color:var(--gold-hi);margin-top:4px;white-space:nowrap;max-width:100%;overflow:hidden;text-overflow:ellipsis}
+  .hres .ic{width:13px;height:13px;stroke-width:1.8}
+  .hside{flex:none;display:flex;flex-direction:column;align-items:flex-end;gap:5px;text-align:right}
+  .hside .hkind{font:600 var(--fs-caption)/1.2 var(--font-serif);color:var(--muted);letter-spacing:var(--ls-ui);white-space:nowrap}
+  .hside .htime{font:italic 400 var(--fs-caption)/1.2 var(--font-serif);color:var(--muted);white-space:nowrap}
+  .hint-foot{display:flex;gap:8px;align-items:flex-start;margin:8px 18px 0;padding:10px 12px;border:1px dashed var(--line-soft);border-radius:var(--r-m)}
+  .hint-foot .ic{width:16px;height:16px;color:var(--gold);margin-top:2px}
+  .hint-foot p{margin:0;font:italic 400 var(--fs-caption)/1.45 var(--font-serif);color:var(--muted)}
+
+  /* ================= SETTINGS ================= */
+  .setwrap{padding:2px 16px 24px;display:grid;gap:14px}
+  .appear{border:1px solid var(--line);border-radius:var(--r-m);background:var(--grad-panel-hi);box-shadow:var(--shadow-panel);padding:12px 12px 12px 14px}
+  .appear-top{display:flex;align-items:baseline;justify-content:space-between;gap:8px;margin-bottom:8px}
+  .appear-top b{font:600 var(--fs-body)/1.25 var(--font-serif);color:var(--text)}
+  .appear-top span{font:italic 400 var(--fs-caption)/1.3 var(--font-serif);color:var(--muted)}
+  .seg{display:grid;grid-template-columns:repeat(3,1fr);gap:4px;padding:2px;border-radius:var(--r-m);border:1px solid var(--line-soft);background:var(--field)}
+  .segbtn{display:inline-flex;align-items:center;justify-content:center;gap:6px;height:48px;border:1px solid transparent;border-radius:var(--r-s);background:transparent;color:var(--muted);font:500 var(--fs-ui-s)/1.1 var(--font-serif);cursor:pointer;padding:0 4px;white-space:nowrap}
+  .segbtn .ic{width:17px;height:17px}
+  .segbtn:hover{color:var(--text)}
+  .segbtn[aria-pressed="true"]{background:var(--grad-panel);border-color:var(--gold);color:var(--text);box-shadow:var(--shadow-panel)}
+  .segbtn[aria-pressed="true"] .ic{color:var(--gold-hi)}
+  .appear .note{margin-top:8px;font-size:var(--fs-caption)}
+  .setgroup{border:1px solid var(--line-soft);border-radius:var(--r-m);background:var(--card);box-shadow:var(--shadow-panel);overflow:hidden}
+  .setgh{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:9px 13px 7px}
+  .setgh b{font:600 var(--fs-label)/1.25 var(--font-serif);color:var(--gold-hi)}
+  .setgh span{font:italic 400 var(--fs-caption)/1.25 var(--font-serif);color:var(--muted)}
+  .setrow{display:flex;align-items:center;justify-content:space-between;gap:12px;width:100%;min-height:50px;padding:7px 13px;border:0;border-top:1px solid var(--line-row);background:transparent;text-align:left;cursor:pointer}
+  .setrow:hover{background:var(--wash)}
+  .setrow .setlabel{font:500 var(--fs-ui-s)/1.3 var(--font-serif);color:var(--text);min-width:0}
+  .setrow .setlabel small{display:block;font:italic 400 var(--fs-caption)/1.35 var(--font-serif);color:var(--muted);margin-top:2px}
+  .setval{display:inline-flex;align-items:center;gap:4px;flex:none;font:400 var(--fs-caption)/1.3 var(--font-serif);color:var(--muted);text-align:right;max-width:56%}
+  .setval .ic{width:15px;height:15px;color:var(--gold);opacity:.85}
+  .setval.em{color:var(--gold-hi);font-weight:600}
+  .storage{padding:2px 13px 11px;border-top:1px solid var(--line-row)}
+  .storage .tbar{margin-top:9px;height:4px}
+  .storage .tbar i{width:2%;background:var(--gold);}
+  .storage-scale{display:flex;justify-content:space-between;margin-top:5px;font:italic 400 var(--fs-caption)/1.3 var(--font-serif);color:var(--muted)}
+
+  /* ================= ADD SHEET ================= */
+  .addbg{flex:1;min-height:0;display:flex;flex-direction:column}
+  .addbg-inner{flex:1;min-height:0;overflow:hidden}
+  .addbg .lrow{cursor:default}
+  .addbg .lrow:hover{background:transparent}
+  .add-reopen{position:absolute;left:20px;right:20px;bottom:26px;z-index:20;display:flex}
+  .add-reopen .cta{flex:1}
+  .optlist{padding:2px 8px 0}
+  .optrow{display:flex;align-items:center;gap:12px;width:100%;min-height:58px;padding:7px 12px;border:0;border-radius:var(--r-m);background:transparent;text-align:left;cursor:pointer;color:var(--text)}
+  .optrow:hover{background:var(--wash)}
+  .optrow:active{background:var(--wash-strong)}
+  .optrow.on{background:var(--wash-strong)}
+  .addnote.lit,.menu-note.lit{color:var(--gold-hi);font-style:normal;font-weight:500}
+  .optrow .oic{display:grid;place-items:center;width:40px;height:40px;border-radius:var(--r-m);border:1px solid var(--line-soft);background:var(--grad-field);color:var(--gold-hi);flex:none}
+  .optrow .otext{flex:1;min-width:0}
+  .optrow .otext b{display:block;font:600 var(--fs-body)/1.25 var(--font-serif);color:var(--text)}
+  .optrow .otext small{display:block;font:400 var(--fs-caption)/1.4 var(--font-serif);color:var(--muted);margin-top:2px}
+  .optrow .ic.chev{width:17px;height:17px;color:var(--gold);opacity:.8}
+  .addnote{margin:8px 20px 0;min-height:38px;font:italic 400 var(--fs-ui-s)/1.4 var(--font-serif);color:var(--muted);text-align:center}
+
+  /* ================= SELECT MODE ================= */
+  .libnormal{flex:1;min-height:0;display:flex;flex-direction:column;background:var(--grad-page)}
+  .searchrow{display:flex;align-items:center;gap:8px;margin:2px 16px 0;flex:none;height:50px}
+  .search{flex:1;min-width:0;height:50px;display:flex;align-items:center;gap:9px;border-radius:var(--r-m);padding:0 10px 0 13px;background:var(--grad-field);border:1px solid var(--line-soft);box-shadow:inset 0 1px 0 var(--line-row-soft);cursor:pointer;text-align:left;color:var(--text)}
+  .search:hover{border-color:var(--line)}
+  .search .ph{flex:1;min-width:0;font:italic 400 14.5px var(--font-serif);color:var(--muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .search .ic{width:18px;height:18px;color:var(--gold);flex:none}
+  .search input{flex:1;min-width:0;height:48px;border:0;background:transparent;font:400 14.5px var(--font-serif);color:var(--text);padding:0;outline-offset:-2px;border-radius:var(--r-s)}
+  .search input::placeholder{color:var(--muted);opacity:1;font-style:italic}
+  .search .count{font:700 var(--fs-caption)/1 var(--font-serif);color:var(--gold-hi);font-variant-numeric:tabular-nums;padding-left:9px;border-left:1px solid var(--line-soft);white-space:nowrap}
+  .fbtn{width:48px;height:48px;flex:none;border-radius:var(--r-m);border:1px solid var(--line-soft);background:var(--grad-field);color:var(--gold-hi);display:grid;place-items:center;cursor:pointer;padding:0}
+  .fbtn:hover{border-color:var(--line)}
+  .ltabs{display:grid;grid-template-columns:repeat(4,1fr);align-items:stretch;margin:2px 12px 0;height:56px;flex:none;border-bottom:1px solid var(--line-soft)}
+  .ltab{position:relative;background:transparent;border:0;padding:2px 0 4px;font:500 12px/1.1 var(--font-serif);color:var(--muted);cursor:pointer;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px;white-space:nowrap}
+  .ltab .ic{width:19px;height:19px;color:var(--gold);opacity:.78}
+  .ltab.on{color:var(--text)}
+  .ltab.on .ic{color:var(--gold-hi);opacity:1}
+  .ltab.on::after{content:"";position:absolute;left:22%;right:22%;bottom:-1px;height:2px;background:var(--verm);border-radius:var(--r-xs)}
+  .feature{position:relative;margin:9px 16px 0;border-radius:var(--r-m);padding:10px 11px 10px 14px;flex:none;display:flex;gap:8px;align-items:center;background:var(--grad-feature);border:1px solid var(--line);box-shadow:var(--shadow-panel)}
+  .feature .fl{flex:1;min-width:0}
+  .feature .fk{display:block;font:italic 400 var(--fs-caption)/1.2 var(--font-serif);color:var(--gold-hi)}
+  .feature h3{font:500 22px/1.05 var(--font-display);margin:3px 0 2px;color:var(--text)}
+  .feature .fby{font:400 var(--fs-caption)/1.3 var(--font-serif);color:var(--muted);margin:0}
+  .feature .fprog{display:flex;align-items:center;gap:8px;margin-top:7px}
+  .feature .tbar{flex:1}
+  .feature .tbar i{width:62%}
+  .feature .tbar u{left:62%}
+  .feature .fprog b{font:700 var(--fs-ui-s)/1 var(--font-serif);color:var(--gold-hi);font-variant-numeric:tabular-nums}
+  .feature .fart{flex:none;width:72px;height:100px;padding:2px;border-radius:var(--r-s);background:var(--grad-gold);box-shadow:var(--shadow-cover)}
+  .feature .fart svg{display:block;width:68px;height:96px;border-radius:var(--r-xs)}
+  .lrows{margin:0 16px}
+  .lrow{display:flex;align-items:center;gap:11px;width:100%;min-height:54px;padding:5px 2px;background:transparent;border:0;border-bottom:1px solid var(--line-row);text-align:left;cursor:pointer}
+  .lrow:last-child{border-bottom:0}
+  .lrow:hover{background:var(--wash)}
+  .lrow .cv{width:32px;height:44px;flex:none;border-radius:var(--r-xs);overflow:hidden;box-shadow:var(--shadow-cover);background:var(--card-3)}
+  .lrow .cv svg{display:block;width:100%;height:100%}
+  .lrow .lb{flex:1;min-width:0}
+  .lrow .lb b{display:block;font:600 var(--fs-ui-s)/1.25 var(--font-serif);color:var(--text);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .lrow .lb span{display:block;font:400 var(--fs-caption)/1.3 var(--font-serif);color:var(--muted);margin-top:1px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .lrow .lp{flex:none;text-align:right}
+  .lrow .lp small{display:block;font:italic 400 var(--fs-caption)/1.2 var(--font-serif);color:var(--muted)}
+  .lrow .lp b{display:block;font:700 var(--fs-caption)/1.2 var(--font-serif);color:var(--gold-hi);font-variant-numeric:tabular-nums;margin-top:2px}
+  .lrow .lp b .newbadge{font-weight:600}
+
+  .libscroll{flex:1;min-height:0;overflow-y:auto;padding-bottom:8px;scrollbar-width:none}
+  .libscroll::-webkit-scrollbar{width:0}
+  .selnormal,.selmode{flex:1;min-height:0;display:flex;flex-direction:column;background:var(--grad-page)}
+  .selbar{display:flex;align-items:center;gap:4px;padding:2px 6px;flex:none;border-bottom:1px solid var(--line-soft)}
+  .selcount{flex:1;min-width:0;padding-left:6px}
+  .selcount b{display:block;font:600 var(--fs-body)/1.25 var(--font-serif);color:var(--text)}
+  .selcount span{display:block;font:italic 400 var(--fs-caption)/1.3 var(--font-serif);color:var(--muted);margin-top:1px}
+  .txtbtn{height:48px;padding:0 10px;border:0;border-radius:var(--r-s);background:transparent;color:var(--gold-hi);font:600 var(--fs-ui-s)/1 var(--font-serif);cursor:pointer;white-space:nowrap}
+  .txtbtn:hover{background:var(--wash)}
+  .txtbtn:disabled{opacity:.42;cursor:not-allowed;background:transparent}
+  .selrows{flex:1;min-height:0;overflow-y:auto;padding:6px 16px 12px;scrollbar-width:none}
+  .selrows::-webkit-scrollbar{width:0}
+  .selrow{display:flex;align-items:center;gap:10px;width:100%;min-height:58px;padding:5px 2px;border:0;border-bottom:1px solid var(--line-row);background:transparent;text-align:left;cursor:pointer;border-radius:0}
+  .selrow:last-child{border-bottom:0}
+  .selrow:hover{background:var(--wash)}
+  .selrow[aria-checked="true"]{background:var(--wash-strong)}
+  .selrow .cv{width:32px;height:44px;flex:none;border-radius:var(--r-xs);overflow:hidden;box-shadow:var(--shadow-cover);background:var(--card-3)}
+  .selrow .cv svg{display:block;width:100%;height:100%}
+  .selrow .sb{flex:1;min-width:0}
+  .selrow .sb b{display:block;font:600 var(--fs-ui-s)/1.25 var(--font-serif);color:var(--text);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .selrow .sb span{display:block;font:400 var(--fs-caption)/1.3 var(--font-serif);color:var(--muted);margin-top:1px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .cbx{flex:none;width:22px;height:22px;margin:0 4px;border-radius:var(--r-s);border:1.5px solid var(--line);background:var(--field);display:grid;place-items:center;color:var(--paper)}
+  .cbx .ic{width:15px;height:15px;stroke-width:2.4;opacity:0}
+  .selrow[aria-checked="true"] .cbx{background:var(--verm-bright);border-color:var(--verm-bright);color:var(--stamp-ink)}
+  .selrow[aria-checked="true"] .cbx .ic{opacity:1}
+  .selbottom{flex:none;z-index:15;background:var(--grad-panel);border-top:1px solid var(--line);box-shadow:var(--shadow-dock);padding:8px 8px 22px}
+  .selinfo{display:flex;align-items:center;gap:8px;padding:0 8px 6px;min-height:26px}
+  .selinfo .ic{width:15px;height:15px;color:var(--gold);flex:none}
+  .selhint{font:italic 400 var(--fs-caption)/1.35 var(--font-serif);color:var(--muted);margin:0}
+  .selhint.result{font-style:normal;font-weight:500;color:var(--gold-hi)}
+  .selactions{display:grid;grid-template-columns:repeat(5,1fr);gap:2px}
+  .sact{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px;height:52px;min-width:0;padding:0 2px;border:0;border-radius:var(--r-m);background:transparent;color:var(--muted);font:500 10.5px/1.1 var(--font-serif);cursor:pointer;white-space:nowrap}
+  .sact .ic{width:19px;height:19px;color:var(--gold)}
+  .sact:hover{background:var(--wash);color:var(--text)}
+  .sact:active{background:var(--wash-strong)}
+  .sact:disabled{opacity:.42;cursor:not-allowed;background:transparent}
+  .sact:disabled .ic{color:var(--muted)}
+  .sact.danger .ic{color:var(--verm)}
+  .selbar-helper{font:italic 400 var(--fs-caption)/1.35 var(--font-serif);color:var(--gold-hi);margin:0}
+
+  /* ================= READING MENU ================= */
+  .readwrap{flex:1;min-height:0;display:flex;flex-direction:column;position:relative;background:var(--grad-page);overflow:hidden}
+  .rhead{height:52px;display:flex;align-items:center;gap:2px;padding:0 5px;flex:none;position:relative;z-index:10}
+  .rbtn{width:48px;height:48px;border-radius:var(--r-full);border:0;background:transparent;color:var(--gold-hi);display:grid;place-items:center;cursor:pointer;padding:0;flex:none}
+  .rbtn:hover{background:var(--wash)}
+  .rbtn .ic{width:22px;height:22px}
+  .rtitle{flex:1;min-width:0;text-align:center}
+  .rtitle b{display:block;font:italic 500 15.5px/1.25 var(--font-serif);color:var(--text);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .rtitle span{display:block;font:400 var(--fs-caption)/1.3 var(--font-serif);color:var(--muted);margin-top:1px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .paper{position:relative;flex:1;margin:0 10px;border-radius:var(--r-l) var(--r-l) 0 0;padding:10px 24px 24px;overflow:hidden;color:var(--paper-ink);background:linear-gradient(90deg,var(--paper-shadow),transparent 20px),repeating-linear-gradient(0deg,var(--line-row-soft) 0 1px,transparent 1px 3px),var(--grad-paper);box-shadow:var(--shadow-panel)}
+  .ribbon{position:absolute;top:0;right:22px;width:14px;height:46px;z-index:3;pointer-events:none;background:var(--grad-seal);clip-path:polygon(0 0,100% 0,100% 100%,50% 82%,0 100%);filter:drop-shadow(0 3px 3px rgba(60,30,10,.32))}
+  .runhead{display:flex;align-items:center;justify-content:space-between;padding-right:22px;font:600 var(--fs-caption)/1 var(--font-serif);font-variant:small-caps;letter-spacing:var(--ls-caps);color:var(--paper-rule)}
+  .chap{display:flex;align-items:center;justify-content:center;gap:10px;margin-top:9px;font:600 var(--fs-label)/1 var(--font-serif);font-variant:small-caps;letter-spacing:.08em;color:var(--paper-rule-accent)}
+  .chap::before,.chap::after{content:"";width:24px;height:1px;background:var(--gold);opacity:.9}
+  .paper h2{font:500 var(--fs-display-l)/1.08 var(--font-display);letter-spacing:.002em;text-align:center;margin:2px 0 9px;color:var(--paper-ink)}
+  .prose{font:400 var(--fs-prose)/1.56 var(--font-serif);color:var(--paper-ink);letter-spacing:.002em;position:relative}
+  .prose p{margin:0;text-indent:1.35em}
+  .prose p:first-of-type{text-indent:0}
+  .drop{float:left;display:grid;place-items:center;width:46px;height:46px;margin:3px 9px 0 0;padding-top:2px;border-radius:var(--r-s);background:var(--grad-seal);color:var(--seal-ink);font:600 33px/1 var(--font-display);box-shadow:var(--shadow-seal)}
+  .hl{background:linear-gradient(180deg, transparent 56%, var(--line) 56%, var(--line) 94%, transparent 94%);padding:0 1px}
+  .fn{display:inline-block;min-width:13px;height:13px;padding:0 2px;margin-left:2px;vertical-align:super;line-height:13px;text-align:center;border-radius:var(--r-s);background:var(--verm-bright);color:var(--stamp-ink);font:700 8.5px var(--font-serif);font-variant-numeric:tabular-nums}
+  .sc{font-variant:small-caps;letter-spacing:.05em;color:var(--paper-smallcaps);font-weight:500}
+  .rtiles{display:grid;grid-template-columns:repeat(4,1fr);gap:2px;padding:4px 8px 0}
+  .rtile{display:flex;flex-direction:column;align-items:center;justify-content:flex-start;gap:5px;min-height:78px;padding:10px 4px 6px;border:0;border-radius:var(--r-m);background:transparent;color:var(--text);font:500 11.5px/1.25 var(--font-serif);cursor:pointer;text-align:center}
+  .rtile .ic{width:23px;height:23px;color:var(--gold-hi)}
+  .rtile small{display:block;font:italic 400 10.5px/1.2 var(--font-serif);color:var(--muted)}
+  .rtile:hover{background:var(--wash)}
+  .rtile:active{background:var(--wash-strong)}
+  .rtile.on{background:var(--wash-strong)}
+  .rtile.on small{color:var(--gold-hi);font-style:normal;font-weight:600}
+  .menu-note{margin:6px 20px 0;min-height:36px;font:italic 400 var(--fs-ui-s)/1.45 var(--font-serif);color:var(--muted);text-align:center}
+
+  @media (prefers-reduced-motion: reduce) {
+    *,*::before,*::after{transition-duration:0ms !important;animation-duration:0ms !important;scroll-behavior:auto !important}
+  }
+  [hidden]{display:none !important}
+</style>
+</head>
+<body>
+<svg width="0" height="0" style="position:absolute;overflow:hidden" aria-hidden="true" focusable="false">
+  <symbol id="logo-mark" viewBox="0 0 64 64">
+    <rect x="9" y="11" width="48" height="48" rx="14" fill="#FF5A36"/>
+    <rect x="5" y="5" width="48" height="48" rx="14" fill="#0D3A31" stroke="#C89B4A" stroke-width="3"/>
+    <circle cx="44" cy="14" r="4" fill="#FF5A36"/>
+    <mask id="km-logo"><rect x="5" y="5" width="48" height="48" fill="#fff"/><circle cx="36" cy="24" r="13.5" fill="#000"/></mask>
+    <circle cx="27" cy="31" r="14" fill="#C89B4A" mask="url(#km-logo)"/>
+    <text x="28.5" y="38" text-anchor="middle" font-family="'Noto Serif CJK SC','Noto Serif CJK JP','Songti SC','STSong','Source Han Serif SC',serif" font-size="24" font-weight="700" fill="#F2ECD9">妃</text>
+  </symbol>
+  <symbol id="st-signal" viewBox="0 0 14 12"><path d="M1 11h2V8H1zM4.5 11h2V6h-2zM8 11h2V3.5H8zM11.5 11h2V1h-2z" fill="currentColor"/></symbol>
+  <symbol id="st-wifi" viewBox="0 0 16 12" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M1 4.3a10 10 0 0 1 14 0M3.4 6.8a6.6 6.6 0 0 1 9.2 0M5.8 9.3a3.2 3.2 0 0 1 4.4 0"/><circle cx="8" cy="11" r=".8" fill="currentColor"/></symbol>
+  <symbol id="st-batt" viewBox="0 0 24 12"><rect x="1" y="1.5" width="18" height="9" rx="2.4" fill="none" stroke="currentColor" stroke-width="1.2"/><rect x="3" y="3.5" width="12" height="5" rx="1" fill="currentColor"/><rect x="20.4" y="4.2" width="1.8" height="3.6" rx=".9" fill="currentColor"/></symbol>
+
+  <!-- one line icon set: 24 grid, 1.6 stroke, round caps and joins -->
+  <symbol id="ic-book" viewBox="0 0 24 24"><path d="M12 6.5C10 5 7.5 4.5 4 4.5v13c3.5 0 6 .5 8 2 2-1.5 4.5-2 8-2v-13c-3.5 0-6 .5-8 2zM12 6.5v13"/></symbol>
+  <symbol id="ic-compass" viewBox="0 0 24 24"><circle cx="12" cy="12" r="8.5"/><path d="m15 9-1.8 4.2L9 15l1.8-4.2z"/></symbol>
+  <symbol id="ic-history" viewBox="0 0 24 24"><path d="M4 12a8 8 0 1 0 2.3-5.6M4 4.5v4h4"/><path d="M12 8v4.2l2.8 1.8"/></symbol>
+  <symbol id="ic-gear" viewBox="0 0 24 24"><circle cx="12" cy="12" r="3"/><path d="M19 12a7 7 0 0 0-.1-1.2l2-1.6-2-3.4-2.4 1a7 7 0 0 0-2-1.2L14 3h-4l-.5 2.6a7 7 0 0 0-2 1.2l-2.4-1-2 3.4 2 1.6A7 7 0 0 0 5 12c0 .4 0 .8.1 1.2l-2 1.6 2 3.4 2.4-1a7 7 0 0 0 2 1.2L10 21h4l.5-2.6a7 7 0 0 0 2-1.2l2.4 1 2-3.4-2-1.6c.1-.4.1-.8.1-1.2z"/></symbol>
+  <symbol id="ic-plus" viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></symbol>
+  <symbol id="ic-back" viewBox="0 0 24 24"><path d="m14.5 5-7 7 7 7"/></symbol>
+  <symbol id="ic-chev" viewBox="0 0 24 24"><path d="m9 5 7 7-7 7"/></symbol>
+  <symbol id="ic-more" viewBox="0 0 24 24"><circle cx="12" cy="5.5" r="1.2" fill="currentColor" stroke="none"/><circle cx="12" cy="12" r="1.2" fill="currentColor" stroke="none"/><circle cx="12" cy="18.5" r="1.2" fill="currentColor" stroke="none"/></symbol>
+  <symbol id="ic-search" viewBox="0 0 24 24"><circle cx="11" cy="11" r="6.5"/><path d="m16 16 4 4"/></symbol>
+  <symbol id="ic-check" viewBox="0 0 24 24"><path d="m5 12.5 4.5 4.5L19 7"/></symbol>
+  <symbol id="ic-select" viewBox="0 0 24 24"><rect x="4" y="4" width="16" height="16" rx="2.5"/><path d="m8.5 12.2 2.4 2.4 4.6-5"/></symbol>
+  <symbol id="ic-refresh" viewBox="0 0 24 24"><path d="M20 11a8 8 0 0 0-14.3-4.6L4 8M4 4v4h4M4 13a8 8 0 0 0 14.3 4.6L20 16M20 20v-4h-4"/></symbol>
+  <symbol id="ic-browser" viewBox="0 0 24 24"><rect x="3.5" y="5" width="17" height="14" rx="2.5"/><path d="M3.5 9h17M7 7.2h.01M9.5 7.2h.01"/></symbol>
+  <symbol id="ic-download" viewBox="0 0 24 24"><path d="M12 4v11M8 11l4 4 4-4M5 19.5h14"/></symbol>
+  <symbol id="ic-trash" viewBox="0 0 24 24"><path d="M5 7h14M9 7V5h6v2M7 7l1 12h8l1-12M10.5 10.5v5M13.5 10.5v5"/></symbol>
+  <symbol id="ic-tag" viewBox="0 0 24 24"><path d="M4 11V5h6l10 10-6 6zM8 8h.01"/></symbol>
+  <symbol id="ic-group" viewBox="0 0 24 24"><path d="M3.5 8.5h6l2 2h9v9h-17zM6.5 5.5h6l2 2"/></symbol>
+  <symbol id="ic-flag" viewBox="0 0 24 24"><path d="M6 21V4M6 5h11l-2 3.5L17 12H6"/></symbol>
+  <symbol id="ic-info" viewBox="0 0 24 24"><circle cx="12" cy="12" r="8.5"/><path d="M12 11v5M12 8h.01"/></symbol>
+  <symbol id="ic-share" viewBox="0 0 24 24"><path d="M12 15V4M8.5 7.5 12 4l3.5 3.5M5 13v6h14v-6"/></symbol>
+  <symbol id="ic-open" viewBox="0 0 24 24"><path d="M5 5h6M5 5v14h14v-6M13 5h6v6M19 5l-8 8"/></symbol>
+  <symbol id="ic-send" viewBox="0 0 24 24"><path d="M20 4 3.5 11l7 2.5L13 21z"/><path d="M20 4 10.5 13.5"/></symbol>
+  <symbol id="ic-nearby" viewBox="0 0 24 24"><circle cx="12" cy="12" r="2"/><path d="M7.8 7.8a6 6 0 0 0 0 8.4M16.2 7.8a6 6 0 0 1 0 8.4M4.9 4.9a10 10 0 0 0 0 14.2M19.1 4.9a10 10 0 0 1 0 14.2"/></symbol>
+  <symbol id="ic-pack" viewBox="0 0 24 24"><path d="M4 8 12 4l8 4v9l-8 4-8-4zM4 8l8 4 8-4M12 12v9"/></symbol>
+  <symbol id="ic-close" viewBox="0 0 24 24"><path d="M6 6l12 12M18 6 6 18"/></symbol>
+  <symbol id="ic-display" viewBox="0 0 24 24"><rect x="4" y="5" width="16" height="12" rx="2"/><path d="M9 20h6M12 17v3"/></symbol>
+  <symbol id="ic-controls" viewBox="0 0 24 24"><path d="M5 7h9M18 7h1M5 12h3M12 12h7M5 17h9M18 17h1"/><circle cx="16" cy="7" r="2"/><circle cx="10" cy="12" r="2"/><circle cx="16" cy="17" r="2"/></symbol>
+  <symbol id="ic-misc" viewBox="0 0 24 24"><path d="M14.5 6.5a4 4 0 0 0-4.9 5.1L4 17.2 6.8 20l5.6-5.6a4 4 0 0 0 5.1-4.9l-2.4 2.4-2.5-2.5z"/></symbol>
+  <symbol id="ic-theme" viewBox="0 0 24 24"><circle cx="12" cy="12" r="8.5"/><path d="M12 3.5v17a8.5 8.5 0 0 0 0-17z" fill="currentColor" stroke="none"/></symbol>
+  <symbol id="ic-replace" viewBox="0 0 24 24"><path d="M5 7h11M12 4l4 3-4 3M19 17H8M12 14l-4 3 4 3"/></symbol>
+  <symbol id="ic-moon" viewBox="0 0 24 24"><path d="M19 14.5A8 8 0 0 1 9.5 5a8 8 0 1 0 9.5 9.5z"/></symbol>
+  <symbol id="ic-sun" viewBox="0 0 24 24"><circle cx="12" cy="12" r="4"/><path d="M12 3v2M12 19v2M3 12h2M19 12h2M5.6 5.6l1.4 1.4M17 17l1.4 1.4M18.4 5.6 17 7M7 17l-1.4 1.4"/></symbol>
+  <symbol id="ic-phone" viewBox="0 0 24 24"><rect x="7" y="3.5" width="10" height="17" rx="2"/><path d="M10 17.5h4"/></symbol>
+  <symbol id="ic-file" viewBox="0 0 24 24"><path d="M7 3.5h7l4 4V20H7zM14 3.5V8h4"/></symbol>
+  <symbol id="ic-folder" viewBox="0 0 24 24"><path d="M3.5 7.5h6l2 2h9v10h-17z"/></symbol>
+  <symbol id="ic-paste" viewBox="0 0 24 24"><rect x="5" y="5" width="14" height="15" rx="2"/><path d="M9 5V3.5h6V5M9 11h6M9 15h4"/></symbol>
+  <symbol id="ic-globe" viewBox="0 0 24 24"><circle cx="12" cy="12" r="8.5"/><path d="M3.5 12h17M12 3.5c3 3 3 14 0 17M12 3.5c-3 3-3 14 0 17"/></symbol>
+  <symbol id="ic-rss" viewBox="0 0 24 24"><path d="M5 5a14 14 0 0 1 14 14M5 11a8 8 0 0 1 8 8M6.2 18h.01"/></symbol>
+  <symbol id="ic-resume" viewBox="0 0 24 24"><circle cx="12" cy="12" r="8.5"/><path d="M10 8.5v7l6-3.5z" fill="currentColor" stroke="none"/></symbol>
+  <symbol id="ic-play" viewBox="0 0 24 24"><path d="M8 5.5v13l11-6.5z" fill="currentColor" stroke="none"/></symbol>
+  <symbol id="ic-mic" viewBox="0 0 24 24"><rect x="9" y="3.5" width="6" height="11" rx="3"/><path d="M5.5 11.5a6.5 6.5 0 0 0 13 0M12 18v3M9 21h6"/></symbol>
+    <symbol id="cover-orchard" viewBox="0 0 104 146">
+    <rect width="104" height="146" fill="#0E2D24"/>
+    <rect width="104" height="58" fill="#143F32"/>
+    <path d="M22 106 V72 A30 30 0 0 1 82 72 V106 Z" fill="#0B241C"/>
+    <circle cx="58" cy="66" r="14" fill="#FF5A36"/>
+    <circle cx="53" cy="61" r="9" fill="#FF7A58" opacity=".5"/>
+    <path d="M22 106 V72 A30 30 0 0 1 82 72 V106 Z" fill="none" stroke="#E4BD6E" stroke-width="1.4"/>
+    <path d="M22 76 H82 M22 91 H82 M41 66 V106 M52 42 V106 M63 66 V106" fill="none" stroke="#C89B4A" stroke-width=".9" opacity=".9"/>
+    <circle cx="52" cy="41" r="2" fill="#E4BD6E"/><path d="M52 42 V44" stroke="#E4BD6E" stroke-width="2"/>
+    <path d="M0 122 Q52 106 104 122 V146 H0 Z" fill="#071A14"/>
+    <path d="M12 128 Q52 115 92 128 M16 134 Q52 123 88 134" fill="none" stroke="#C89B4A" stroke-width=".8" opacity=".65"/>
+    <circle cx="28" cy="127" r="2.2" fill="#FF5A36"/><circle cx="46" cy="123" r="2.2" fill="#FF5A36"/><circle cx="64" cy="122" r="2.2" fill="#FF5A36"/><circle cx="80" cy="126" r="2.2" fill="#FF5A36"/>
+    <path d="M30 86 L39 71 M67 86 L74 74" stroke="#F2ECD9" stroke-width=".8" opacity=".35"/>
+    <rect x="4.5" y="4.5" width="95" height="137" fill="none" stroke="#C89B4A" stroke-width="1" opacity=".75"/>
+    <text x="52" y="15" text-anchor="middle" font-family="Georgia,serif" font-size="5.6" fill="#E4BD6E" letter-spacing="1.2">THE GLASS ORCHARD</text>
+    <text x="52" y="141" text-anchor="middle" font-family="Georgia,serif" font-size="4.4" fill="#A89F80" font-style="italic">Ilse Marchetti</text>
+  </symbol>
+  <symbol id="cover-salt" viewBox="0 0 104 146">
+    <rect width="104" height="146" fill="#F2532F"/>
+    <rect x="4.5" y="4.5" width="95" height="137" fill="none" stroke="#1B1204" stroke-width="1" opacity=".5"/>
+    <circle cx="52" cy="58" r="33" fill="none" stroke="#F2ECD9" stroke-width=".8" opacity=".75"/>
+    <circle cx="52" cy="58" r="27" fill="#0B241C"/>
+    <circle cx="52" cy="58" r="8" fill="#C89B4A"/>
+    <path d="M25 29 l5 5 -5 5 -5 -5z" fill="#F2ECD9"/><path d="M77 33 l4 4 -4 4 -4 -4z" fill="#F2ECD9"/><path d="M68 19 l3 3 -3 3 -3 -3z" fill="#F2ECD9"/>
+    <path d="M10 94 Q24 86 38 94 T66 94 T94 94" fill="none" stroke="#F2ECD9" stroke-width="1.6"/>
+    <path d="M14 101 Q26 94 38 101 T62 101 T86 101 T98 98" fill="none" stroke="#F2ECD9" stroke-width="1" opacity=".7"/>
+    <path d="M0 108 H104 V146 H0 Z" fill="#0B241C"/>
+    <path d="M0 108 H104" stroke="#C89B4A" stroke-width="1"/>
+    <text x="52" y="124" text-anchor="middle" font-family="Georgia,serif" font-size="7" fill="#F2ECD9" letter-spacing=".8">SALT &amp; EMBER</text>
+    <text x="52" y="135" text-anchor="middle" font-family="Georgia,serif" font-size="4.4" fill="#C89B4A" font-style="italic">Yara Benítez</text>
+    <path d="M46 140 h12" stroke="#C89B4A" stroke-width="1.2"/>
+  </symbol>
+  <symbol id="cover-nine" viewBox="0 0 104 146">
+    <rect width="104" height="146" fill="#0A241C"/>
+    <rect x="4.5" y="4.5" width="70" height="137" fill="none" stroke="#C89B4A" stroke-width="1" opacity=".8"/>
+    <circle cx="42" cy="40" r="14" fill="#FF5A36"/>
+    <g fill="none" stroke="#C89B4A">
+    <circle cx="42" cy="108" r="38" stroke-width=".8" opacity=".35"/><circle cx="42" cy="108" r="32" stroke-width=".9" opacity=".45"/><circle cx="42" cy="108" r="26" stroke-width="1" opacity=".6"/><circle cx="42" cy="108" r="20" stroke-width="1.1" opacity=".75"/><circle cx="42" cy="108" r="14" stroke-width="1.2" opacity=".9"/><circle cx="42" cy="108" r="8" stroke-width="1.4" stroke="#E4BD6E"/>
+    </g>
+    <text x="42" y="19" text-anchor="middle" font-family="Georgia,serif" font-size="5.2" fill="#F2ECD9" letter-spacing=".5">NINE TIDES</text>
+    <text x="42" y="26" text-anchor="middle" font-family="Georgia,serif" font-size="5.2" fill="#F2ECD9" letter-spacing=".5">OF SORA</text>
+    <rect x="77" y="4.5" width="22.5" height="137" fill="#F2ECD9"/>
+    <rect x="77" y="4.5" width="22.5" height="137" fill="none" stroke="#C89B4A" stroke-width=".6"/>
+    <text transform="translate(91.5 76) rotate(90)" x="0" y="0" text-anchor="middle" font-family="Georgia,serif" font-size="6.6" fill="#0F2A22" letter-spacing="1.2">NINE TIDES OF SORA</text>
+    <rect x="80" y="12" width="16.5" height="16.5" fill="#FF5A36"/>
+    <text x="88.2" y="24.2" text-anchor="middle" font-family="Georgia,serif" font-size="8.5" font-weight="700" fill="#0B140F">12</text>
+    <text x="88.2" y="126" text-anchor="middle" font-family="Georgia,serif" font-size="4.6" fill="#0F2A22" font-style="italic">Rin</text>
+    <text x="88.2" y="132" text-anchor="middle" font-family="Georgia,serif" font-size="4.6" fill="#0F2A22" font-style="italic">Amagi</text>
+  </symbol>
+  <symbol id="cover-lanterns" viewBox="0 0 104 146">
+    <rect width="104" height="146" fill="#0B1F1A"/>
+    <rect y="98" width="104" height="48" fill="#07140F"/>
+    <circle cx="38" cy="62" r="34" fill="#C89B4A" opacity=".17"/>
+    <circle cx="38" cy="62" r="22" fill="#E4BD6E" opacity=".2"/>
+    <circle cx="74" cy="86" r="26" fill="#FF5A36" opacity=".15"/>
+    <rect x="4.5" y="4.5" width="95" height="137" fill="none" stroke="#C89B4A" stroke-width="1" opacity=".7"/>
+    <path d="M38 5 V34 M74 5 V56" stroke="#C89B4A" stroke-width=".8"/>
+    <rect x="30" y="34" width="16" height="5" rx="1" fill="#C89B4A"/>
+    <rect x="25" y="39" width="26" height="42" rx="12" fill="#F2ECD9"/>
+    <path d="M32 41 V79 M38 40 V80 M44 41 V79" stroke="#C89B4A" stroke-width=".6" opacity=".6" fill="none"/>
+    <rect x="30" y="81" width="16" height="5" rx="1" fill="#C89B4A"/>
+    <path d="M38 86 V96" stroke="#C89B4A" stroke-width=".8"/>
+    <rect x="67" y="56" width="14" height="4.5" rx="1" fill="#C89B4A"/>
+    <rect x="63" y="60.5" width="22" height="36" rx="10" fill="#FF5A36"/>
+    <path d="M69 61.5 V96 M74 61 V96.5 M79 61.5 V96" stroke="#0B140F" stroke-width=".6" opacity=".3" fill="none"/>
+    <rect x="67" y="96.5" width="14" height="4.5" rx="1" fill="#C89B4A"/>
+    <path d="M74 101 V110" stroke="#C89B4A" stroke-width=".8"/>
+    <circle cx="20" cy="26" r="1" fill="#F2ECD9" opacity=".8"/><circle cx="60" cy="22" r=".8" fill="#F2ECD9" opacity=".7"/><circle cx="88" cy="34" r="1" fill="#C89B4A"/><circle cx="16" cy="104" r=".9" fill="#C89B4A" opacity=".8"/><circle cx="90" cy="112" r=".8" fill="#F2ECD9" opacity=".6"/>
+    <text x="52" y="125" text-anchor="middle" font-family="Georgia,serif" font-size="6.4" fill="#F2ECD9" letter-spacing=".8">PAPER LANTERNS</text>
+    <text x="52" y="135" text-anchor="middle" font-family="Georgia,serif" font-size="4.2" fill="#C89B4A" letter-spacing=".6">STUDIO KAGEROU</text>
+  </symbol>
+  <symbol id="cover-monsoon" viewBox="0 0 104 146">
+    <rect width="104" height="146" fill="#071B15"/>
+    <circle cx="64" cy="54" r="28" fill="#C89B4A" opacity=".16"/>
+    <circle cx="64" cy="54" r="18" fill="#F2ECD9" opacity=".92"/>
+    <path d="M42 48 Q64 40 88 50 L88 54 Q64 45 42 54 Z" fill="#0B241D" opacity=".55"/>
+    <path d="M14 18 l-6 14 M30 10 l-6 14 M46 22 l-6 14 M68 8 l-6 14 M86 18 l-6 14 M96 40 l-6 14 M12 46 l-6 14 M24 64 l-6 14 M82 66 l-6 14" stroke="#F2ECD9" stroke-width=".6" opacity=".3" fill="none"/>
+    <path d="M0 116 H104 V146 H0 Z" fill="#030F0B"/>
+    <path d="M6 116 V104 H98 V116 Z" fill="#04120E"/>
+    <path d="M34 104 C34 92 46 86 52 76 C58 86 70 92 70 104 Z" fill="#030F0B"/>
+    <path d="M52 76 V68" stroke="#C89B4A" stroke-width=".9"/><circle cx="52" cy="67" r="1.4" fill="#C89B4A"/>
+    <path d="M20 104 C20 96 24 93 26 88 C28 93 32 96 32 104 Z M72 104 C72 96 76 93 78 88 C80 93 84 96 84 104 Z" fill="#030F0B"/>
+    <path d="M44 104 V96 Q52 90 60 96 V104 Z" fill="#C89B4A" opacity=".8"/>
+    <rect x="46" y="104" width="3" height="5" fill="#FF5A36"/><rect x="55" y="104" width="3" height="5" fill="#FF5A36"/>
+    <path d="M8 120 H96 M14 130 H82" stroke="#C89B4A" stroke-width=".6" opacity=".45"/>
+    <path d="M58 136 h12 M54 139.5 h20 M60 143 h8" stroke="#F2ECD9" stroke-width="1.2" opacity=".65"/>
+    <rect x="4.5" y="4.5" width="95" height="137" fill="none" stroke="#C89B4A" stroke-width="1" opacity=".75"/>
+    <text x="34" y="17" text-anchor="middle" font-family="Georgia,serif" font-size="5.6" fill="#F2ECD9" letter-spacing=".8">THE LONGEST</text>
+    <text x="34" y="24.5" text-anchor="middle" font-family="Georgia,serif" font-size="5.6" fill="#F2ECD9" letter-spacing=".8">MONSOON</text>
+    <text x="34" y="33" text-anchor="middle" font-family="Georgia,serif" font-size="3.8" fill="#C89B4A" letter-spacing=".7">APARNA RAO</text>
+  </symbol>
+  <symbol id="cover-static" viewBox="0 0 104 146">
+    <rect width="104" height="146" fill="#EFE7D2"/>
+    <rect x="4.5" y="4.5" width="95" height="137" fill="none" stroke="#0F2A22" stroke-width="1" opacity=".55"/>
+    <text x="52" y="18" text-anchor="middle" font-family="Georgia,serif" font-size="6" fill="#0F2A22" letter-spacing=".8">STATIC GARDEN</text>
+    <text x="52" y="26" text-anchor="middle" font-family="Georgia,serif" font-size="3.9" fill="#504F3F" letter-spacing=".8">PALE FOX STUDIO</text>
+    <circle cx="75" cy="48" r="10" fill="#FF5A36"/>
+    <circle cx="52" cy="84" r="28" fill="#0F2A22"/>
+    <path d="M41 106 V86 A11 11 0 0 1 63 86 V106 Z" fill="#EFE7D2"/>
+    <path d="M47 106 V87 A5 5 0 0 1 57 87 V106 Z" fill="#0F2A22"/>
+    <path d="M52 78 V66" stroke="#EFE7D2" stroke-width="1.2"/>
+    <path d="M14 113 H90 M18 119 H86" stroke="#0F2A22" stroke-width=".8" opacity=".55"/>
+    <circle cx="26" cy="127" r="2.6" fill="#C89B4A"/><circle cx="38" cy="130" r="1.8" fill="#0F2A22"/><circle cx="52" cy="127" r="2.6" fill="#FF5A36"/><circle cx="66" cy="130" r="1.8" fill="#0F2A22"/><circle cx="78" cy="127" r="2.6" fill="#C89B4A"/>
+    <path d="M52 135 v5" stroke="#0F2A22" stroke-width=".8"/>
+  </symbol>
+</svg>
+
+<div class="page">
+  <header class="head">
+    <div>
+      <div class="kicker"><svg class="kmark" viewBox="0 0 64 64" aria-hidden="true"><use href="#logo-mark"/></svg>T-003: design tokens and the other screens</div>
+      <h1 class="dir">The same room, every door.</h1>
+      <p class="tagline">Direction D (Impression) now carries every screen LO asked for: Discover, title details, History, Settings, Add, Select, and the Reading menu. Same lacquer, cream and seal; values live in <code>tokens.css</code> so a tweak is one edit, not a redraw.</p>
+    </div>
+    <div class="headside">
+      <div class="themeswitch" role="group" aria-label="Preview theme">
+        <button class="themebtn" type="button" data-set-theme="dark" aria-pressed="true"><svg class="ic" aria-hidden="true"><use href="#ic-moon"/></svg>Lacquer</button>
+        <button class="themebtn" type="button" data-set-theme="light" aria-pressed="false"><svg class="ic" aria-hidden="true"><use href="#ic-sun"/></svg>Paper</button>
+      </div>
+      <p class="meta-line">Default: Lacquer night. Light: Paper day. Files: <a href="tokens.css">tokens.css</a> and <a href="TOKENS.md">TOKENS.md</a></p>
+    </div>
+  </header>
+
+  <nav class="tabs" role="tablist" aria-label="Mockup screens">
+    <button class="tab on" type="button" role="tab" id="tab-foundations" aria-controls="panel-foundations" aria-selected="true" data-screen="foundations">Foundations</button>
+    <button class="tab" type="button" role="tab" id="tab-discover" aria-controls="panel-discover" aria-selected="false" data-screen="discover">Discover</button>
+    <button class="tab" type="button" role="tab" id="tab-title" aria-controls="panel-title" aria-selected="false" data-screen="title">Title details</button>
+    <button class="tab" type="button" role="tab" id="tab-history" aria-controls="panel-history" aria-selected="false" data-screen="history">History</button>
+    <button class="tab" type="button" role="tab" id="tab-settings" aria-controls="panel-settings" aria-selected="false" data-screen="settings">Settings</button>
+    <button class="tab" type="button" role="tab" id="tab-add" aria-controls="panel-add" aria-selected="false" data-screen="add">Add</button>
+    <button class="tab" type="button" role="tab" id="tab-select" aria-controls="panel-select" aria-selected="false" data-screen="select">Select</button>
+    <button class="tab" type="button" role="tab" id="tab-reading" aria-controls="panel-reading" aria-selected="false" data-screen="reading">Reading menu</button>
+  </nav>
+
+  <main class="stage">
+    <!-- ============ FOUNDATIONS ============ -->
+    <section class="screen active" id="panel-foundations" role="tabpanel" aria-labelledby="tab-foundations" data-screen="foundations">
+      <div class="fbody">
+        <div class="fhero">
+          <div>
+            <h2>Foundations</h2>
+            <p class="note">Every value below is a token. The mockup and the future app read the same names, so shifting gold or softening a corner is one edit in <code>tokens.css</code>.</p>
+          </div>
+          <span class="chip gold">Direction D locked</span>
+        </div>
+
+        <div class="fsec">
+          <div class="fsec-head"><h3>Palette from the owner</h3><span>Seven primitives, never a new brand hue</span></div>
+          <div class="swatches">
+            <div class="sw"><i style="background:var(--c-forest)"></i><div><b>Forest</b><small>#06140F, --c-forest</small></div></div>
+            <div class="sw"><i style="background:var(--c-lacquer)"></i><div><b>Lacquer</b><small>#103028, --c-lacquer</small></div></div>
+            <div class="sw"><i style="background:var(--c-cream)"></i><div><b>Cream</b><small>#F2ECD9, --c-cream</small></div></div>
+            <div class="sw"><i style="background:var(--c-muted)"></i><div><b>Muted</b><small>#A89F80, --c-muted</small></div></div>
+            <div class="sw"><i style="background:var(--c-gold)"></i><div><b>Gold</b><small>#C89B4A, --c-gold</small></div></div>
+            <div class="sw"><i style="background:var(--c-vermilion)"></i><div><b>Vermilion</b><small>#FF5A36, --c-vermilion</small></div></div>
+            <div class="sw"><i style="background:var(--c-lime)"></i><div><b>Lime</b><small>#D9FF5C, --c-lime</small></div></div>
+          </div>
+        </div>
+
+        <div class="fsec">
+          <div class="fsec-head"><h3>Semantic colours</h3><span>Switch the theme above; these chips follow</span></div>
+          <div class="sems">
+            <div class="sem"><i style="--tok:var(--bg)"></i><div><b>Ground</b><small>--bg</small></div></div>
+            <div class="sem"><i style="--tok:var(--card)"></i><div><b>Card</b><small>--card</small></div></div>
+            <div class="sem"><i style="--tok:var(--field)"></i><div><b>Field</b><small>--field</small></div></div>
+            <div class="sem"><i style="--tok:var(--text)"></i><div><b>Text</b><small>--text</small></div></div>
+            <div class="sem"><i style="--tok:var(--muted)"></i><div><b>Muted</b><small>--muted</small></div></div>
+            <div class="sem"><i style="--tok:var(--gold-hi)"></i><div><b>Gold emphasis</b><small>--gold-hi</small></div></div>
+            <div class="sem"><i style="--tok:var(--verm)"></i><div><b>Vermilion</b><small>--verm</small></div></div>
+            <div class="sem"><i style="--tok:var(--lime)"></i><div><b>Lime</b><small>--lime</small></div></div>
+          </div>
+        </div>
+
+        <div class="fsec">
+          <div class="fsec-head"><h3>Type</h3><span>Two serif families; no sans, no all-caps eyebrows</span></div>
+          <div class="typespec">
+            <div class="tsrow"><small>Display / 26 / 500</small><span class="ts-display">The Glass Orchard</span></div>
+            <div class="tsrow"><small>Heading / 15.5 / 600</small><span class="ts-heading">Sources on this device</span></div>
+            <div class="tsrow"><small>Body / 15 / 400</small><span class="ts-body">A glassmaker's daughter inherits an orchard where every pane holds a memory.</span></div>
+            <div class="tsrow"><small>Prose / 15.9 / 1.56</small><span class="ts-prose">The lantern room smelled of cedar oil and the sea. Mira set the lamp on the sill, where the glass still held the afternoon's warmth.</span></div>
+            <div class="tsrow"><small>Caption / 11.5 / italic</small><span class="ts-caption">Plugin, Japanese, v1.1.2</span></div>
+          </div>
+        </div>
+
+        <div class="fsec">
+          <div class="fsec-head"><h3>Controls and touch</h3><span>One gold CTA per screen; every target at least 48px</span></div>
+          <div class="fcontrols">
+            <button class="cta" type="button" data-demo="Gold CTA: 48px tall, one line of label, reserved for the screen's main action.">Continue reading</button>
+            <button class="quiet" type="button" data-demo="Quiet button: 48px tall, outlined field for secondary actions like update or retry.">Update plugin</button>
+            <span class="chip gold"><span class="state-dot ok"></span>Working</span>
+            <span class="chip verm"><span class="state-dot bad"></span>Failing</span>
+            <span class="newbadge">New episode</span>
+            <span class="fprog"><b>62%</b><span class="tbar" aria-hidden="true"><i style="width:62%"></i><u style="left:62%;box-shadow:0 0 0 2px var(--card)"></u></span></span>
+            <span class="ftouch"><i>48</i><i>48</i><span class="note">Minimum hit square</span></span>
+          </div>
+          <p class="fdemo" id="fdemo" aria-live="polite">Tap a control to read its rule.</p>
+        </div>
+      </div>
+      <p class="hint">Tokens are the vocabulary; each screen below composes them. Try the Lacquer / Paper switch at the top, or change it from Settings → Appearance.</p>
+    </section>
+    <!-- ============ DISCOVER ============ -->
+    <section class="screen" id="panel-discover" role="tabpanel" aria-labelledby="tab-discover" data-screen="discover">
+      <div class="phone-wrap"><div class="phone column topground">
+        <div class="status"><span>09:41</span><span class="st-icons">
+          <svg width="14" height="12" viewBox="0 0 14 12" aria-hidden="true"><use href="#st-signal"/></svg>
+          <svg width="15" height="12" viewBox="0 0 16 12" aria-hidden="true"><use href="#st-wifi"/></svg>
+          <svg width="22" height="12" viewBox="0 0 24 12" aria-hidden="true"><use href="#st-batt"/></svg>
+        </span></div>
+
+        <div class="mast">
+          <a class="brand" href="directions/D-impression.html#library" aria-label="Kouhi, back to Library mockup">
+            <svg class="kmark" viewBox="0 0 64 64" aria-hidden="true"><use href="#logo-mark"/></svg>
+            <strong>KOUHI</strong>
+          </a>
+          <div class="mtools">
+            <button class="ibtn" type="button" aria-label="Check sources for updates" data-toast="Checked 9 sources, 1 failing, Kaze Anime needs an update"><svg class="ic" aria-hidden="true"><use href="#ic-refresh"/></svg></button>
+            <button class="ibtn" type="button" aria-label="Discover options" data-toast="Discover options: add a source, sort by type, refresh all"><svg class="ic" aria-hidden="true"><use href="#ic-more"/></svg></button>
+          </div>
+        </div>
+
+        <div class="screen-title">
+          <h2>Discover</h2>
+          <p>9 sources in one ledger, 1 failing, checked 09:41</p>
+        </div>
+
+        <div class="scroll">
+          <div class="srcgroup">
+            <div class="srcgroup-head"><b>On this device</b><span>4 installed</span></div>
+            <div class="srcrow">
+              <button class="srcmain" type="button" data-toast="Local files, folder source, 128 titles on internal storage">
+                <span class="sicon"><svg class="ic" aria-hidden="true"><use href="#ic-folder"/></svg></span>
+                <span class="sinfo"><span class="sname"><span>Local files</span></span><span class="smeta">Folder, English, v1.0, 128 titles</span></span>
+                <span class="statusline ok"><span class="state-dot ok"></span>Working</span>
+                <svg class="ic schev" aria-hidden="true"><use href="#ic-chev"/></svg>
+              </button>
+            </div>
+            <div class="srcrow">
+              <button class="srcmain" type="button" data-toast="Golden Grove Books, plugin v2.4.1, updated 20 Dec 2026">
+                <span class="sicon"><svg class="ic" aria-hidden="true"><use href="#ic-book"/></svg></span>
+                <span class="sinfo"><span class="sname"><span>Golden Grove Books</span></span><span class="smeta">Plugin, English, v2.4.1</span></span>
+                <span class="statusline ok"><span class="state-dot ok"></span>Working</span>
+                <svg class="ic schev" aria-hidden="true"><use href="#ic-chev"/></svg>
+              </button>
+            </div>
+            <div class="srcrow">
+              <button class="srcmain" type="button" data-toast="Tidepool Scanlations, plugin v0.9.8, updated 18 Dec 2026">
+                <span class="sicon"><svg class="ic" aria-hidden="true"><use href="#ic-book"/></svg></span>
+                <span class="sinfo"><span class="sname"><span>Tidepool Scanlations</span></span><span class="smeta">Plugin, English, v0.9.8</span></span>
+                <span class="statusline ok"><span class="state-dot ok"></span>Working</span>
+                <svg class="ic schev" aria-hidden="true"><use href="#ic-chev"/></svg>
+              </button>
+            </div>
+            <div class="srcrow">
+              <button class="srcmain" type="button" data-toast="Kaze Anime, plugin v1.1.2, failing since 22 Dec">
+                <span class="sicon bad"><svg class="ic" aria-hidden="true"><use href="#ic-book"/></svg></span>
+                <span class="sinfo"><span class="sname"><span>Kaze Anime</span></span><span class="smeta">Plugin, Japanese, v1.1.2</span></span>
+                <span class="statusline bad"><span class="state-dot bad"></span>Failing</span>
+              </button>
+              <div class="failbox">
+                <p><b>Why:</b> the site changed its episode list on 22 Dec. Update the plugin, or open the site in the browser.</p>
+                <div class="failacts">
+                  <button class="quiet" type="button" data-toast="Retrying Kaze Anime…">Retry</button>
+                  <button class="quiet" type="button" data-toast="Kaze Anime v1.1.3 is waiting in Kouhi Extensions.">Update plugin</button>
+                  <button class="quiet" type="button" data-toast="Opening Kaze Anime in the browser…">Open in browser</button>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <div class="srcgroup">
+            <div class="srcgroup-head"><b>Catalogues</b><span>3 sources</span></div>
+            <div class="srcrow">
+              <button class="srcmain" type="button" data-toast="Kouhi Extensions, plugin repository, main branch, 14 plugins">
+                <span class="sicon"><svg class="ic" aria-hidden="true"><use href="#ic-pack"/></svg></span>
+                <span class="sinfo"><span class="sname"><span>Kouhi Extensions</span></span><span class="smeta">Plugin repo, English, main</span></span>
+                <span class="statusline ok"><span class="state-dot ok"></span>Working</span>
+                <svg class="ic schev" aria-hidden="true"><use href="#ic-chev"/></svg>
+              </button>
+            </div>
+            <div class="srcrow">
+              <button class="srcmain" type="button" data-toast="Kouhi Picks, our own site source, 12 reading lists">
+                <span class="sicon"><svg class="ic" aria-hidden="true"><use href="#ic-globe"/></svg></span>
+                <span class="sinfo"><span class="sname"><span>Kouhi Picks</span></span><span class="smeta">Own site, English, v1</span></span>
+                <span class="statusline ok"><span class="state-dot ok"></span>Working</span>
+                <svg class="ic schev" aria-hidden="true"><use href="#ic-chev"/></svg>
+              </button>
+            </div>
+            <div class="srcrow">
+              <button class="srcmain" type="button" data-toast="Elm Street OPDS, online catalogue, 840 titles">
+                <span class="sicon"><svg class="ic" aria-hidden="true"><use href="#ic-compass"/></svg></span>
+                <span class="sinfo"><span class="sname"><span>Elm Street OPDS</span></span><span class="smeta">OPDS catalogue, English, v1.2</span></span>
+                <span class="statusline ok"><span class="state-dot ok"></span>Working</span>
+                <svg class="ic schev" aria-hidden="true"><use href="#ic-chev"/></svg>
+              </button>
+            </div>
+          </div>
+
+          <div class="srcgroup">
+            <div class="srcgroup-head"><b>Feeds</b><span>2 sources</span></div>
+            <div class="srcrow">
+              <button class="srcmain" type="button" data-toast="The Quiet Chapter, RSS feed, new essays on Fridays">
+                <span class="sicon"><svg class="ic" aria-hidden="true"><use href="#ic-rss"/></svg></span>
+                <span class="sinfo"><span class="sname"><span>The Quiet Chapter</span></span><span class="smeta">Feed, English, RSS 2.0</span></span>
+                <span class="statusline ok"><span class="state-dot ok"></span>Working</span>
+                <svg class="ic schev" aria-hidden="true"><use href="#ic-chev"/></svg>
+              </button>
+            </div>
+            <div class="srcrow">
+              <button class="srcmain" type="button" data-toast="Paper &amp; Thread, Atom feed, serialised novel, updates weekly">
+                <span class="sicon"><svg class="ic" aria-hidden="true"><use href="#ic-rss"/></svg></span>
+                <span class="sinfo"><span class="sname"><span>Paper &amp; Thread</span></span><span class="smeta">Feed, English, Atom</span></span>
+                <span class="statusline ok"><span class="state-dot ok"></span>Working</span>
+                <svg class="ic schev" aria-hidden="true"><use href="#ic-chev"/></svg>
+              </button>
+            </div>
+          </div>
+          <p class="note" style="padding:4px 20px 0">Every row says what it is, its language and version, and whether it works. A failing source says why and offers the next step.</p>
+        </div>
+
+        <nav class="nav" aria-label="Main">
+          <a class="nitem" href="directions/D-impression.html#library"><svg class="ic" aria-hidden="true"><use href="#ic-book"/></svg>Library</a>
+          <button class="nitem on" type="button" aria-current="page" data-nav="discover"><svg class="ic" aria-hidden="true"><use href="#ic-compass"/></svg>Discover</button>
+          <button class="addbtn" type="button" aria-label="Add a title or source" data-nav="add"><span><svg class="ic" aria-hidden="true"><use href="#ic-plus"/></svg></span></button>
+          <button class="nitem" type="button" data-nav="history"><svg class="ic" aria-hidden="true"><use href="#ic-history"/></svg>History</button>
+          <button class="nitem" type="button" data-nav="settings"><svg class="ic" aria-hidden="true"><use href="#ic-gear"/></svg>Settings</button>
+        </nav>
+        <div class="toast" role="status" aria-live="polite"></div>
+        <div class="gesture" aria-hidden="true"></div>
+      </div></div>
+      <p class="hint">Discover. Tap the refresh icon to check sources, or a row for its details. Kaze Anime shows the honest failing state with three next steps.</p>
+    </section>
+
+    <!-- ============ TITLE DETAILS ============ -->
+    <section class="screen" id="panel-title" role="tabpanel" aria-labelledby="tab-title" data-screen="title">
+      <div class="phone-wrap"><div class="phone column topground">
+        <div class="status"><span>09:41</span><span class="st-icons">
+          <svg width="14" height="12" viewBox="0 0 14 12" aria-hidden="true"><use href="#st-signal"/></svg>
+          <svg width="15" height="12" viewBox="0 0 16 12" aria-hidden="true"><use href="#st-wifi"/></svg>
+          <svg width="22" height="12" viewBox="0 0 24 12" aria-hidden="true"><use href="#st-batt"/></svg>
+        </span></div>
+
+        <div class="topbar">
+          <a class="ibtn" href="directions/D-impression.html#library" aria-label="Back to Library"><svg class="ic" aria-hidden="true"><use href="#ic-back"/></svg></a>
+          <div class="topbar-title"><b>Title details</b><span>From your library</span></div>
+          <button class="ibtn" type="button" aria-label="Title options" data-toast="Title options: group, tag, share, pack, delete"><svg class="ic" aria-hidden="true"><use href="#ic-more"/></svg></button>
+        </div>
+
+        <div class="scroll">
+          <div class="titlescroll">
+            <div class="hero">
+              <div class="dcover"><svg viewBox="0 0 104 146" role="img" aria-label="Cover of The Glass Orchard"><use href="#cover-orchard"/></svg></div>
+              <div class="dmeta">
+                <h2>The Glass Orchard</h2>
+                <p class="dby">by Ilse Marchetti</p>
+                <div class="dchips">
+                  <span class="chip gold">Novel</span>
+                  <span class="chip">Ongoing</span>
+                  <span class="chip">Literary fantasy</span>
+                </div>
+                <p class="also"><b>Other titles</b> The Orchard of Glass and Orchard of Glass</p>
+              </div>
+            </div>
+
+            <div class="progcard" aria-label="Reading progress 62 percent, page 194 of 312">
+              <div class="progtop"><b>62%</b><span>p. 194 of 312</span></div>
+              <div class="tbar" aria-hidden="true"><i style="width:62%"></i><u></u></div>
+              <div class="progfoot"><span><strong>Chapter 12 of 24</strong>: The Glass Harvest</span><span>~14 min left</span></div>
+            </div>
+
+            <div class="tsection">
+              <h3>Synopsis</h3>
+              <p class="synopsis">When Mira Voss inherits her father's glass orchard above the harbor, she finds every pane of fruit holding a single remembered afternoon. To keep the trees through winter she must sell the memories she can least spare, and decide which harvest to forget. A quiet novel about inheritance, craft, and the price of holding a season still.</p>
+            </div>
+
+            <div class="tsection">
+              <h3>Your copy <span>FR-006 details</span></h3>
+              <div class="facts">
+                <div class="fact"><small>Format</small><b>EPUB, reflowable</b></div>
+                <div class="fact"><small>Size</small><b>1.8 MB, 6 illustrations</b></div>
+                <div class="fact"><small>Location</small><b>Books / Orchard.epub</b></div>
+                <div class="fact"><small>Progress</small><b>62%, p. 194 of 312</b></div>
+                <div class="fact"><small>Source</small><b>Golden Grove Books</b></div>
+                <div class="fact"><small>Added</small><b>14 Dec 2026</b></div>
+              </div>
+            </div>
+
+            <div class="tsection">
+              <h3>Chapters <span>24 chapters, 12 read</span></h3>
+              <div class="chapters">
+                <button class="chrow read" type="button" data-toast="Chapter 10, The Bell Jar, already read">
+                  <span class="chnum">Ch. 10</span><span class="chname">The Bell Jar</span><span class="chmeta">Read</span>
+                  <svg class="ic" aria-hidden="true"><use href="#ic-check"/></svg>
+                </button>
+                <button class="chrow read" type="button" data-toast="Chapter 11, A Season of Pears, already read">
+                  <span class="chnum">Ch. 11</span><span class="chname">A Season of Pears</span><span class="chmeta">Read</span>
+                  <svg class="ic" aria-hidden="true"><use href="#ic-check"/></svg>
+                </button>
+                <button class="chrow current" type="button" data-toast="Resuming Chapter 12, Glass Harvest at p. 194">
+                  <span class="chnum">Ch. 12</span><span class="chname">Glass Harvest</span><span class="chmeta">Now reading</span>
+                </button>
+                <button class="chrow" type="button" data-toast="Opening Chapter 13, The Unlit Lamp">
+                  <span class="chnum">Ch. 13</span><span class="chname">The Unlit Lamp</span><span class="chmeta">14 min</span>
+                </button>
+                <button class="chrow" type="button" data-toast="Opening Chapter 14, What the Tide Kept">
+                  <span class="chnum">Ch. 14</span><span class="chname">What the Tide Kept</span><span class="chmeta">16 min</span>
+                </button>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <div class="dock">
+          <div class="dock-row">
+            <button class="cta" type="button" data-toast="Reading The Glass Orchard, Chapter 12">Continue Chapter 12<svg class="ic" aria-hidden="true"><use href="#ic-play"/></svg></button>
+            <button class="ibtn" id="titleDl" type="button" aria-pressed="false" aria-label="Download all 24 chapters" data-toast-off="Download removed. The book is online only." data-toast-on="Downloaded all 24 chapters, 4.6 MB">
+              <svg class="ic" aria-hidden="true"><use href="#ic-download"/></svg>
+            </button>
+          </div>
+        </div>
+        <div class="toast" role="status" aria-live="polite"></div>
+        <div class="gesture" aria-hidden="true"></div>
+      </div></div>
+      <p class="hint">Title details. The gold dock keeps the main action in the thumb zone; the download button toggles and confirms in words. Everything from FR-006 is in the copy grid.</p>
+    </section>
+    <!-- ============ HISTORY ============ -->
+    <section class="screen" id="panel-history" role="tabpanel" aria-labelledby="tab-history" data-screen="history">
+      <div class="phone-wrap"><div class="phone column topground">
+        <div class="status"><span>09:41</span><span class="st-icons">
+          <svg width="14" height="12" viewBox="0 0 14 12" aria-hidden="true"><use href="#st-signal"/></svg>
+          <svg width="15" height="12" viewBox="0 0 16 12" aria-hidden="true"><use href="#st-wifi"/></svg>
+          <svg width="22" height="12" viewBox="0 0 24 12" aria-hidden="true"><use href="#st-batt"/></svg>
+        </span></div>
+
+        <div class="mast">
+          <a class="brand" href="directions/D-impression.html#library" aria-label="Kouhi, back to Library mockup">
+            <svg class="kmark" viewBox="0 0 64 64" aria-hidden="true"><use href="#logo-mark"/></svg>
+            <strong>KOUHI</strong>
+          </a>
+          <div class="mtools">
+            <button class="ibtn" type="button" aria-label="Search history" data-toast="Search history by title, author or date"><svg class="ic" aria-hidden="true"><use href="#ic-search"/></svg></button>
+            <button class="ibtn" type="button" aria-label="History options" data-toast="History options, clearing entries asks first"><svg class="ic" aria-hidden="true"><use href="#ic-more"/></svg></button>
+          </div>
+        </div>
+
+        <div class="screen-title">
+          <h2>History</h2>
+          <p>6 entries, one tap picks up where you stopped</p>
+        </div>
+
+        <div class="scroll">
+          <div class="hgroups">
+            <div class="hgroup">
+              <div class="hgroup-head"><b>Today</b><span>3 entries</span></div>
+              <button class="hrow" type="button" data-toast="Resume The Glass Orchard, p. 194 (62%)">
+                <span class="hthumb"><svg viewBox="0 0 104 146" preserveAspectRatio="xMidYMid slice" aria-hidden="true"><use href="#cover-orchard"/></svg></span>
+                <span class="hinfo"><b>The Glass Orchard</b><span class="hby">Ilse Marchetti</span><span class="hres"><svg class="ic" aria-hidden="true"><use href="#ic-resume"/></svg>Resume p. 194, 62%</span></span>
+                <span class="hside"><span class="hkind">Novel</span><span class="htime">20:42</span></span>
+              </button>
+              <button class="hrow" type="button" data-toast="Resume Static Garden, Episode 7, 11 min left">
+                <span class="hthumb"><svg viewBox="0 0 104 146" preserveAspectRatio="xMidYMid slice" aria-hidden="true"><use href="#cover-static"/></svg></span>
+                <span class="hinfo"><b>Static Garden</b><span class="hby">Pale Fox Studio</span><span class="hres"><svg class="ic" aria-hidden="true"><use href="#ic-resume"/></svg>Resume Ep. 7, 11 min left</span></span>
+                <span class="hside"><span class="hkind">Donghua</span><span class="htime">19:15</span></span>
+              </button>
+              <button class="hrow" type="button" data-toast="Resume Salt &amp; Ember, p. 41 (18%)">
+                <span class="hthumb"><svg viewBox="0 0 104 146" preserveAspectRatio="xMidYMid slice" aria-hidden="true"><use href="#cover-salt"/></svg></span>
+                <span class="hinfo"><b>Salt &amp; Ember</b><span class="hby">Yara Benítez</span><span class="hres"><svg class="ic" aria-hidden="true"><use href="#ic-resume"/></svg>Resume p. 41, 18%</span></span>
+                <span class="hside"><span class="hkind">Novel</span><span class="htime">18:03</span></span>
+              </button>
+            </div>
+
+            <div class="hgroup">
+              <div class="hgroup-head"><b>Yesterday</b><span>2 entries</span></div>
+              <button class="hrow" type="button" data-toast="Resume The Longest Monsoon, 56%, 48 min left">
+                <span class="hthumb"><svg viewBox="0 0 104 146" preserveAspectRatio="xMidYMid slice" aria-hidden="true"><use href="#cover-monsoon"/></svg></span>
+                <span class="hinfo"><b>The Longest Monsoon</b><span class="hby">Aparna Rao</span><span class="hres"><svg class="ic" aria-hidden="true"><use href="#ic-resume"/></svg>Resume 56%, 48 min left</span></span>
+                <span class="hside"><span class="hkind">Film</span><span class="htime">22:10</span></span>
+              </button>
+              <button class="hrow" type="button" data-toast="Resume Nine Tides of Sora, Chapter 12">
+                <span class="hthumb"><svg viewBox="0 0 104 146" preserveAspectRatio="xMidYMid slice" aria-hidden="true"><use href="#cover-nine"/></svg></span>
+                <span class="hinfo"><b>Nine Tides of Sora</b><span class="hby">Rin Amagi</span><span class="hres"><svg class="ic" aria-hidden="true"><use href="#ic-resume"/></svg>Resume Ch. 12, 14%</span></span>
+                <span class="hside"><span class="hkind">Manga</span><span class="htime">07:55</span></span>
+              </button>
+            </div>
+
+            <div class="hgroup">
+              <div class="hgroup-head"><b>Earlier</b><span>1 entry</span></div>
+              <button class="hrow" type="button" data-toast="Resume Paper Lanterns, Episode 4, 58%">
+                <span class="hthumb"><svg viewBox="0 0 104 146" preserveAspectRatio="xMidYMid slice" aria-hidden="true"><use href="#cover-lanterns"/></svg></span>
+                <span class="hinfo"><b>Paper Lanterns</b><span class="hby">Studio Kagerou</span><span class="hres"><svg class="ic" aria-hidden="true"><use href="#ic-resume"/></svg>Resume Ep. 4, 58%</span></span>
+                <span class="hside"><span class="hkind">Anime</span><span class="htime">21 Dec</span></span>
+              </button>
+            </div>
+          </div>
+          <div class="hint-foot">
+            <svg class="ic" aria-hidden="true"><use href="#ic-info"/></svg>
+            <p>Books reopen at the page, shows at the second. The time on the right is when you last stopped.</p>
+          </div>
+        </div>
+
+        <nav class="nav" aria-label="Main">
+          <a class="nitem" href="directions/D-impression.html#library"><svg class="ic" aria-hidden="true"><use href="#ic-book"/></svg>Library</a>
+          <button class="nitem" type="button" data-nav="discover"><svg class="ic" aria-hidden="true"><use href="#ic-compass"/></svg>Discover</button>
+          <button class="addbtn" type="button" aria-label="Add a title or source" data-nav="add"><span><svg class="ic" aria-hidden="true"><use href="#ic-plus"/></svg></span></button>
+          <button class="nitem on" type="button" aria-current="page" data-nav="history"><svg class="ic" aria-hidden="true"><use href="#ic-history"/></svg>History</button>
+          <button class="nitem" type="button" data-nav="settings"><svg class="ic" aria-hidden="true"><use href="#ic-gear"/></svg>Settings</button>
+        </nav>
+        <div class="toast" role="status" aria-live="polite"></div>
+        <div class="gesture" aria-hidden="true"></div>
+      </div></div>
+      <p class="hint">History. One tap on any entry is the resume: the toast names the exact page, episode or percent it reopens at.</p>
+    </section>
+
+    <!-- ============ SETTINGS ============ -->
+    <section class="screen" id="panel-settings" role="tabpanel" aria-labelledby="tab-settings" data-screen="settings">
+      <div class="phone-wrap"><div class="phone column topground">
+        <div class="status"><span>09:41</span><span class="st-icons">
+          <svg width="14" height="12" viewBox="0 0 14 12" aria-hidden="true"><use href="#st-signal"/></svg>
+          <svg width="15" height="12" viewBox="0 0 16 12" aria-hidden="true"><use href="#st-wifi"/></svg>
+          <svg width="22" height="12" viewBox="0 0 24 12" aria-hidden="true"><use href="#st-batt"/></svg>
+        </span></div>
+
+        <div class="mast">
+          <a class="brand" href="directions/D-impression.html#library" aria-label="Kouhi, back to Library mockup">
+            <svg class="kmark" viewBox="0 0 64 64" aria-hidden="true"><use href="#logo-mark"/></svg>
+            <strong>KOUHI</strong>
+          </a>
+          <div class="mtools">
+            <button class="ibtn" type="button" aria-label="Settings help" data-toast="Settings are grouped the same way as docs/02-design/SCREENS.md"><svg class="ic" aria-hidden="true"><use href="#ic-info"/></svg></button>
+          </div>
+        </div>
+
+        <div class="screen-title">
+          <h2>Settings</h2>
+          <p>Kouhi 0.1.0. Every habit on one page.</p>
+        </div>
+
+        <div class="scroll">
+          <div class="setwrap">
+            <div class="appear">
+              <div class="appear-top"><b>Appearance</b><span>Theme</span></div>
+              <div class="seg" role="group" aria-label="Appearance">
+                <button class="segbtn" type="button" data-theme-choice="light" aria-pressed="false"><svg class="ic" aria-hidden="true"><use href="#ic-sun"/></svg>Paper</button>
+                <button class="segbtn" type="button" data-theme-choice="system" aria-pressed="false"><svg class="ic" aria-hidden="true"><use href="#ic-phone"/></svg>System</button>
+                <button class="segbtn" type="button" data-theme-choice="dark" aria-pressed="true"><svg class="ic" aria-hidden="true"><use href="#ic-moon"/></svg>Lacquer</button>
+              </div>
+              <p class="note" id="themeNote">Lacquer night is on. Paper day uses the warm cream palette; System follows the device.</p>
+            </div>
+
+            <div class="setgroup">
+              <div class="setgh"><b>General</b><span>How Kouhi opens</span></div>
+              <button class="setrow" type="button" data-toast="Language, English (follows system)"><span class="setlabel">Language</span><span class="setval">English, follows system<svg class="ic" aria-hidden="true"><use href="#ic-chev"/></svg></span></button>
+              <button class="setrow" type="button" data-toast="Opening screen, Library"><span class="setlabel">Opening screen</span><span class="setval">Library<svg class="ic" aria-hidden="true"><use href="#ic-chev"/></svg></span></button>
+            </div>
+
+            <div class="setgroup">
+              <div class="setgh"><b>Library</b><span>Shelves and imports</span></div>
+              <button class="setrow" type="button" data-toast="Default shelf, All titles"><span class="setlabel">Default shelf</span><span class="setval">All titles<svg class="ic" aria-hidden="true"><use href="#ic-chev"/></svg></span></button>
+              <button class="setrow" type="button" data-toast="Import sort, Recently added"><span class="setlabel">Import sort</span><span class="setval">Recently added<svg class="ic" aria-hidden="true"><use href="#ic-chev"/></svg></span></button>
+            </div>
+
+            <div class="setgroup">
+              <div class="setgh"><b>Reading</b><span>Pages and pace</span></div>
+              <button class="setrow" type="button" data-toast="Page turn, Slide"><span class="setlabel">Page turn</span><span class="setval">Slide<svg class="ic" aria-hidden="true"><use href="#ic-chev"/></svg></span></button>
+              <button class="setrow" type="button" data-toast="Night reading, Paper by default"><span class="setlabel">Night reading</span><span class="setval">Paper by default<svg class="ic" aria-hidden="true"><use href="#ic-chev"/></svg></span></button>
+            </div>
+
+            <div class="setgroup">
+              <div class="setgh"><b>Watching</b><span>Picture and playback</span></div>
+              <button class="setrow" type="button" data-toast="Video quality, Auto up to 1080p"><span class="setlabel">Video quality</span><span class="setval">Auto, up to 1080p<svg class="ic" aria-hidden="true"><use href="#ic-chev"/></svg></span></button>
+              <button class="setrow" type="button" data-toast="Resume from, Last position"><span class="setlabel">Resume from</span><span class="setval">Last position<svg class="ic" aria-hidden="true"><use href="#ic-chev"/></svg></span></button>
+            </div>
+
+            <div class="setgroup">
+              <div class="setgh"><b>Sources</b><span>Plugins, catalogues and feeds</span></div>
+              <button class="setrow" type="button" data-nav="discover"><span class="setlabel">Installed sources<small>Open Discover to retry or update</small></span><span class="setval em">9 sources, 1 failing<svg class="ic" aria-hidden="true"><use href="#ic-chev"/></svg></span></button>
+              <button class="setrow" type="button" data-toast="Plugin updates, Wi-Fi only"><span class="setlabel">Plugin updates</span><span class="setval">Wi-Fi only<svg class="ic" aria-hidden="true"><use href="#ic-chev"/></svg></span></button>
+            </div>
+
+            <div class="setgroup">
+              <div class="setgh"><b>Downloads and storage</b><span>Offline copies</span></div>
+              <button class="setrow" type="button" data-toast="Download quality, Original"><span class="setlabel">Download quality</span><span class="setval">Original<svg class="ic" aria-hidden="true"><use href="#ic-chev"/></svg></span></button>
+              <button class="setrow" type="button" data-toast="Wi-Fi only, On"><span class="setlabel">Wi-Fi only</span><span class="setval">On<svg class="ic" aria-hidden="true"><use href="#ic-chev"/></svg></span></button>
+              <div class="storage">
+                <div class="tbar" aria-hidden="true"><i></i></div>
+                <div class="storage-scale"><span>2.4 GB of 128 GB used</span><span>125.6 GB free</span></div>
+              </div>
+            </div>
+
+            <div class="setgroup">
+              <div class="setgh"><b>Backup</b><span>Restore points</span></div>
+              <button class="setrow" type="button" data-toast="Last backup, 22 Dec 2026 at 21:14"><span class="setlabel">Last backup</span><span class="setval">22 Dec 2026, 21:14<svg class="ic" aria-hidden="true"><use href="#ic-chev"/></svg></span></button>
+              <button class="setrow" type="button" data-toast="Backup folder, Documents/Kouhi"><span class="setlabel">Backup folder</span><span class="setval">Documents/Kouhi<svg class="ic" aria-hidden="true"><use href="#ic-chev"/></svg></span></button>
+              <button class="setrow" type="button" data-toast="Auto backup, On, Wi-Fi only"><span class="setlabel">Auto backup</span><span class="setval">On, Wi-Fi<svg class="ic" aria-hidden="true"><use href="#ic-chev"/></svg></span></button>
+            </div>
+
+            <div class="setgroup">
+              <div class="setgh"><b>About</b><span>Version and diagnostics</span></div>
+              <button class="setrow" type="button" data-toast="Kouhi 0.1.0 (Phase 0 preview)"><span class="setlabel">Version</span><span class="setval">0.1.0 (Phase 0 preview)<svg class="ic" aria-hidden="true"><use href="#ic-chev"/></svg></span></button>
+              <button class="setrow" type="button" data-toast="Error log is empty. Nothing has gone wrong yet."><span class="setlabel">Error log<small>Version, device and last failure, ready to share</small></span><span class="setval">No errors<svg class="ic" aria-hidden="true"><use href="#ic-chev"/></svg></span></button>
+            </div>
+          </div>
+        </div>
+
+        <nav class="nav" aria-label="Main">
+          <a class="nitem" href="directions/D-impression.html#library"><svg class="ic" aria-hidden="true"><use href="#ic-book"/></svg>Library</a>
+          <button class="nitem" type="button" data-nav="discover"><svg class="ic" aria-hidden="true"><use href="#ic-compass"/></svg>Discover</button>
+          <button class="addbtn" type="button" aria-label="Add a title or source" data-nav="add"><span><svg class="ic" aria-hidden="true"><use href="#ic-plus"/></svg></span></button>
+          <button class="nitem" type="button" data-nav="history"><svg class="ic" aria-hidden="true"><use href="#ic-history"/></svg>History</button>
+          <button class="nitem on" type="button" aria-current="page" data-nav="settings"><svg class="ic" aria-hidden="true"><use href="#ic-gear"/></svg>Settings</button>
+        </nav>
+        <div class="toast" role="status" aria-live="polite"></div>
+        <div class="gesture" aria-hidden="true"></div>
+      </div></div>
+      <p class="hint">Settings. Appearance stays in step with the preview switch; Sources jumps to Discover. All eight required groups are here, including version and error log.</p>
+    </section>
+    <!-- ============ ADD SHEET ============ -->
+    <section class="screen" id="panel-add" role="tabpanel" aria-labelledby="tab-add" data-screen="add">
+      <div class="phone-wrap"><div class="phone column topground">
+        <div class="status"><span>09:41</span><span class="st-icons">
+          <svg width="14" height="12" viewBox="0 0 14 12" aria-hidden="true"><use href="#st-signal"/></svg>
+          <svg width="15" height="12" viewBox="0 0 16 12" aria-hidden="true"><use href="#st-wifi"/></svg>
+          <svg width="22" height="12" viewBox="0 0 24 12" aria-hidden="true"><use href="#st-batt"/></svg>
+        </span></div>
+
+        <div class="addbg">
+          <div class="addbg-inner" aria-hidden="true">
+            <div class="mast">
+              <div class="brand">
+                <svg class="kmark" viewBox="0 0 64 64"><use href="#logo-mark"/></svg>
+                <strong>KOUHI</strong>
+              </div>
+            </div>
+            <div class="screen-title">
+              <h2>Library</h2>
+              <p>6 titles: 3 reading, 3 watching</p>
+            </div>
+            <div class="lrows">
+              <div class="lrow">
+                <span class="cv"><svg viewBox="0 0 104 146"><use href="#cover-orchard"/></svg></span>
+                <span class="lb"><b>The Glass Orchard</b><span>Ilse Marchetti</span></span>
+                <span class="lp"><small>Novel</small><b>62%</b></span>
+              </div>
+              <div class="lrow">
+                <span class="cv"><svg viewBox="0 0 104 146"><use href="#cover-salt"/></svg></span>
+                <span class="lb"><b>Salt &amp; Ember</b><span>Yara Benítez</span></span>
+                <span class="lp"><small>Novel</small><b>18%</b></span>
+              </div>
+              <div class="lrow">
+                <span class="cv"><svg viewBox="0 0 104 146"><use href="#cover-lanterns"/></svg></span>
+                <span class="lb"><b>Paper Lanterns</b><span>Studio Kagerou</span></span>
+                <span class="lp"><small>Anime</small><b>58%</b></span>
+              </div>
+              <div class="lrow">
+                <span class="cv"><svg viewBox="0 0 104 146"><use href="#cover-nine"/></svg></span>
+                <span class="lb"><b>Nine Tides of Sora</b><span>Rin Amagi</span></span>
+                <span class="lp"><small>Manga</small><b>14%</b></span>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <div class="scrim" id="addScrim"></div>
+        <div class="sheet" id="addSheet" role="dialog" aria-modal="true" aria-labelledby="addTitle">
+          <span class="handle" aria-hidden="true"></span>
+          <div class="sheet-head">
+            <div class="sheet-title">
+              <h3 id="addTitle">Add to Kouhi</h3>
+              <p>Seven ways in; every one lands in the same library.</p>
+            </div>
+            <button class="ibtn" id="addClose" type="button" aria-label="Close add sheet"><svg class="ic" aria-hidden="true"><use href="#ic-close"/></svg></button>
+          </div>
+          <div class="optlist">
+            <button class="optrow" type="button" data-note="File: pick an EPUB, PDF, CBZ, MOBI, MP4 or MKV from storage.">
+              <span class="oic"><svg class="ic" aria-hidden="true"><use href="#ic-file"/></svg></span>
+              <span class="otext"><b>File</b><small>EPUB, PDF, CBZ, MOBI, MP4 or MKV from storage</small></span>
+              <svg class="ic chev" aria-hidden="true"><use href="#ic-chev"/></svg>
+            </button>
+            <button class="optrow" type="button" data-note="Folder: choose a folder of books or videos; new files join the library when they appear.">
+              <span class="oic"><svg class="ic" aria-hidden="true"><use href="#ic-folder"/></svg></span>
+              <span class="otext"><b>Folder</b><small>Watch a folder of books or videos for new files</small></span>
+              <svg class="ic chev" aria-hidden="true"><use href="#ic-chev"/></svg>
+            </button>
+            <button class="optrow" type="button" data-note="Pasted text: we look for a title, a feed or a list of chapter links in what you paste.">
+              <span class="oic"><svg class="ic" aria-hidden="true"><use href="#ic-paste"/></svg></span>
+              <span class="otext"><b>Pasted text</b><small>Paste a title, a feed link or a list of chapters</small></span>
+              <svg class="ic chev" aria-hidden="true"><use href="#ic-chev"/></svg>
+            </button>
+            <button class="optrow" type="button" data-note="Web browser: open a site in the in-app browser and capture a title, page or source.">
+              <span class="oic"><svg class="ic" aria-hidden="true"><use href="#ic-browser"/></svg></span>
+              <span class="otext"><b>Web browser</b><small>Open a site and capture a title, page or source</small></span>
+              <svg class="ic chev" aria-hidden="true"><use href="#ic-chev"/></svg>
+            </button>
+            <button class="optrow" type="button" data-note="Web novel: start from a title page; chapters are kept in reading order.">
+              <span class="oic"><svg class="ic" aria-hidden="true"><use href="#ic-book"/></svg></span>
+              <span class="otext"><b>Web novel</b><small>Start from a title page and keep chapters in order</small></span>
+              <svg class="ic chev" aria-hidden="true"><use href="#ic-chev"/></svg>
+            </button>
+            <button class="optrow" type="button" data-note="Feed URL: paste an RSS or Atom address for articles and serialised stories.">
+              <span class="oic"><svg class="ic" aria-hidden="true"><use href="#ic-rss"/></svg></span>
+              <span class="otext"><b>Feed URL</b><small>RSS or Atom for articles and serials</small></span>
+              <svg class="ic chev" aria-hidden="true"><use href="#ic-chev"/></svg>
+            </button>
+            <button class="optrow" type="button" data-note="Online catalog: add an OPDS catalogue, a plugin repo or your own site.">
+              <span class="oic"><svg class="ic" aria-hidden="true"><use href="#ic-compass"/></svg></span>
+              <span class="otext"><b>Online catalog</b><small>OPDS catalogue, plugin repo or your own site</small></span>
+              <svg class="ic chev" aria-hidden="true"><use href="#ic-chev"/></svg>
+            </button>
+          </div>
+          <p class="addnote" id="addNote" aria-live="polite">Pick a way in. New titles arrive with their source and format noted.</p>
+        </div>
+
+        <div class="add-reopen" id="addReopen" hidden>
+          <button class="cta" id="addOpen" type="button"><svg class="ic" aria-hidden="true"><use href="#ic-plus"/></svg>Add to Kouhi</button>
+        </div>
+        <div class="gesture" aria-hidden="true"></div>
+      </div></div>
+      <p class="hint">Add. The library behind is dimmed and inert. Pick any of the seven ways in to see its note; close the sheet and reopen it with the button.</p>
+    </section>
+
+    <!-- ============ SELECT MODE ============ -->
+    <section class="screen" id="panel-select" role="tabpanel" aria-labelledby="tab-select" data-screen="select">
+      <div class="phone-wrap"><div class="phone column topground">
+        <div class="status"><span>09:41</span><span class="st-icons">
+          <svg width="14" height="12" viewBox="0 0 14 12" aria-hidden="true"><use href="#st-signal"/></svg>
+          <svg width="15" height="12" viewBox="0 0 16 12" aria-hidden="true"><use href="#st-wifi"/></svg>
+          <svg width="22" height="12" viewBox="0 0 24 12" aria-hidden="true"><use href="#st-batt"/></svg>
+        </span></div>
+
+        <div class="libnormal" id="libNormal" hidden>
+          <div class="mast">
+            <button class="brand" type="button" aria-label="Library home" data-toast="Library, 6 titles"><svg class="kmark" viewBox="0 0 64 64" aria-hidden="true"><use href="#logo-mark"/></svg><strong>KOUHI</strong></button>
+            <div class="mtools">
+              <button class="ibtn" type="button" id="enterSelect" aria-label="Select titles"><svg class="ic" aria-hidden="true"><use href="#ic-select"/></svg></button>
+              <button class="ibtn" type="button" aria-label="Sort library" data-toast="Sorted by recently added"><svg class="ic" aria-hidden="true"><path d="M7 5v14M7 19l-3-3M7 19l3-3M13 7h7M13 12h5M13 17h3"/></svg></button>
+            </div>
+          </div>
+          <div class="searchrow">
+            <button class="search" type="button" data-toast="Search library by title, author or series">
+              <svg class="ic" aria-hidden="true"><use href="#ic-search"/></svg>
+              <span class="ph">Search titles</span>
+              <span class="count">6</span>
+            </button>
+            <button class="fbtn" type="button" aria-label="Filter library" data-toast="Filter by kind, source, tag or status"><svg class="ic" aria-hidden="true"><path d="M4 7h16M7 12h10M10 17h4"/></svg></button>
+          </div>
+          <div class="ltabs" aria-hidden="true">
+            <span class="ltab on"><svg class="ic"><use href="#ic-book"/></svg>All</span>
+            <span class="ltab"><svg class="ic"><use href="#ic-resume"/></svg>Reading</span>
+            <span class="ltab"><svg class="ic"><use href="#ic-display"/></svg>Watching</span>
+            <span class="ltab"><svg class="ic"><use href="#ic-check"/></svg>Done</span>
+          </div>
+          <div class="libscroll">
+            <div class="feature">
+              <div class="fl">
+                <span class="fk">Continue reading</span>
+                <h3>The Glass Orchard</h3>
+                <p class="fby">Ilse Marchetti</p>
+                <div class="fprog"><span class="tbar" aria-hidden="true"><i></i><u></u></span><b>62%</b></div>
+              </div>
+              <div class="fart"><svg viewBox="0 0 104 146" aria-hidden="true"><use href="#cover-orchard"/></svg></div>
+            </div>
+            <div class="lrows">
+              <button class="lrow" type="button" data-toast="Open Salt &amp; Ember, p. 41 (18%)">
+                <span class="cv"><svg viewBox="0 0 104 146" aria-hidden="true"><use href="#cover-salt"/></svg></span>
+                <span class="lb"><b>Salt &amp; Ember</b><span>Yara Benítez</span></span>
+                <span class="lp"><small>Novel</small><b>18%</b></span>
+              </button>
+              <button class="lrow" type="button" data-toast="Open Nine Tides of Sora, Chapter 12">
+                <span class="cv"><svg viewBox="0 0 104 146" aria-hidden="true"><use href="#cover-nine"/></svg></span>
+                <span class="lb"><b>Nine Tides of Sora</b><span>Rin Amagi</span></span>
+                <span class="lp"><small>Manga</small><b>14%</b></span>
+              </button>
+              <button class="lrow" type="button" data-toast="Open Paper Lanterns, Episode 4">
+                <span class="cv"><svg viewBox="0 0 104 146" aria-hidden="true"><use href="#cover-lanterns"/></svg></span>
+                <span class="lb"><b>Paper Lanterns</b><span>Studio Kagerou</span></span>
+                <span class="lp"><small>Anime</small><b>58%</b></span>
+              </button>
+              <button class="lrow" type="button" data-toast="Open The Longest Monsoon, 36%">
+                <span class="cv"><svg viewBox="0 0 104 146" aria-hidden="true"><use href="#cover-monsoon"/></svg></span>
+                <span class="lb"><b>The Longest Monsoon</b><span>Aparna Rao</span></span>
+                <span class="lp"><small>Film</small><b>36%</b></span>
+              </button>
+              <button class="lrow" type="button" data-toast="Open Static Garden, Episode 7">
+                <span class="cv"><svg viewBox="0 0 104 146" aria-hidden="true"><use href="#cover-static"/></svg></span>
+                <span class="lb"><b>Static Garden</b><span>Pale Fox Studio</span></span>
+                <span class="lp"><small>Donghua</small><b>25%</b></span>
+              </button>
+            </div>
+          </div>
+          <nav class="nav" aria-label="Main">
+            <button class="nitem on" type="button" aria-current="page" data-toast="Library, 6 titles"><svg class="ic" aria-hidden="true"><use href="#ic-book"/></svg>Library</button>
+            <button class="nitem" type="button" data-nav="discover"><svg class="ic" aria-hidden="true"><use href="#ic-compass"/></svg>Discover</button>
+            <button class="addbtn" type="button" aria-label="Add a title or source" data-nav="add"><span><svg class="ic" aria-hidden="true"><use href="#ic-plus"/></svg></span></button>
+            <button class="nitem" type="button" data-nav="history"><svg class="ic" aria-hidden="true"><use href="#ic-history"/></svg>History</button>
+            <button class="nitem" type="button" data-nav="settings"><svg class="ic" aria-hidden="true"><use href="#ic-gear"/></svg>Settings</button>
+          </nav>
+        </div>
+
+        <div class="selmode" id="selMode">
+          <div class="selbar">
+            <button class="ibtn" id="selExit" type="button" aria-label="Exit select mode"><svg class="ic" aria-hidden="true"><use href="#ic-close"/></svg></button>
+            <div class="selcount"><b id="selCount">2 selected</b><span>Tap a row to change</span></div>
+            <button class="txtbtn" id="selAll" type="button">Select all</button>
+            <button class="txtbtn" id="selNone" type="button">Clear</button>
+          </div>
+          <div class="selrows" id="selRows">
+            <button class="selrow" type="button" role="checkbox" aria-checked="true" data-title="The Glass Orchard">
+              <span class="cv"><svg viewBox="0 0 104 146" aria-hidden="true"><use href="#cover-orchard"/></svg></span>
+              <span class="sb"><b>The Glass Orchard</b><span>Ilse Marchetti, Novel, 62%</span></span>
+              <span class="cbx" aria-hidden="true"><svg class="ic"><use href="#ic-check"/></svg></span>
+            </button>
+            <button class="selrow" type="button" role="checkbox" aria-checked="false" data-title="Salt &amp; Ember">
+              <span class="cv"><svg viewBox="0 0 104 146" aria-hidden="true"><use href="#cover-salt"/></svg></span>
+              <span class="sb"><b>Salt &amp; Ember</b><span>Yara Benítez, Novel, 18%</span></span>
+              <span class="cbx" aria-hidden="true"><svg class="ic"><use href="#ic-check"/></svg></span>
+            </button>
+            <button class="selrow" type="button" role="checkbox" aria-checked="false" data-title="Nine Tides of Sora">
+              <span class="cv"><svg viewBox="0 0 104 146" aria-hidden="true"><use href="#cover-nine"/></svg></span>
+              <span class="sb"><b>Nine Tides of Sora</b><span>Rin Amagi, Manga, 14%</span></span>
+              <span class="cbx" aria-hidden="true"><svg class="ic"><use href="#ic-check"/></svg></span>
+            </button>
+            <button class="selrow" type="button" role="checkbox" aria-checked="false" data-title="Paper Lanterns">
+              <span class="cv"><svg viewBox="0 0 104 146" aria-hidden="true"><use href="#cover-lanterns"/></svg></span>
+              <span class="sb"><b>Paper Lanterns</b><span>Studio Kagerou, Anime, 58%</span></span>
+              <span class="cbx" aria-hidden="true"><svg class="ic"><use href="#ic-check"/></svg></span>
+            </button>
+            <button class="selrow" type="button" role="checkbox" aria-checked="true" data-title="The Longest Monsoon">
+              <span class="cv"><svg viewBox="0 0 104 146" aria-hidden="true"><use href="#cover-monsoon"/></svg></span>
+              <span class="sb"><b>The Longest Monsoon</b><span>Aparna Rao, Film, 36%</span></span>
+              <span class="cbx" aria-hidden="true"><svg class="ic"><use href="#ic-check"/></svg></span>
+            </button>
+            <button class="selrow" type="button" role="checkbox" aria-checked="false" data-title="Static Garden">
+              <span class="cv"><svg viewBox="0 0 104 146" aria-hidden="true"><use href="#cover-static"/></svg></span>
+              <span class="sb"><b>Static Garden</b><span>Pale Fox Studio, Donghua, 25%</span></span>
+              <span class="cbx" aria-hidden="true"><svg class="ic"><use href="#ic-check"/></svg></span>
+            </button>
+          </div>
+          <div class="selbottom">
+            <div class="selinfo">
+              <svg class="ic" aria-hidden="true"><use href="#ic-info"/></svg>
+              <p class="selhint" id="selHint" aria-live="polite">2 titles selected. Choose an action below.</p>
+            </div>
+            <div class="selactions" id="selActions">
+              <button class="sact" type="button" data-act="Open" data-msg="Open: {n} selected {title} ready to read."><svg class="ic" aria-hidden="true"><use href="#ic-open"/></svg>Open</button>
+              <button class="sact" type="button" data-act="Group" data-msg="Group: naming a shelf for {n} {title}."><svg class="ic" aria-hidden="true"><use href="#ic-group"/></svg>Group</button>
+              <button class="sact" type="button" data-act="Tag" data-msg="Tag: adding a tag to {n} {title}."><svg class="ic" aria-hidden="true"><use href="#ic-tag"/></svg>Tag</button>
+              <button class="sact" type="button" data-act="Status" data-msg="Status: setting reading state for {n} {title}."><svg class="ic" aria-hidden="true"><use href="#ic-flag"/></svg>Status</button>
+              <button class="sact" type="button" data-act="Details" data-msg="Details: showing format, size and source for {n} {title}."><svg class="ic" aria-hidden="true"><use href="#ic-info"/></svg>Details</button>
+              <button class="sact" type="button" data-act="Download" data-msg="Download: saving {n} {title} for offline use."><svg class="ic" aria-hidden="true"><use href="#ic-download"/></svg>Download</button>
+              <button class="sact" type="button" data-act="Send" data-msg="Send: preparing {n} {title} for another app or device."><svg class="ic" aria-hidden="true"><use href="#ic-send"/></svg>Send</button>
+              <button class="sact" type="button" data-act="Nearby" data-msg="Nearby: sharing {n} {title} over the local network."><svg class="ic" aria-hidden="true"><use href="#ic-nearby"/></svg>Nearby</button>
+              <button class="sact" type="button" data-act="Pack" data-msg="Pack: wrapping {n} {title} into a .kouhi bundle."><svg class="ic" aria-hidden="true"><use href="#ic-pack"/></svg>Pack</button>
+              <button class="sact danger" type="button" data-act="Delete" data-msg="Delete: {n} {title}? Confirmation comes first."><svg class="ic" aria-hidden="true"><use href="#ic-trash"/></svg>Delete</button>
+            </div>
+          </div>
+        </div>
+
+        <div class="toast" role="status" aria-live="polite"></div>
+        <div class="gesture" aria-hidden="true"></div>
+      </div></div>
+      <p class="hint">Select. Two titles start picked. Clear everything to see the action bar disable with a reason; “Select all” and “Clear” work, and the X returns to the normal Library with its nav.</p>
+    </section>
+
+    <!-- ============ READING MENU ============ -->
+    <section class="screen" id="panel-reading" role="tabpanel" aria-labelledby="tab-reading" data-screen="reading">
+      <div class="phone-wrap"><div class="phone column">
+        <div class="status"><span>09:41</span><span class="st-icons">
+          <svg width="14" height="12" viewBox="0 0 14 12" aria-hidden="true"><use href="#st-signal"/></svg>
+          <svg width="15" height="12" viewBox="0 0 16 12" aria-hidden="true"><use href="#st-wifi"/></svg>
+          <svg width="22" height="12" viewBox="0 0 24 12" aria-hidden="true"><use href="#st-batt"/></svg>
+        </span></div>
+
+        <div class="readwrap">
+          <div class="rhead">
+            <a class="rbtn" href="directions/D-impression.html#library" aria-label="Back to Library"><svg class="ic" aria-hidden="true"><use href="#ic-back"/></svg></a>
+            <div class="rtitle"><b>The Glass Orchard</b><span>Chapter XII, 62%</span></div>
+            <button class="rbtn" id="readMenuBtn" type="button" aria-label="Reading menu" aria-haspopup="dialog" aria-expanded="true"><svg class="ic" aria-hidden="true"><use href="#ic-more"/></svg></button>
+          </div>
+
+          <div class="paper">
+            <div class="ribbon" aria-hidden="true"></div>
+            <div class="runhead"><span>194</span><span>The Glass Orchard</span><span>XII</span></div>
+            <div class="chap">Chapter XII</div>
+            <h2>The Lantern Room</h2>
+            <div class="prose">
+              <p><span class="drop">T</span>he lantern room smelled of cedar oil and the sea. Mira set the lamp on the sill, where the glass still held the afternoon's warmth, and listened. The tide turned over the shingle like a hand smoothing a page.</p>
+              <p>She had promised her father she would keep the light through October, though no ship had passed in days. The wick was trimmed too short; the flame leaned and <span class="hl">breathed against the glass like something alive</span><span class="fn">2</span>, and the ladder's shadow swung across the wall.</p>
+              <p>“You came up without your coat,” a voice said from the stair. Mira did not turn. She knew the <span class="sc">particular</span> hesitation in his footsteps, the way Tomas paused on the third step.</p>
+            </div>
+          </div>
+        </div>
+
+        <div class="scrim" id="readScrim"></div>
+        <div class="sheet" id="readSheet" role="dialog" aria-modal="true" aria-labelledby="readMenuTitle">
+          <span class="handle" aria-hidden="true"></span>
+          <div class="sheet-head">
+            <div class="sheet-title">
+              <h3 id="readMenuTitle">Reading menu</h3>
+              <p>The Glass Orchard, Chapter XII, 62%</p>
+            </div>
+            <button class="ibtn" id="readClose" type="button" aria-label="Close reading menu"><svg class="ic" aria-hidden="true"><use href="#ic-close"/></svg></button>
+          </div>
+          <div class="rtiles">
+            <button class="rtile" type="button" data-note="Display: brightness, margins, line spacing and page fit."><svg class="ic" aria-hidden="true"><use href="#ic-display"/></svg>Display</button>
+            <button class="rtile" type="button" data-note="Controls: tap zones, page-turn animation and keep screen awake."><svg class="ic" aria-hidden="true"><use href="#ic-controls"/></svg>Controls</button>
+            <button class="rtile" type="button" data-note="Misc: auto scroll, read aloud and page orientation."><svg class="ic" aria-hidden="true"><use href="#ic-misc"/></svg>Misc</button>
+            <button class="rtile" type="button" data-note="Themes: paper, sepia, night and the highlight accent."><svg class="ic" aria-hidden="true"><use href="#ic-theme"/></svg>Themes</button>
+            <button class="rtile" type="button" data-note="Name replacement is off. Turn it on to rename a character everywhere in this book."><svg class="ic" aria-hidden="true"><use href="#ic-replace"/></svg>Name replacement<small>Off</small></button>
+            <button class="rtile" type="button" data-note="Share: send this title, its cover or your current page as text."><svg class="ic" aria-hidden="true"><use href="#ic-share"/></svg>Share</button>
+            <button class="rtile" type="button" data-note="Book info: format, source, progress and file details."><svg class="ic" aria-hidden="true"><use href="#ic-info"/></svg>Book info</button>
+            <button class="rtile" type="button" data-note="More operations: search in book, contents, bookmarks and notes."><svg class="ic" aria-hidden="true"><use href="#ic-more"/></svg>More operations</button>
+          </div>
+          <p class="menu-note" id="menuNote" aria-live="polite">Choose a panel. The page stays exactly where you left it.</p>
+        </div>
+        <div class="gesture" aria-hidden="true"></div>
+      </div></div>
+      <p class="hint">Reading menu. Eight tiles in the same sheet as Add. Close it with X, the scrim or the menu button; the page behind stays inert until you do.</p>
+    </section>
+  </main>
+
+  <p class="meta-line" style="text-align:center;margin-top:22px">T-003 mockup. One page, no external assets. Values trace to <code>tokens.css</code>; controls are at least 48px; motion respects reduced-motion.</p>
+</div>
+
+<script>
+(function(){
+  const root = document.documentElement;
+  const tabs = [...document.querySelectorAll('.tab')];
+  const screens = [...document.querySelectorAll('.screen')];
+
+  /* ---------- theme: Lacquer night / Paper day / System ---------- */
+  const lightMedia = window.matchMedia ? window.matchMedia('(prefers-color-scheme: light)') : null;
+  let themePref = 'dark';
+  function effectiveTheme(pref){
+    if (pref === 'system') return lightMedia && lightMedia.matches ? 'light' : 'dark';
+    return pref === 'light' ? 'light' : 'dark';
+  }
+  function applyTheme(pref){
+    themePref = pref;
+    const effective = effectiveTheme(pref);
+    root.setAttribute('data-theme', effective);
+    document.querySelectorAll('[data-set-theme]').forEach(b => {
+      b.setAttribute('aria-pressed', b.dataset.setTheme === effective ? 'true' : 'false');
+    });
+    document.querySelectorAll('[data-theme-choice]').forEach(b => {
+      b.setAttribute('aria-pressed', b.dataset.themeChoice === pref ? 'true' : 'false');
+    });
+    const note = document.getElementById('themeNote');
+    if (note) {
+      if (pref === 'system') {
+        note.textContent = 'System is on; this preview is showing ' + (effective === 'light' ? 'Paper day.' : 'Lacquer night.');
+      } else if (pref === 'light') {
+        note.textContent = 'Paper day is on. Warm cream ground, green ink; Lacquer night stays the default.';
+      } else {
+        note.textContent = 'Lacquer night is on. Paper day is one tap away; System follows the device.';
+      }
+    }
+  }
+  document.querySelectorAll('[data-set-theme]').forEach(b => b.addEventListener('click', () => applyTheme(b.dataset.setTheme)));
+  document.querySelectorAll('[data-theme-choice]').forEach(b => b.addEventListener('click', () => applyTheme(b.dataset.themeChoice)));
+  if (lightMedia) {
+    const onScheme = () => { if (themePref === 'system') applyTheme('system'); };
+    if (lightMedia.addEventListener) lightMedia.addEventListener('change', onScheme);
+    else if (lightMedia.addListener) lightMedia.addListener(onScheme);
+  }
+
+  /* ---------- fit the 390px phones to the stage ---------- */
+  let fitQueued = false;
+  function fit(){
+    fitQueued = false;
+    document.querySelectorAll('.phone-wrap').forEach(w => {
+      const cw = w.clientWidth;
+      if (!cw) return;
+      const s = Math.min(1, cw / 390);
+      w.style.height = (844 * s) + 'px';
+      w.firstElementChild.style.transform = 'scale(' + s + ')';
+    });
+  }
+  function queueFit(){
+    if (fitQueued) return;
+    fitQueued = true;
+    requestAnimationFrame(fit);
+  }
+
+  /* ---------- screen switching ---------- */
+  function go(name, updateHash){
+    if (!screens.some(s => s.dataset.screen === name)) return;
+    tabs.forEach(t => {
+      const on = t.dataset.screen === name;
+      t.classList.toggle('on', on);
+      t.setAttribute('aria-selected', on ? 'true' : 'false');
+      t.tabIndex = on ? 0 : -1;
+    });
+    screens.forEach(s => {
+      const on = s.dataset.screen === name;
+      s.classList.toggle('active', on);
+      if (on) s.removeAttribute('hidden');
+      else s.setAttribute('hidden', '');
+    });
+    if (name === 'add') openAdd(false);
+    if (name === 'reading') openRead(false);
+    if (name === 'select') openSelect(false);
+    fit();
+    if (updateHash) {
+      try { history.replaceState(null, '', '#' + name); } catch (err) {}
+    }
+  }
+
+  /* ---------- toasts: feedback lives inside the phone ---------- */
+  let toastTimer = null;
+  function showToast(phone, text){
+    const el = phone && phone.querySelector('.toast');
+    if (!el || !text) return;
+    el.textContent = text;
+    el.classList.add('on');
+    clearTimeout(toastTimer);
+    toastTimer = setTimeout(() => el.classList.remove('on'), 2600);
+  }
+  document.addEventListener('click', e => {
+    const t = e.target.closest('[data-toast]');
+    if (!t) return;
+    showToast(t.closest('.phone'), t.dataset.toast);
+  });
+  document.addEventListener('click', e => {
+    const nav = e.target.closest('[data-nav]');
+    if (!nav) return;
+    e.preventDefault();
+    go(nav.dataset.nav, true);
+  });
+
+  /* ---------- foundations demo note ---------- */
+  const fdemo = document.getElementById('fdemo');
+  document.querySelectorAll('[data-demo]').forEach(b => b.addEventListener('click', () => {
+    if (fdemo) fdemo.textContent = b.dataset.demo;
+  }));
+
+  /* ---------- title details: download toggle ---------- */
+  const titleDl = document.getElementById('titleDl');
+  if (titleDl) {
+    titleDl.addEventListener('click', () => {
+      const on = titleDl.getAttribute('aria-pressed') !== 'true';
+      titleDl.setAttribute('aria-pressed', on ? 'true' : 'false');
+      titleDl.setAttribute('aria-label', on ? 'Downloaded. Remove download' : 'Download all 24 chapters');
+      const use = titleDl.querySelector('use');
+      if (use) use.setAttribute('href', on ? '#ic-check' : '#ic-download');
+      showToast(titleDl.closest('.phone'), on ? titleDl.dataset.toastOn : titleDl.dataset.toastOff);
+    });
+  }
+
+  /* ---------- add sheet ---------- */
+  const addSheet = document.getElementById('addSheet');
+  const addScrim = document.getElementById('addScrim');
+  const addClose = document.getElementById('addClose');
+  const addReopen = document.getElementById('addReopen');
+  const addOpen = document.getElementById('addOpen');
+  const addNote = document.getElementById('addNote');
+  const addOpts = [...document.querySelectorAll('#addSheet .optrow')];
+  function openAdd(focusIt){
+    if (!addSheet) return;
+    addSheet.hidden = false;
+    addScrim.hidden = false;
+    addReopen.hidden = true;
+    if (focusIt) addClose.focus();
+  }
+  function closeAdd(focusIt){
+    if (!addSheet) return;
+    addSheet.hidden = true;
+    addScrim.hidden = true;
+    addReopen.hidden = false;
+    if (focusIt) addOpen.focus();
+  }
+  if (addSheet) {
+    addClose.addEventListener('click', () => closeAdd(true));
+    addScrim.addEventListener('click', () => closeAdd(true));
+    addOpen.addEventListener('click', () => openAdd(true));
+    addOpts.forEach(opt => opt.addEventListener('click', () => {
+      addOpts.forEach(o => o.classList.toggle('on', o === opt));
+      addNote.textContent = opt.dataset.note;
+      addNote.classList.add('lit');
+    }));
+  }
+
+  /* ---------- reading menu sheet ---------- */
+  const readSheet = document.getElementById('readSheet');
+  const readScrim = document.getElementById('readScrim');
+  const readClose = document.getElementById('readClose');
+  const readMenuBtn = document.getElementById('readMenuBtn');
+  const menuNote = document.getElementById('menuNote');
+  const readTiles = [...document.querySelectorAll('#readSheet .rtile')];
+  function openRead(focusIt){
+    if (!readSheet) return;
+    readSheet.hidden = false;
+    readScrim.hidden = false;
+    readMenuBtn.setAttribute('aria-expanded', 'true');
+    if (focusIt) readClose.focus();
+  }
+  function closeRead(focusIt){
+    if (!readSheet) return;
+    readSheet.hidden = true;
+    readScrim.hidden = true;
+    readMenuBtn.setAttribute('aria-expanded', 'false');
+    if (focusIt) readMenuBtn.focus();
+  }
+  if (readSheet) {
+    readClose.addEventListener('click', () => closeRead(true));
+    readScrim.addEventListener('click', () => closeRead(true));
+    readMenuBtn.addEventListener('click', () => {
+      if (readSheet.hidden) openRead(true); else closeRead(true);
+    });
+    readTiles.forEach(tile => tile.addEventListener('click', () => {
+      readTiles.forEach(t => t.classList.toggle('on', t === tile));
+      menuNote.textContent = tile.dataset.note;
+      menuNote.classList.add('lit');
+    }));
+  }
+
+  /* ---------- select mode ---------- */
+  const libNormal = document.getElementById('libNormal');
+  const selMode = document.getElementById('selMode');
+  const enterSelect = document.getElementById('enterSelect');
+  const selExit = document.getElementById('selExit');
+  const selRows = document.getElementById('selRows');
+  const selCount = document.getElementById('selCount');
+  const selAll = document.getElementById('selAll');
+  const selNone = document.getElementById('selNone');
+  const selHint = document.getElementById('selHint');
+  const selActionBtns = [...document.querySelectorAll('#selActions .sact')];
+  const selRowList = () => [...selRows.querySelectorAll('.selrow')];
+  const selectedRows = () => selRowList().filter(r => r.getAttribute('aria-checked') === 'true');
+  function updateSelect(resetNote){
+    const rows = selRowList();
+    const n = selectedRows().length;
+    selCount.textContent = n + ' selected';
+    selAll.disabled = n === rows.length;
+    selNone.disabled = n === 0;
+    selActionBtns.forEach(b => { b.disabled = n === 0; });
+    if (resetNote !== false) {
+      selHint.classList.remove('result');
+      if (n === 0) selHint.textContent = '0 selected. Pick a title above to use these actions.';
+      else if (n === 1) selHint.textContent = '1 title selected. Choose an action below.';
+      else selHint.textContent = n + ' titles selected. Choose an action below.';
+    }
+  }
+  function openSelect(focusIt){
+    libNormal.hidden = true;
+    selMode.hidden = false;
+    updateSelect(true);
+    if (focusIt) selExit.focus();
+  }
+  function closeSelect(focusIt){
+    selMode.hidden = true;
+    libNormal.hidden = false;
+    if (focusIt) enterSelect.focus();
+  }
+  if (selMode) {
+    enterSelect.addEventListener('click', () => openSelect(true));
+    selExit.addEventListener('click', () => closeSelect(true));
+    selRowList().forEach(row => row.addEventListener('click', () => {
+      const on = row.getAttribute('aria-checked') === 'true';
+      row.setAttribute('aria-checked', on ? 'false' : 'true');
+      updateSelect(true);
+    }));
+    selAll.addEventListener('click', () => {
+      selRowList().forEach(r => r.setAttribute('aria-checked', 'true'));
+      updateSelect(true);
+    });
+    selNone.addEventListener('click', () => {
+      selRowList().forEach(r => r.setAttribute('aria-checked', 'false'));
+      updateSelect(true);
+    });
+    selActionBtns.forEach(btn => btn.addEventListener('click', () => {
+      if (btn.disabled) return;
+      const n = selectedRows().length;
+      if (!n) return;
+      selHint.textContent = btn.dataset.msg.replace('{n}', String(n)).replace('{title}', n === 1 ? 'title' : 'titles');
+      selHint.classList.add('result');
+    }));
+    updateSelect(true);
+  }
+
+  /* ---------- tabs, keyboard, escape ---------- */
+  tabs.forEach(tab => tab.addEventListener('click', () => go(tab.dataset.screen, true)));
+  tabs.forEach((tab, index) => tab.addEventListener('keydown', e => {
+    if (e.key !== 'ArrowRight' && e.key !== 'ArrowLeft') return;
+    e.preventDefault();
+    const dir = e.key === 'ArrowRight' ? 1 : -1;
+    const next = tabs[(index + dir + tabs.length) % tabs.length];
+    go(next.dataset.screen, true);
+    next.focus();
+  }));
+  document.addEventListener('keydown', e => {
+    if (e.key !== 'Escape') return;
+    const active = document.querySelector('.screen.active');
+    const name = active ? active.dataset.screen : '';
+    if (name === 'select' && !selMode.hidden) { closeSelect(true); return; }
+    if (name === 'reading' && !readSheet.hidden) { closeRead(true); return; }
+    if (name === 'add' && !addSheet.hidden) { closeAdd(true); return; }
+  });
+  window.addEventListener('resize', queueFit);
+  window.addEventListener('load', fit);
+
+  /* ---------- initial state ---------- */
+  applyTheme('dark');
+  const valid = screens.map(s => s.dataset.screen);
+  const initial = (location.hash || '').replace('#', '');
+  go(valid.includes(initial) ? initial : 'foundations', false);
+  fit();
+})();
+</script>
+</body>
+</html>

@@ -1,6 +1,6 @@
 # Status
 
 Phase: 0
-Task: T-002 — approved by owner 2026-12-24: Direction D · Impression (Library, Reading, Watching)
+Task: T-003 — mockups delivered for review: design tokens (`tokens.css`, `TOKENS.md`) and the other screens (`other-screens.html`: Discover, Title details, History, Settings, Add, Select, Reading menu)
 Last green commit: -
-Waiting on owner: nothing for T-002; starting T-003 — design tokens and the other screen mockups
+Waiting on owner: approve T-003 or name tweaks (then T-004 technical decisions)

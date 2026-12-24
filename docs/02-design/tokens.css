@@ -1,0 +1,254 @@
+/* Kouhi design tokens
+   Direction D · Impression, approved by the owner 2026-12-24.
+   Values only. Docs: docs/02-design/TOKENS.md
+   A tweak to a value here is a token change, not a new direction.
+   Structural changes still need a mockup and the owner's approval. */
+
+:root,
+[data-theme="dark"] {
+  color-scheme: dark;
+
+  /* Owner palette, never renamed by a theme */
+  --c-forest: #06140F;
+  --c-forest-deep: #030C08;
+  --c-lacquer: #103028;
+  --c-lacquer-hi: #153A2F;
+  --c-lacquer-lo: #0C241D;
+  --c-cream: #F2ECD9;
+  --c-muted: #A89F80;
+  --c-gold: #C89B4A;
+  --c-vermilion: #FF5A36;
+  --c-lime: #D9FF5C;
+
+  /* Surfaces */
+  --bg: #06140F;
+  --bg-deep: #030C08;
+  --card: #103028;
+  --card-2: #153A2F;
+  --card-3: #0C241D;
+  --field: #0E2A22;
+  --field-2: #0C261F;
+
+  /* Text and ink */
+  --text: #F2ECD9;
+  --muted: #A89F80;
+  --faint: #9A9078;
+  --ink: #0F2A22;
+  --ink-2: #504F3F;
+  --ink-red: #B43620;
+  --stamp-ink: #0B140F;
+
+  /* Accents */
+  --gold: #C89B4A;
+  --gold-hi: #E4BD6E;
+  --gold-lo: #BF8F3D;
+  --gold-ink: #1B1204;
+  --gold-bright: #C89B4A;
+  --verm: #FF5A36;
+  --verm-bright: #FF5A36;
+  --lime: #D9FF5C;
+  --focus: #E4BD6E;
+
+  /* The vermilion seal (constant on both themes) */
+  --seal-1: #FF6B49;
+  --seal-2: #F24A27;
+  --seal-3: #D63C1B;
+  --seal-ink: #0B140F;
+
+  /* Reading paper (constant on both themes) */
+  --paper: #F2ECD9;
+  --paper-2: #ECE4CF;
+  --paper-hi: #F5F0E1;
+  --paper-rule: #55584A;
+  --paper-rule-accent: #40564A;
+  --paper-ink: #12291F;
+  --paper-smallcaps: #2F4A3C;
+  --paper-shadow: rgba(122,96,44,.13);
+
+  /* Lines and washes */
+  --line: rgba(200,155,74,.36);
+  --line-soft: rgba(200,155,74,.18);
+  --line-row: rgba(200,155,74,.13);
+  --line-row-soft: rgba(200,155,74,.11);
+  --wash: rgba(200,155,74,.08);
+  --wash-strong: rgba(200,155,74,.12);
+  --wash-press: rgba(200,155,74,.2);
+  --bar-track: rgba(242,236,217,.16);
+  --bar-track-strong: rgba(242,236,217,.28);
+  --scrim: rgba(2,10,7,.74);
+  --sheet-scrim: rgba(2,10,7,.68);
+
+  /* Gradients */
+  --grad-page: radial-gradient(120% 42% at 50% 0%, #123A2E 0%, #081C16 48%, #06140F 100%);
+  --grad-panel: linear-gradient(180deg, #163D31 0%, #0F2C24 58%, #0B231C 100%);
+  --grad-panel-hi: linear-gradient(180deg, #1A4638 0%, #12342A 58%, #0C251E 100%);
+  --grad-nav: linear-gradient(180deg, #103127 0%, #0A1F19 58%, #081812 100%);
+  --grad-field: linear-gradient(180deg, #133529 0%, #0E2A22 100%);
+  --grad-feature: linear-gradient(135deg, #174034 0%, #103028 52%, #0B241D 100%);
+  --grad-sheet: linear-gradient(180deg, #1A4638 0%, #0F2C24 46%, #081C16 100%);
+  --grad-gold: linear-gradient(180deg, #E6BE72 0%, #C89B4A 56%, #B08036 100%);
+  --grad-gold-round: radial-gradient(circle at 34% 28%, #F2D28C 0%, #C89B4A 58%, #A37530 100%);
+  --grad-seal: linear-gradient(160deg, #FF6B49 0%, #F24A27 62%, #D63C1B 100%);
+  --grad-paper: linear-gradient(180deg, #F5F0E1 0%, #F2ECD9 46%, #ECE4CF 100%);
+  --grad-lacquer-paper: linear-gradient(180deg, #0F2C23 0%, #0B211A 52%, #081A14 100%);
+
+  /* Elevation */
+  --shadow-panel: inset 0 1px 0 rgba(242,236,217,.09), 0 16px 30px -18px rgba(0,0,0,.92);
+  --shadow-sheet: 0 -18px 44px -14px rgba(0,0,0,.95), inset 0 1px 0 rgba(242,236,217,.1);
+  --shadow-gold: inset 0 1px 0 rgba(255,255,255,.38), inset 0 -1px 0 rgba(0,0,0,.28), 0 6px 12px -6px rgba(0,0,0,.85);
+  --shadow-seal: inset 0 0 0 2px rgba(11,20,15,.2), 0 3px 6px -2px rgba(0,0,0,.42);
+  --shadow-cover: 0 4px 8px -3px rgba(0,0,0,.85), 0 0 0 1px rgba(200,155,74,.4);
+  --shadow-phone: 0 0 0 5px #0B221B, 0 0 0 6px rgba(200,155,74,.5), 0 0 0 11px #04100B, 0 36px 70px -24px rgba(0,0,0,.95);
+  --shadow-dock: inset 0 1px 0 rgba(242,236,217,.1), inset 0 0 0 3px rgba(6,20,15,.28), 0 20px 36px -16px rgba(0,0,0,.92);
+  --vignette: linear-gradient(180deg, rgba(2,10,7,.62) 0%, rgba(2,10,7,.08) 26%, rgba(2,10,7,0) 55%, rgba(2,10,7,.8) 100%);
+
+  /* Typography */
+  --font-serif: "Iowan Old Style", "Palatino Linotype", "Palatino", "Book Antiqua", "Noto Serif", "Droid Serif", Georgia, serif;
+  --font-display: "Bodoni 72", "Didot", "Bodoni MT", "Iowan Old Style", "Palatino Linotype", "Noto Serif", Georgia, serif;
+  --fs-display-xl: 34px;
+  --fs-display-l: 31px;
+  --fs-display-m: 26px;
+  --fs-title: 20px;
+  --fs-heading: 15.5px;
+  --fs-body: 15px;
+  --fs-prose: 15.9px;
+  --fs-ui: 13.5px;
+  --fs-label: 13px;
+  --fs-ui-s: 12.5px;
+  --fs-caption: 11.5px;
+  --fs-micro: 10.5px;
+  --lh-tight: 1.1;
+  --lh-snug: 1.3;
+  --lh-body: 1.45;
+  --lh-prose: 1.56;
+  --lh-loose: 1.65;
+  --fw-regular: 400;
+  --fw-medium: 500;
+  --fw-semibold: 600;
+  --fw-bold: 700;
+  --ls-display: -.005em;
+  --ls-ui: .005em;
+  --ls-wordmark: .13em;
+  --ls-caps: .07em;
+
+  /* Spacing: 2px half-step on a 4px rhythm */
+  --sp-1: 2px;
+  --sp-2: 4px;
+  --sp-3: 6px;
+  --sp-4: 8px;
+  --sp-5: 10px;
+  --sp-6: 12px;
+  --sp-8: 16px;
+  --sp-10: 20px;
+  --sp-12: 24px;
+  --sp-16: 32px;
+  --sp-20: 40px;
+  --sp-24: 48px;
+
+  /* Radii */
+  --r-xs: 2px;
+  --r-s: 4px;
+  --r-m: 6px;
+  --r-l: 10px;
+  --r-sheet: 14px;
+  --r-shell: 36px;
+  --r-full: 999px;
+
+  /* Icons: one 24px line set, 1.6 stroke, round caps and joins */
+  --ic-s: 16px;
+  --ic-m: 20px;
+  --ic-l: 22px;
+  --ic-xl: 26px;
+  --ic-stroke: 1.6;
+  --ic-stroke-bold: 2;
+
+  /* Layout: 390 x 844 reference frame, one hand */
+  --phone-w: 390px;
+  --phone-h: 844px;
+  --status-h: 34px;
+  --appbar-h: 52px;
+  --nav-h: 78px;
+  --nav-btn-h: 58px;
+  --add-size: 52px;
+  --sheet-radius: var(--r-sheet);
+  --sheet-handle-w: 38px;
+  --sheet-handle-h: 4px;
+  --tab-h: 62px;
+  --field-h: 50px;
+  --row-h: 60px;
+  --row-h-compact: 48px;
+  --row-h-medium: 52px;
+  --touch-min: 48px;
+  --gutter: 16px;
+
+  /* Motion */
+  --dur-fast: 120ms;
+  --dur-base: 200ms;
+  --dur-slow: 280ms;
+  --dur-sheet: 320ms;
+  --ease: cubic-bezier(.2, .7, .2, 1);
+}
+
+/* Paper day: the same room in morning light */
+[data-theme="light"] {
+  color-scheme: light;
+
+  --bg: #F2ECD9;
+  --bg-deep: #E6DDC4;
+  --card: #FAF4E4;
+  --card-2: #FFF9ED;
+  --card-3: #EDE4CE;
+  --field: #F0E8D6;
+  --field-2: #EAE0CA;
+
+  --text: #0F2A22;
+  --muted: #5A5948;
+  --faint: #6B6552;
+  --stamp-ink: #0B140F;
+
+  --gold: #7A5A1E;
+  --gold-hi: #5E4414;
+  --gold-lo: #6B4E16;
+  --gold-ink: #1B1204;
+  --gold-bright: #C89B4A;
+  --verm: #B43620;
+  --verm-bright: #FF5A36;
+  --lime: #4F6B00;
+  --focus: #5E4414;
+
+  --line: rgba(122,90,30,.42);
+  --line-soft: rgba(122,90,30,.2);
+  --line-row: rgba(122,90,30,.16);
+  --line-row-soft: rgba(122,90,30,.12);
+  --wash: rgba(122,90,30,.07);
+  --wash-strong: rgba(122,90,30,.11);
+  --wash-press: rgba(122,90,30,.18);
+  --bar-track: rgba(15,42,34,.16);
+  --bar-track-strong: rgba(15,42,34,.26);
+  --scrim: rgba(15,42,34,.45);
+  --sheet-scrim: rgba(15,42,34,.42);
+
+  --grad-page: radial-gradient(120% 42% at 50% 0%, #FBF6E9 0%, #F4EEDD 48%, #EFE7D2 100%);
+  --grad-panel: linear-gradient(180deg, #FFF9ED 0%, #F6EFDF 58%, #EEE5D0 100%);
+  --grad-panel-hi: linear-gradient(180deg, #FFFBF2 0%, #F8F1E2 58%, #F0E7D3 100%);
+  --grad-nav: linear-gradient(180deg, #FBF5E7 0%, #F3EBD9 58%, #EDE3CC 100%);
+  --grad-field: linear-gradient(180deg, #FFFBF1 0%, #F5EEDC 100%);
+  --grad-feature: linear-gradient(135deg, #FFFBF1 0%, #FAF3E2 52%, #EFE6D1 100%);
+  --grad-sheet: linear-gradient(180deg, #FFF9ED 0%, #F4ECDA 46%, #EDE3CC 100%);
+
+  --shadow-panel: inset 0 1px 0 rgba(255,255,255,.85), 0 12px 24px -16px rgba(63,47,17,.35);
+  --shadow-sheet: 0 -18px 40px -18px rgba(40,30,8,.45), inset 0 1px 0 rgba(255,255,255,.9);
+  --shadow-gold: inset 0 1px 0 rgba(255,255,255,.38), inset 0 -1px 0 rgba(0,0,0,.28), 0 6px 12px -6px rgba(60,42,10,.45);
+  --shadow-cover: 0 4px 8px -3px rgba(48,35,10,.35), 0 0 0 1px rgba(122,90,30,.45);
+  --shadow-phone: 0 0 0 5px #E6DCC2, 0 0 0 6px rgba(122,90,30,.55), 0 0 0 11px #D9CEB3, 0 36px 70px -24px rgba(56,42,12,.55);
+  --shadow-dock: inset 0 1px 0 rgba(255,255,255,.85), 0 16px 30px -16px rgba(50,37,12,.35);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  :root {
+    --dur-fast: 0ms;
+    --dur-base: 0ms;
+    --dur-slow: 0ms;
+    --dur-sheet: 0ms;
+  }
+}
