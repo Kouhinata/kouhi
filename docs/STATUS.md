@@ -1,8 +1,8 @@
 # Status
 
-Phase: 1 — started; T-101 done, next T-102
-Task: T-101 database and first migration — done 2026-12-24. Room 3 databases (`KouhiDatabase`, `MitsukiDatabase`, `VaultDatabase`) over the canonical SQL schema in `core/database`, with schema-aware SQLite driver, migration runner, JVM migration/driver tests and Room schema JSON parity checks. Proof: 17/17 `:core:database:testDebugUnitTest` tests pass, 24/24 `test_schema.py`, 6/6 `test_room_schema.py`, rules + licence checks pass
-Last green commit: c958002 (CI run 51645371131: rules, build, device 26/34/35 green)
-APK: CI debug 22,647,956 bytes, sha256 09a2d7dd8cc80a6788758b45d1b2240eb89022e95930d84cbb9aeae6ebc40651; not installed over the prior CI build because CI debug keys rotate per run and the app module does not use `core:database` yet (UI unchanged)
+Phase: 1 — started; T-101 and T-102 done, next T-103
+Task: T-102 Import files (FR-001) — done 2026-12-25. Add sheet with the working File entry (FR-001, K-02/K-08), system multi-file picker, library list from Room (`ItemDao`) with covers, import progress and plain per-file failure reasons. `core/documents` (`importing/`) detects 22 formats and inspects metadata/covers; `feature/library` holds the screen, ViewModel and importer; `core/design` gains the library components. Proof: 41 new unit tests (ImportFormat 6, FormatInspector 25, ImportBatch 4, LibraryUiState 6) plus the existing suites in the green CI build; Antigem virtual screen on CI debug APK `9bd4065` (sha256 4165c59ad5ccb36a94e4638b20e3aec366c108189d105656335fb62f0bb5c4bd, installed APK hash verified): empty + Add files, Add sheet open/close/scrim/back, single import, 17-file mixed batch (9 imported with title/author/cover, 8 failures with plain reasons), 500-file batch (497 imported, 3 failures with reasons, no crash, 507 rows in DB), long title/author/failure text, uppercase extension, no extension, picker cancel, Add from Settings returns to Library, light and dark, font 1.3 and 1.5, landscape rotation
+Last green commit: 9bd4065 (CI run 51669736423: rules, build, device 26/34/35 green)
+APK: CI debug 23,165,996 bytes, sha256 4165c59ad5ccb36a94e4638b20e3aec366c108189d105656335fb62f0bb5c4bd; installed and tested on the Antigem virtual screen
 Release APK: signed v2 with CN=Kouhi, O=Kouhinata, C=ID, 18,336,228 bytes, sha256 413dd135b154612abd24b68d65c6fae66bb80bd16601bdb5639982cefca9e052 (run 51527086271)
-Next: T-102 Import files (FR-001) — folders `core/documents`, `feature/library`
+Next: T-103 Import folder (FR-002) — folder `feature/library`

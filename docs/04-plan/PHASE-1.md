@@ -5,7 +5,7 @@ Read first: `docs/02-design/SCREENS.md` (Library), `docs/03-technical/DATA-AND-S
 | Done | ID | Task | Folders | Proof |
 | --- | --- | --- | --- | --- |
 | [x] | T-101 | Database and first migration | core/database | Migration test (17 JVM tests, CI run 51645371131 green; 24 + 6 Python schema tests) |
-| [ ] | T-102 | Import files (FR-001) | core/documents, feature/library | Antigem |
+| [x] | T-102 | Import files (FR-001) | core/documents, feature/library | Antigem pass 2026-12-25 on CI debug APK 9bd4065 (run 51669736423): 17-file mixed batch -> 9 imported + 8 plain reasons; 500-file batch -> 497 imported + 3 reasons, no crash; long text, font 1.3/1.5, light/dark, rotation; 41 new unit tests |
 | [ ] | T-103 | Import folder (FR-002) | feature/library | Antigem |
 | [ ] | T-104 | Import pasted text (FR-003) | feature/library | Identical-text test |
 | [ ] | T-105 | List, covers, groups, tags, status | feature/library | Antigem |
