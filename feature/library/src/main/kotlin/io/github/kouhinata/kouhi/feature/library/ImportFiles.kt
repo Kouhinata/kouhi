@@ -41,6 +41,9 @@ internal class ImportFiles(private val context: Context) {
         } catch (error: IOException) {
             partial.delete()
             throw ImportProblemException(ImportFailure.CopyFailed(error.message))
+        } catch (error: RuntimeException) {
+            partial.delete()
+            throw ImportProblemException(ImportFailure.CopyFailed(error.message))
         } catch (error: Throwable) {
             partial.delete()
             throw error
