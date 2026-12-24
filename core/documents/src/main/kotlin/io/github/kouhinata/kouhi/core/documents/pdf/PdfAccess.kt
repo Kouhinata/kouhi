@@ -9,14 +9,17 @@ import java.io.File
 fun pdfTextBackend(context: Context, file: File): PdfTextBackend =
     if (Build.VERSION.SDK_INT >= 35) PlatformPdfTextBackend(file) else PdfBoxTextBackend(context, file)
 
-fun PdfProblem.message(context: Context): String = context.getString(
-    when (this) {
-        PdfProblem.PASSWORD_REQUIRED -> R.string.pdf_password_required
-        PdfProblem.WRONG_PASSWORD -> R.string.pdf_wrong_password
-        PdfProblem.DAMAGED -> R.string.pdf_damaged
-        PdfProblem.OUT_OF_MEMORY -> R.string.pdf_out_of_memory
-    },
-)
+fun PdfProblem.message(context: Context, page: Int? = null): String {
+    val problem = context.getString(
+        when (this) {
+            PdfProblem.PASSWORD_REQUIRED -> R.string.pdf_password_required
+            PdfProblem.WRONG_PASSWORD -> R.string.pdf_wrong_password
+            PdfProblem.DAMAGED -> R.string.pdf_damaged
+            PdfProblem.OUT_OF_MEMORY -> R.string.pdf_out_of_memory
+        },
+    )
+    return if (page == null) problem else context.getString(R.string.pdf_page_detail, page + 1, problem)
+}
 
 /** Null when the text is complete and nothing needs saying. */
 fun TextStatus.message(context: Context): String? = when (this) {

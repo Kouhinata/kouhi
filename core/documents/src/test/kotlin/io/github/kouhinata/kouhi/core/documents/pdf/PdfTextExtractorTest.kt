@@ -55,6 +55,23 @@ class PdfTextExtractorTest {
         assertEquals(PdfProblem.WRONG_PASSWORD, failed.problem)
     }
 
+    @Test fun outOfMemoryReportsThePage() {
+        val backend = object : PdfTextBackend {
+            override fun open(password: String?) = object : PdfTextSession {
+                override val pageCount = 2
+                override fun readPage(index: Int): PageText {
+                    if (index == 1) throw OutOfMemoryError("test")
+                    return PageText(index, "a")
+                }
+                override fun close() = Unit
+            }
+        }
+        val failed = run(backend).last() as PdfTextEvent.Failed
+        assertEquals(PdfProblem.OUT_OF_MEMORY, failed.problem)
+        assertEquals(1, failed.page)
+        assertEquals("", failed.detail)
+    }
+
     @Test fun searchKeepsOriginalOffsets() {
         val page = PageText(2, "Naïve CAFÉ, café.", listOf(TextBox(6, 10, PageRect(0f, 0f, 1f, 1f))))
         val hits = TextSearch.find(listOf(page), "café").toList()

@@ -33,7 +33,7 @@ sealed interface PdfTextEvent {
     data class Page(val text: PageText) : PdfTextEvent
     data class PageFailed(val page: Int, val detail: String) : PdfTextEvent
     data class Finished(val status: TextStatus) : PdfTextEvent
-    data class Failed(val problem: PdfProblem, val detail: String) : PdfTextEvent
+    data class Failed(val problem: PdfProblem, val detail: String = "", val page: Int? = null) : PdfTextEvent
 }
 
 data class TextLimits(val maxBytes: Long = 200L * 1024 * 1024, val maxMillis: Long = 120_000)
@@ -80,7 +80,7 @@ class PdfTextExtractor(
                 } catch (cancel: CancellationException) {
                     throw cancel
                 } catch (error: OutOfMemoryError) {
-                    emit(PdfTextEvent.Failed(PdfProblem.OUT_OF_MEMORY, "page ${index + 1}"))
+                    emit(PdfTextEvent.Failed(PdfProblem.OUT_OF_MEMORY, page = index))
                     return@flow
                 } catch (error: Exception) {
                     failed = true
