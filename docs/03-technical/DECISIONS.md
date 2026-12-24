@@ -1,23 +1,23 @@
 # Technical decisions · Phase 0 (T-004)
 
-Status: **T-004 proposal waiting on the owner.** Researched 2026-12-24 against the current stable releases. Updated 2026-12-24 under the owner's licence rule.
+Status: **decided by the owner 2026-12-24 — option A for D1–D6, choice kept open.** Researched 2026-12-24 against the current stable releases. Updated 2026-12-24 under the owner's licence rule.
 
-Owner rule (2026-12-24): **no GPL/AGPL dependencies.** The options below use permissive licences (Apache-2.0, MIT, OFL), with one flagged exception: D1 option B builds LGPL FFmpeg, which is weak copyleft but not GPL.
+Owner rule (2026-12-24): **no GPL/AGPL dependencies.** The options below use permissive licences (Apache-2.0, MIT, OFL), with one flagged exception: D1 option B builds LGPL FFmpeg, which is weak copyleft but not GPL. Any alternative promoted later must pass the same rule.
 
-Six decisions, two options each. The recommended option is marked **A**. Reply with one letter per decision, for example `D1 A, D2 A, D3 A, D4 A, D5 A, D6 A` ("all recommended" is enough).
+Six decisions, two options each. The owner picked the recommended option **A** for all six on 2026-12-24 and kept the alternative **B** open as a scoped replacement if real use demands it. In the table, "Chosen" is the option in force today.
 
-Each decision names what it affects, so the pick can be checked against the PRD. After the picks, this page records the chosen option, T-004 is ticked and T-006 locks the exact versions in `gradle/libs.versions.toml`.
+Each decision names what it affects, so the pick can be checked against the PRD. T-006 locks the exact versions in `gradle/libs.versions.toml`.
 
 ## Summary
 
-| ID | Decision | Option A (recommended) | Option B | Affects |
-| --- | --- | --- | --- | --- |
-| D1 | Video decoder | Pure Media3 + platform decoders (Apache-2.0) | Media3 + self-built LGPL FFmpeg video extension | FR-021 to FR-025, video formats |
-| D2 | PDF render and text extraction | Platform `PdfRenderer` + PdfBox-Android text fallback | PdfBox-Android for both render and text | FR-010, FR-014, PDF format |
-| D3 | Dependency injection | Hilt | Koin | Every module, NFR-07 |
-| D4 | applicationId | `io.github.kouhinata.kouhi` | `app.kouhi` | Install identity, signing, sharing |
-| D5 | Serif fonts | Bundle Noto Serif (body, italic) + Noto Serif Display | Platform serif | FR-011, NFR-04, `TOKENS.md` |
-| D6 | Minimum Android version | Keep Android 8 (API 26) | Raise to Android 10 (API 29) | NFR-05 |
+| ID | Decision | Chosen | Option B (kept open) | When B takes over | Affects |
+| --- | --- | --- | --- | --- | --- |
+| D1 | Video decoder | A · Pure Media3 + platform decoders (Apache-2.0) | Media3 + our own LGPL FFmpeg video extension | Phase 3 files hit a codec wall (WMV/VC-1, DTS, AC-3 on phones without a decoder) | FR-021 to FR-025, video formats |
+| D2 | PDF render and text extraction | A · Platform `PdfRenderer` + PdfBox-Android text fallback | PdfBox-Android for both render and text | The platform/PdfBox text split proves unreliable | FR-010, FR-014, PDF format |
+| D3 | Dependency injection | A · Hilt | Koin | Hilt's Kotlin 2.5 metadata friction costs more than it saves | Every module, NFR-07 |
+| D4 | applicationId | A · `io.github.kouhinata.kouhi` | `app.kouhi` | Owner buys a `kouhi` domain before first install or publish | Install identity, signing, sharing |
+| D5 | Serif fonts | A · Bundle Noto Serif (body, italic) + Noto Serif Display | Platform serif | About 6 MB raw APK size becomes a problem | FR-011, NFR-04, `TOKENS.md` |
+| D6 | Minimum Android version | A · Keep Android 8 (API 26) | Raise to Android 10 (API 29) | Old-device testing outweighs the extra reach | NFR-05 |
 
 ---
 
