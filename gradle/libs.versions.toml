@@ -6,6 +6,8 @@ hilt = "2.61"
 compose-bom = "2026.12.00"
 media3 = "1.11.2"
 pdfbox = "2.0.27.0"
+room = "3.0.3"
+sqlite = "2.7.1"
 coroutines = "1.11.0"
 activity = "1.13.0"
 annotation = "1.9.1"
@@ -30,6 +32,9 @@ media3-hls = { module = "androidx.media3:media3-exoplayer-hls", version.ref = "m
 media3-dash = { module = "androidx.media3:media3-exoplayer-dash", version.ref = "media3" }
 pdfbox = { module = "com.tom-roush:pdfbox-android", version.ref = "pdfbox" }
 coroutines-android = { module = "org.jetbrains.kotlinx:kotlinx-coroutines-android", version.ref = "coroutines" }
+room-runtime = { module = "androidx.room3:room3-runtime", version.ref = "room" }
+room-compiler = { module = "androidx.room3:room3-compiler", version.ref = "room" }
+sqlite-bundled = { module = "androidx.sqlite:sqlite-bundled-jvm", version.ref = "sqlite" }
 annotation = { module = "androidx.annotation:annotation", version.ref = "annotation" }
 annotation-experimental = { module = "androidx.annotation:annotation-experimental", version.ref = "annotation-experimental" }
 junit = { module = "junit:junit", version.ref = "junit" }

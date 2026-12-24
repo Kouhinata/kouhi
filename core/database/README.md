@@ -1,20 +1,48 @@
-# core/database — data schema (T-005)
+# core/database — data schema and Room layer (T-005, T-101)
 
-Canonical SQL schema for Kouhi's three storage buckets, with a migration test
-that runs on plain SQLite. The Room mapping and on-device migrations arrive in
-T-101 and must keep these shapes and migration rules.
+Canonical SQL schema for Kouhi's three storage buckets, the migration runner
+and proof that run on plain SQLite, and the Room 3 databases mapped onto the
+same canonical tables.
 
 ## Files
 
 | Path | What it is |
 | --- | --- |
-| `schema/main/0001.sql` | Main Kouhi database, version 1 |
-| `schema/mitsuki/0001.sql` | Mitsuki database, version 1 (same content tables) |
-| `schema/vault/0001.sql` | Mitsuki vault metadata, version 1 (auth only, no content) |
-| `tests/test_schema.py` | Schema and migration proof |
-| `tests/fixtures/<bucket>/0002.sql` | Test-only migrations used by the proof |
+| `schema/{main,mitsuki,vault}/0001.sql` | Canonical schema, version 1 (shipped; never edit) |
+| `schema/SchemaVersions.kt` | Canonical schema versions shared with Room |
+| `schema/SqlScriptSplitter.kt` | Splits a migration script into single statements |
+| `schema/SchemaMigrator.kt` | Runs the numbered canonical files in transactions |
+| `schema/SchemaAwareSQLiteDriver.kt` | SQLite driver that migrates then seeds the Room identity hash |
+| `KouhiDatabase.kt`, `MitsukiDatabase.kt`, `VaultDatabase.kt` | Room databases (exported schemas under `schemas/`) |
+| `KouhiDatabases.kt` | Entry points: `openMain`, `openMitsuki`, `openVaultState` |
+| `entities/` | Room entities mirroring the canonical tables |
+| `schemas/<database>/1.json` | Room exported schemas (generated, checked in) |
+| `tools/generate_room_schemas.py` | Regenerates the Room schema JSON |
+| `tests/test_schema.py` | Schema and migration proof on plain SQLite |
+| `tests/test_room_schema.py` | Room schema JSON vs canonical SQL parity |
+| `tests/fixtures/<bucket>/0002.sql` | Test-only migrations used by both proofs |
+| `src/test/kotlin/.../schema/` | JVM tests: splitter, migrator, driver on bundled SQLite |
 
-Run the proof with `python3 core/database/tests/test_schema.py`.
+Run the local proofs from the repo root:
+
+```sh
+python3 core/database/tests/test_schema.py
+python3 core/database/tests/test_room_schema.py
+python3 core/database/tools/generate_room_schemas.py   # after entity changes
+```
+
+The Kotlin tests run in CI (`./gradlew testDebugUnitTest`); the Android Gradle
+build is not run on the phone.
+
+## Room mapping
+
+- Canonical SQL stays the source of truth: the driver migrates the file with
+  `SchemaMigrator` first, then writes the KSP-generated identity hash into
+  `room_master_table`, so Room skips its own SQLite-form schema check.
+- Room schemas are exported to `schemas/<qualified database name>/1.json` via
+  `room.schemaLocation`; `test_room_schema.py` checks they match the generator
+  and the canonical SQL table by table.
+- Main and Mitsuki share the same entity list; vault has only `vault_state`.
 
 ## Buckets and separation
 

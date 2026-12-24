@@ -1,0 +1,121 @@
+{
+  "formatVersion": 1,
+  "database": {
+    "version": 1,
+    "identityHash": "400b03bcafe1ab8f58173f0472dd6d7d",
+    "entities": [
+      {
+        "tableName": "vault_state",
+        "createSql": "CREATE TABLE IF NOT EXISTS `${TABLE_NAME}` (`id` INTEGER NOT NULL, `kdf` TEXT NOT NULL, `pin_salt` BLOB NOT NULL, `pin_hash` BLOB NOT NULL, `pin_kdf_params` TEXT NOT NULL, `pin_wrapped_key` BLOB NOT NULL, `pin_wrap_nonce` BLOB NOT NULL, `recovery_salt` BLOB NOT NULL, `recovery_hash` BLOB NOT NULL, `recovery_kdf_params` TEXT NOT NULL, `recovery_wrapped_key` BLOB NOT NULL, `recovery_wrap_nonce` BLOB NOT NULL, `failed_attempts` INTEGER NOT NULL DEFAULT 0, `lock_until` INTEGER, `created_at` INTEGER NOT NULL, `updated_at` INTEGER NOT NULL, PRIMARY KEY(`id`))",
+        "fields": [
+          {
+            "fieldPath": "id",
+            "columnName": "id",
+            "affinity": "INTEGER",
+            "notNull": true
+          },
+          {
+            "fieldPath": "kdf",
+            "columnName": "kdf",
+            "affinity": "TEXT",
+            "notNull": true
+          },
+          {
+            "fieldPath": "pinSalt",
+            "columnName": "pin_salt",
+            "affinity": "BLOB",
+            "notNull": true
+          },
+          {
+            "fieldPath": "pinHash",
+            "columnName": "pin_hash",
+            "affinity": "BLOB",
+            "notNull": true
+          },
+          {
+            "fieldPath": "pinKdfParams",
+            "columnName": "pin_kdf_params",
+            "affinity": "TEXT",
+            "notNull": true
+          },
+          {
+            "fieldPath": "pinWrappedKey",
+            "columnName": "pin_wrapped_key",
+            "affinity": "BLOB",
+            "notNull": true
+          },
+          {
+            "fieldPath": "pinWrapNonce",
+            "columnName": "pin_wrap_nonce",
+            "affinity": "BLOB",
+            "notNull": true
+          },
+          {
+            "fieldPath": "recoverySalt",
+            "columnName": "recovery_salt",
+            "affinity": "BLOB",
+            "notNull": true
+          },
+          {
+            "fieldPath": "recoveryHash",
+            "columnName": "recovery_hash",
+            "affinity": "BLOB",
+            "notNull": true
+          },
+          {
+            "fieldPath": "recoveryKdfParams",
+            "columnName": "recovery_kdf_params",
+            "affinity": "TEXT",
+            "notNull": true
+          },
+          {
+            "fieldPath": "recoveryWrappedKey",
+            "columnName": "recovery_wrapped_key",
+            "affinity": "BLOB",
+            "notNull": true
+          },
+          {
+            "fieldPath": "recoveryWrapNonce",
+            "columnName": "recovery_wrap_nonce",
+            "affinity": "BLOB",
+            "notNull": true
+          },
+          {
+            "fieldPath": "failedAttempts",
+            "columnName": "failed_attempts",
+            "affinity": "INTEGER",
+            "notNull": true,
+            "defaultValue": "0"
+          },
+          {
+            "fieldPath": "lockUntil",
+            "columnName": "lock_until",
+            "affinity": "INTEGER"
+          },
+          {
+            "fieldPath": "createdAt",
+            "columnName": "created_at",
+            "affinity": "INTEGER",
+            "notNull": true
+          },
+          {
+            "fieldPath": "updatedAt",
+            "columnName": "updated_at",
+            "affinity": "INTEGER",
+            "notNull": true
+          }
+        ],
+        "primaryKey": {
+          "autoGenerate": false,
+          "columnNames": [
+            "id"
+          ]
+        }
+      }
+    ],
+    "setupQueries": [
+      "CREATE TABLE IF NOT EXISTS room_master_table (id INTEGER PRIMARY KEY,identity_hash TEXT)",
+      "INSERT OR REPLACE INTO room_master_table (id,identity_hash) VALUES(42, '400b03bcafe1ab8f58173f0472dd6d7d')"
+    ]
+  }
+}
