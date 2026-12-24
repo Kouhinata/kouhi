@@ -2,9 +2,6 @@
 <resources>
     <string name="app_name">Kouhi</string>
 
-    <string name="library_empty_title">Your library is empty</string>
-    <string name="library_empty_body">Books, comics, manga, anime, movies and dramas you add will appear here.</string>
-
     <string name="discover_title">Discover</string>
     <string name="discover_subtitle">Plugins, catalogues and feeds</string>
     <string name="discover_empty_title">No sources installed</string>

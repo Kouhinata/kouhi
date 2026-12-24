@@ -1,0 +1,25 @@
+package io.github.kouhinata.kouhi.feature.library
+
+import android.content.Context
+import dagger.Module
+import dagger.Provides
+import dagger.hilt.InstallIn
+import dagger.hilt.android.qualifiers.ApplicationContext
+import dagger.hilt.components.SingletonComponent
+import io.github.kouhinata.kouhi.core.database.ItemDao
+import io.github.kouhinata.kouhi.core.database.KouhiDatabase
+import io.github.kouhinata.kouhi.core.database.KouhiDatabases
+import javax.inject.Singleton
+
+/** Wires the main database and its item DAO into the library feature. */
+@Module
+@InstallIn(SingletonComponent::class)
+object LibraryModule {
+    @Provides
+    @Singleton
+    fun provideDatabase(@ApplicationContext context: Context): KouhiDatabase =
+        KouhiDatabases.openMain(context)
+
+    @Provides
+    fun provideItemDao(database: KouhiDatabase): ItemDao = database.itemDao()
+}

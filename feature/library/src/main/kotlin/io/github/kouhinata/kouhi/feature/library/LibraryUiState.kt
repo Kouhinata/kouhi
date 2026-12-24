@@ -1,0 +1,88 @@
+package io.github.kouhinata.kouhi.feature.library
+
+import io.github.kouhinata.kouhi.core.database.entities.ItemEntity
+import io.github.kouhinata.kouhi.core.documents.importing.DetectedFormat
+import io.github.kouhinata.kouhi.core.documents.importing.ImportFailure
+import io.github.kouhinata.kouhi.core.documents.importing.ImportOutcome
+import java.util.Locale
+
+/** The three kinds the canonical schema stores in `item.type`. */
+enum class LibraryKind {
+    BOOK,
+    COMIC,
+    VIDEO;
+
+    companion object {
+        fun fromType(type: String?): LibraryKind = when (type) {
+            "comic" -> COMIC
+            "video" -> VIDEO
+            else -> BOOK
+        }
+    }
+}
+
+/** One row of the library list: title, optional author and cover, kind and format. */
+data class LibraryItemUi(
+    val id: Long,
+    val title: String,
+    val author: String?,
+    val kind: LibraryKind,
+    val format: String,
+    val coverPath: String?,
+)
+
+fun ItemEntity.toLibraryItem(): LibraryItemUi = LibraryItemUi(
+    id = id,
+    title = title,
+    author = author?.trim()?.takeIf { it.isNotEmpty() },
+    kind = LibraryKind.fromType(type),
+    format = format?.trim()?.uppercase(Locale.ROOT).orEmpty(),
+    coverPath = coverPath?.takeIf { it.isNotBlank() },
+)
+
+/** A picked file that was left out of the library, kept with its plain reason until dismissed. */
+data class ImportFailureItem(
+    val fileName: String,
+    val failure: ImportFailure,
+)
+
+/** Keeps failures in pick order; successful imports need no message. */
+fun <T> failedImports(outcomes: List<ImportOutcome<T>>): List<ImportFailureItem> =
+    outcomes.mapNotNull { outcome ->
+        outcome.failure?.let { failure -> ImportFailureItem(outcome.displayName, failure) }
+    }
+
+/** The reason a picked file cannot be imported, when its name or type is not supported. */
+fun detectedFailure(detected: DetectedFormat): ImportFailure? = when (detected) {
+    is DetectedFormat.Supported -> null
+    is DetectedFormat.Archive -> ImportFailure.ArchiveNotSupported(detected.displayName)
+    is DetectedFormat.UnsupportedContainer -> ImportFailure.ContainerNotSupported(detected.displayName)
+    is DetectedFormat.Unknown -> ImportFailure.UnsupportedFormat(detected.extension)
+}
+
+/** Everything the Library screen shows (FR-001). */
+data class LibraryUiState(
+    val items: List<LibraryItemUi> = emptyList(),
+    val isImporting: Boolean = false,
+    val progressDone: Int = 0,
+    val progressTotal: Int = 0,
+    val failures: List<ImportFailureItem> = emptyList(),
+    val showAddSheet: Boolean = false,
+) {
+    fun withItems(items: List<LibraryItemUi>): LibraryUiState = copy(items = items)
+
+    fun importStarted(total: Int): LibraryUiState =
+        copy(isImporting = true, progressDone = 0, progressTotal = total, failures = emptyList())
+
+    fun withProgress(done: Int, total: Int): LibraryUiState =
+        copy(progressDone = done, progressTotal = total)
+
+    fun importFinished(failures: List<ImportFailureItem>): LibraryUiState =
+        copy(isImporting = false, progressDone = 0, progressTotal = 0, failures = failures)
+
+    fun dismissFailures(): LibraryUiState = copy(failures = emptyList())
+
+    fun openAddSheet(): LibraryUiState = copy(showAddSheet = true)
+
+    fun closeAddSheet(): LibraryUiState = copy(showAddSheet = false)
+}

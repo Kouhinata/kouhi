@@ -1,0 +1,23 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="library_empty_title">Your library is empty</string>
+    <string name="library_empty_body">Books, comics, manga, anime, movies and dramas you add will appear here.</string>
+    <string name="library_add_files">Add files</string>
+    <string name="library_importing">Importing %1$d of %2$d…</string>
+    <plurals name="library_import_failures">
+        <item quantity="one">%1$d file could not be imported</item>
+        <item quantity="other">%1$d files could not be imported</item>
+    </plurals>
+    <string name="library_import_failure_line">%1$s: %2$s</string>
+    <string name="library_dismiss">Dismiss</string>
+    <string name="library_kind_book">Book</string>
+    <string name="library_kind_comic">Comic</string>
+    <string name="library_kind_video">Video</string>
+
+    <string name="add_sheet_title">Add to Kouhi</string>
+    <string name="add_sheet_subtitle">Pick files from this device. They land in your library.</string>
+    <string name="add_sheet_file_title">File</string>
+    <string name="add_sheet_file_subtitle">EPUB, PDF, MOBI, AZW, AZW3, PRC, FB2, TXT, MD, HTML, MHTML, RTF, DOCX, ODT, CBZ, CBT, MP4, MKV, WEBM, MOV, AVI or TS</string>
+    <string name="add_sheet_note">Pick a way in. New titles arrive with their source and format noted.</string>
+    <string name="add_sheet_close">Close add sheet</string>
+</resources>

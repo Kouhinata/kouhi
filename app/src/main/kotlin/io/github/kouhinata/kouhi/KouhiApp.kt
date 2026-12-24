@@ -1,7 +1,10 @@
 package io.github.kouhinata.kouhi
 
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -10,9 +13,12 @@ import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.collectAsState
+import androidx.compose.runtime.getValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
+import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import io.github.kouhinata.kouhi.core.design.KouhiBottomNav
 import io.github.kouhinata.kouhi.core.design.KouhiEmptyState
 import io.github.kouhinata.kouhi.core.design.KouhiInfoRow
@@ -22,8 +28,11 @@ import io.github.kouhinata.kouhi.core.design.KouhiScreenTitle
 import io.github.kouhinata.kouhi.core.design.KouhiTab
 import io.github.kouhinata.kouhi.core.design.KouhiTheme
 import io.github.kouhinata.kouhi.core.design.kouhiTopGround
+import io.github.kouhinata.kouhi.feature.library.AddSheet
+import io.github.kouhinata.kouhi.feature.library.LibraryScreen
+import io.github.kouhinata.kouhi.feature.library.LibraryViewModel
 
-/** Minimal app shell: masthead, the four destinations, and the bottom navigation. */
+/** App shell: masthead, the four destinations, the bottom navigation and the Add sheet. */
 @Composable
 fun KouhiApp(
     selectedTab: KouhiTab,
@@ -32,41 +41,54 @@ fun KouhiApp(
     modifier: Modifier = Modifier,
 ) {
     val colors = KouhiTheme.colors
-    Column(modifier = modifier.fillMaxSize().background(colors.bg)) {
-        Column(
-            modifier = Modifier
-                .weight(1f)
-                .fillMaxWidth()
-                .kouhiTopGround(colors)
-                .statusBarsPadding(),
-        ) {
-            KouhiMasthead()
-            when (selectedTab) {
-                KouhiTab.Library -> LibraryScreen(modifier = Modifier.weight(1f))
-                KouhiTab.Discover -> DiscoverScreen(modifier = Modifier.weight(1f))
-                KouhiTab.History -> HistoryScreen(modifier = Modifier.weight(1f))
-                KouhiTab.Settings -> SettingsScreen(
-                    versionName = versionName,
-                    modifier = Modifier.weight(1f),
-                )
-            }
+    val libraryViewModel: LibraryViewModel = hiltViewModel()
+    val libraryState by libraryViewModel.state.collectAsState()
+    val picker = rememberLauncherForActivityResult(ActivityResultContracts.OpenMultipleDocuments()) { uris ->
+        if (uris.isNotEmpty()) {
+            onSelectTab(KouhiTab.Library)
+            libraryViewModel.importFiles(uris)
         }
-        KouhiBottomNav(selected = selectedTab, onSelect = onSelectTab)
     }
-}
-
-@Composable
-private fun LibraryScreen(modifier: Modifier = Modifier) {
-    Column(
-        modifier = modifier
-            .fillMaxWidth()
-            .verticalScroll(rememberScrollState()),
-    ) {
-        KouhiEmptyState(
-            title = stringResource(R.string.library_empty_title),
-            body = stringResource(R.string.library_empty_body),
-            modifier = Modifier.padding(start = 20.dp, end = 20.dp, top = 22.dp, bottom = 24.dp),
-        )
+    Box(modifier = modifier.fillMaxSize()) {
+        Column(modifier = Modifier.fillMaxSize().background(colors.bg)) {
+            Column(
+                modifier = Modifier
+                    .weight(1f)
+                    .fillMaxWidth()
+                    .kouhiTopGround(colors)
+                    .statusBarsPadding(),
+            ) {
+                KouhiMasthead()
+                when (selectedTab) {
+                    KouhiTab.Library -> LibraryScreen(
+                        state = libraryState,
+                        onAddClick = libraryViewModel::openAddSheet,
+                        onDismissFailures = libraryViewModel::dismissFailures,
+                        modifier = Modifier.weight(1f),
+                    )
+                    KouhiTab.Discover -> DiscoverScreen(modifier = Modifier.weight(1f))
+                    KouhiTab.History -> HistoryScreen(modifier = Modifier.weight(1f))
+                    KouhiTab.Settings -> SettingsScreen(
+                        versionName = versionName,
+                        modifier = Modifier.weight(1f),
+                    )
+                }
+            }
+            KouhiBottomNav(
+                selected = selectedTab,
+                onSelect = onSelectTab,
+                onAddClick = libraryViewModel::openAddSheet,
+            )
+        }
+        if (libraryState.showAddSheet) {
+            AddSheet(
+                onPickFiles = {
+                    libraryViewModel.closeAddSheet()
+                    picker.launch(arrayOf("*/*"))
+                },
+                onDismiss = libraryViewModel::closeAddSheet,
+            )
+        }
     }
 }
 
