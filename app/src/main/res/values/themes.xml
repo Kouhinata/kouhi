@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- Paper day window ground before Compose draws. -->
+    <style name="Theme.Kouhi" parent="@android:style/Theme.Material.Light.NoActionBar">
+        <item name="android:windowBackground">@color/kouhi_paper</item>
+    </style>
+</resources>

@@ -1,4 +1,37 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <string name="app_name">Kouhi</string>
+
+    <string name="library_empty_title">Your library is empty</string>
+    <string name="library_empty_body">Books, comics, manga, anime, movies and dramas you add will appear here.</string>
+
+    <string name="discover_title">Discover</string>
+    <string name="discover_subtitle">Plugins, catalogues and feeds</string>
+    <string name="discover_empty_title">No sources installed</string>
+    <string name="discover_empty_body">Installed sources and whether they are working will appear here.</string>
+
+    <string name="history_title">History</string>
+    <string name="history_subtitle">Recent reading and watching</string>
+    <string name="history_empty_title">Nothing in history yet</string>
+    <string name="history_empty_body">Titles you open will appear here so you can pick up where you stopped.</string>
+
+    <string name="settings_title">Settings</string>
+    <string name="settings_subtitle">Kouhi %1$s. Version, typefaces and theme.</string>
+    <string name="settings_about_header">About</string>
+    <string name="settings_about_caption">This build</string>
+    <string name="settings_version_label">Version</string>
+    <string name="settings_fonts_header">Typefaces</string>
+    <string name="settings_fonts_caption">Bundled fonts</string>
+    <string name="settings_serif_label">Reading text</string>
+    <string name="settings_serif_value">Noto Serif</string>
+    <string name="settings_display_label">Display</string>
+    <string name="settings_display_value">Noto Serif Display</string>
+    <string name="settings_licence_label">Licence</string>
+    <string name="settings_licence_note">Notices are bundled with the app.</string>
+    <string name="settings_licence_value">SIL OFL 1.1</string>
+    <string name="settings_appearance_header">Appearance</string>
+    <string name="settings_appearance_caption">Device theme</string>
+    <string name="settings_theme_label">Theme</string>
+    <string name="settings_theme_note">Lacquer night in the dark, Paper day in the light.</string>
+    <string name="settings_theme_value">Follows system</string>
 </resources>
