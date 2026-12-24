@@ -29,6 +29,7 @@ import io.github.kouhinata.kouhi.core.design.KouhiTab
 import io.github.kouhinata.kouhi.core.design.KouhiTheme
 import io.github.kouhinata.kouhi.core.design.kouhiTopGround
 import io.github.kouhinata.kouhi.feature.library.AddSheet
+import io.github.kouhinata.kouhi.feature.library.DuplicatePromptSheet
 import io.github.kouhinata.kouhi.feature.library.LibraryScreen
 import io.github.kouhinata.kouhi.feature.library.LibraryViewModel
 
@@ -87,6 +88,13 @@ fun KouhiApp(
                     picker.launch(arrayOf("*/*"))
                 },
                 onDismiss = libraryViewModel::closeAddSheet,
+            )
+        }
+        if (libraryState.duplicates.isNotEmpty()) {
+            DuplicatePromptSheet(
+                duplicates = libraryState.duplicates,
+                onSkip = libraryViewModel::skipDuplicates,
+                onUpdate = libraryViewModel::updateDuplicates,
             )
         }
     }

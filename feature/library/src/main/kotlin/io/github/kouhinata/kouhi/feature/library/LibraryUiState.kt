@@ -46,6 +46,31 @@ data class ImportFailureItem(
     val failure: ImportFailure,
 )
 
+/** A picked file that has the same bytes as an item already in the library. */
+data class DuplicateImportItem(
+    val pickedIndex: Int,
+    val fileName: String,
+    val existingId: Long,
+    val existingTitle: String,
+)
+
+/** Number of item names shown in a notice before the rest are summarised by count. */
+const val NOTICE_LINE_LIMIT = 3
+
+/** The first lines of a notice plus how many are left out, so buttons stay reachable. */
+data class NoticeSlice<T>(
+    val visible: List<T>,
+    val hiddenCount: Int,
+)
+
+fun <T> noticeSlice(items: List<T>, limit: Int = NOTICE_LINE_LIMIT): NoticeSlice<T> {
+    val safeLimit = limit.coerceAtLeast(0)
+    return NoticeSlice(
+        visible = items.take(safeLimit),
+        hiddenCount = (items.size - safeLimit).coerceAtLeast(0),
+    )
+}
+
 /** Keeps failures in pick order; successful imports need no message. */
 fun <T> failedImports(outcomes: List<ImportOutcome<T>>): List<ImportFailureItem> =
     outcomes.mapNotNull { outcome ->
@@ -67,12 +92,24 @@ data class LibraryUiState(
     val progressDone: Int = 0,
     val progressTotal: Int = 0,
     val failures: List<ImportFailureItem> = emptyList(),
+    val duplicates: List<DuplicateImportItem> = emptyList(),
     val showAddSheet: Boolean = false,
 ) {
     fun withItems(items: List<LibraryItemUi>): LibraryUiState = copy(items = items)
 
+    fun showDuplicates(duplicates: List<DuplicateImportItem>): LibraryUiState =
+        copy(duplicates = duplicates, showAddSheet = false)
+
+    fun clearDuplicates(): LibraryUiState = copy(duplicates = emptyList())
+
     fun importStarted(total: Int): LibraryUiState =
-        copy(isImporting = true, progressDone = 0, progressTotal = total, failures = emptyList())
+        copy(
+            isImporting = true,
+            progressDone = 0,
+            progressTotal = total,
+            failures = emptyList(),
+            duplicates = emptyList(),
+        )
 
     fun withProgress(done: Int, total: Int): LibraryUiState =
         copy(progressDone = done, progressTotal = total)

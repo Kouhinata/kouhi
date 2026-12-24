@@ -15,6 +15,7 @@
 ## Data rules
 
 - Schema changes always use a migration and a test. Never wipe data to "fix" something.
+- Re-importing a file whose bytes match an item in the library never creates a second row: the user is notified and chooses Skip or Update (FR-001).
 - Deleting an item always says whether the original file goes too.
 - Mitsuki data lives in a separate database and folder, designed in Phase 0.
 

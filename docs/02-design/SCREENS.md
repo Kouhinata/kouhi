@@ -11,6 +11,8 @@ Library, Discover, History, Settings. The add button is in Library.
 - Search (with item count), sort, filter, select mode.
 - Items, groups, progress, status.
 - Add: file, folder, pasted text, web browser, web novel, feed URL, online catalog.
+- Duplicate import: picked files that match the library show a notice with Skip or Update.
+- Import failures: first few reasons plus a count of the rest, with Dismiss.
 - Select mode: open, group, tag, status, details, download, send, nearby share, pack, delete, cancel.
 
 ## Discover

@@ -71,11 +71,19 @@ fun LibraryScreen(
                         )
                     }
                     if (state.failures.isNotEmpty()) {
-                        val lines = state.failures.map { item ->
+                        val slice = noticeSlice(state.failures)
+                        val lines = slice.visible.map { item ->
                             resources.getString(
                                 R.string.library_import_failure_line,
                                 item.fileName,
                                 item.failure.message(resources),
+                            )
+                        }.toMutableList()
+                        if (slice.hiddenCount > 0) {
+                            lines += resources.getQuantityString(
+                                R.plurals.library_notice_more,
+                                slice.hiddenCount,
+                                slice.hiddenCount,
                             )
                         }
                         KouhiFailBox(

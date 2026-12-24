@@ -9,7 +9,20 @@
         <item quantity="other">%1$d files could not be imported</item>
     </plurals>
     <string name="library_import_failure_line">%1$s: %2$s</string>
+    <plurals name="library_notice_more">
+        <item quantity="one">and %1$d more file</item>
+        <item quantity="other">and %1$d more files</item>
+    </plurals>
     <string name="library_dismiss">Dismiss</string>
+    <string name="library_duplicates_title">Already in your library</string>
+    <plurals name="library_duplicate_subtitle">
+        <item quantity="one">%1$d picked file is already in your library. Skip it or update the item already there?</item>
+        <item quantity="other">%1$d picked files are already in your library. Skip them or update the items already there?</item>
+    </plurals>
+    <string name="library_duplicate_line">%1$s — already in your library as \"%2$s\"</string>
+    <string name="library_duplicates_close">Skip duplicates</string>
+    <string name="library_skip">Skip</string>
+    <string name="library_update">Update</string>
     <string name="library_kind_book">Book</string>
     <string name="library_kind_comic">Comic</string>
     <string name="library_kind_video">Video</string>

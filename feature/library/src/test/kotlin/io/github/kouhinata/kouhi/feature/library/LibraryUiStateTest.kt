@@ -142,4 +142,45 @@ class LibraryUiStateTest {
         assertTrue(state.failures.isEmpty())
         assertTrue(state.isImporting)
     }
+
+    @Test
+    fun duplicatePromptShowsThenClearsOnChoiceAndImportStart() {
+        val duplicates = listOf(
+            DuplicateImportItem(0, "one.epub", 7L, "The Glass Orchard"),
+            DuplicateImportItem(2, "two.pdf", 9L, "Plain Pages"),
+        )
+        var state = LibraryUiState()
+            .openAddSheet()
+            .showDuplicates(duplicates)
+
+        assertEquals(duplicates, state.duplicates)
+        assertFalse(state.showAddSheet)
+
+        state = state.clearDuplicates()
+        assertTrue(state.duplicates.isEmpty())
+
+        state = state.showDuplicates(duplicates).importStarted(3)
+        assertTrue(state.duplicates.isEmpty())
+        assertTrue(state.isImporting)
+        assertEquals(3, state.progressTotal)
+    }
+
+    @Test
+    fun noticeSliceKeepsFirstLinesAndCountsTheRest() {
+        val items = (1..8).map { ImportFailureItem("file$it.xyz", ImportFailure.UnsupportedFormat("xyz")) }
+
+        val slice = noticeSlice(items)
+
+        assertEquals(3, slice.visible.size)
+        assertEquals(listOf("file1.xyz", "file2.xyz", "file3.xyz"), slice.visible.map { it.fileName })
+        assertEquals(5, slice.hiddenCount)
+
+        val short = noticeSlice(items.take(2))
+        assertEquals(2, short.visible.size)
+        assertEquals(0, short.hiddenCount)
+
+        val empty = noticeSlice(emptyList<DuplicateImportItem>())
+        assertTrue(empty.visible.isEmpty())
+        assertEquals(0, empty.hiddenCount)
+    }
 }

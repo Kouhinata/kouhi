@@ -83,7 +83,7 @@ Phases: `docs/04-plan/ROADMAP.md`. [Assumption: this priority split is a proposa
 
 | ID | Description | Priority | Acceptance criteria |
 | --- | --- | --- | --- |
-| FR-001 | Import one or many files | Must | Given files are picked, When imported, Then they appear with title and cover if any; failures are listed with reasons |
+| FR-001 | Import one or many files | Must | Given files are picked, When imported, Then they appear with title and cover if any; when a picked file has the same content as one already in the library, Kouhi notifies the user and offers Skip or Update; failures are listed with reasons, showing the first few and how many more when the list is long |
 | FR-002 | Folder import: formats, minimum size, read in place, subfolders as groups | Must | Given a folder with subfolders, When imported as groups, Then each first-level subfolder is a group |
 | FR-003 | Import pasted text | Should | Given text and title, When imported, Then it is readable and identical |
 | FR-004 | Multi-select: open, group, tag, status, details, share, pack, delete | Must | Given 2+ items, When deleting, Then a confirmation states the count and whether original files go too |
