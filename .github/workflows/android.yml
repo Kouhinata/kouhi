@@ -26,6 +26,8 @@ jobs:
           distribution: temurin
           java-version: '21'
       - uses: gradle/actions/setup-gradle@v6
+        with:
+          cache-disabled: true
       - run: ./gradlew testDebugUnitTest lintDebug assembleDebug
       - name: No GPL, LGPL or AGPL in the app, direct or transitive
         run: |
