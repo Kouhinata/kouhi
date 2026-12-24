@@ -22,6 +22,7 @@ ksp {
 
 dependencies {
     api(libs.room.runtime)
+    api(libs.coroutines.android)
     implementation(libs.annotation)
     ksp(libs.room.compiler)
     testImplementation(libs.sqlite.bundled) {

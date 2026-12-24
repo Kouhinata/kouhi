@@ -40,4 +40,6 @@ import io.github.kouhinata.kouhi.core.database.entities.TagEntity
     version = SchemaVersions.MAIN,
     exportSchema = true,
 )
-abstract class KouhiDatabase : KouhiRoomDatabase()
+abstract class KouhiDatabase : KouhiRoomDatabase() {
+    abstract fun itemDao(): ItemDao
+}
