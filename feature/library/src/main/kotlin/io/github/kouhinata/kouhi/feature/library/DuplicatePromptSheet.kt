@@ -13,7 +13,6 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.platform.LocalResources
-import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
@@ -39,7 +38,14 @@ fun DuplicatePromptSheet(
     val resources = LocalResources.current
     val slice = noticeSlice(duplicates)
     val moreLine = if (slice.hiddenCount > 0) {
-        pluralStringResource(R.plurals.library_notice_more, slice.hiddenCount, slice.hiddenCount)
+        resources.getString(
+            if (slice.hiddenCount == 1) {
+                R.string.library_notice_more_one
+            } else {
+                R.string.library_notice_more_many
+            },
+            slice.hiddenCount,
+        )
     } else {
         null
     }
@@ -53,9 +59,12 @@ fun DuplicatePromptSheet(
     BackHandler(onBack = onSkip)
     KouhiSheet(
         title = stringResource(R.string.library_duplicates_title),
-        subtitle = pluralStringResource(
-            R.plurals.library_duplicate_subtitle,
-            duplicates.size,
+        subtitle = resources.getString(
+            if (duplicates.size == 1) {
+                R.string.library_duplicate_subtitle_one
+            } else {
+                R.string.library_duplicate_subtitle_many
+            },
             duplicates.size,
         ),
         onDismiss = onSkip,

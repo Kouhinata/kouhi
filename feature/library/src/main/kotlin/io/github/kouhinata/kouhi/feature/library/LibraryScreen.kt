@@ -12,7 +12,6 @@ import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalResources
-import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import io.github.kouhinata.kouhi.core.design.KouhiCtaButton
@@ -80,16 +79,22 @@ fun LibraryScreen(
                             )
                         }.toMutableList()
                         if (slice.hiddenCount > 0) {
-                            lines += resources.getQuantityString(
-                                R.plurals.library_notice_more,
-                                slice.hiddenCount,
+                            lines += resources.getString(
+                                if (slice.hiddenCount == 1) {
+                                    R.string.library_notice_more_one
+                                } else {
+                                    R.string.library_notice_more_many
+                                },
                                 slice.hiddenCount,
                             )
                         }
                         KouhiFailBox(
-                            heading = pluralStringResource(
-                                R.plurals.library_import_failures,
-                                state.failures.size,
+                            heading = resources.getString(
+                                if (state.failures.size == 1) {
+                                    R.string.library_import_failures_one
+                                } else {
+                                    R.string.library_import_failures_many
+                                },
                                 state.failures.size,
                             ),
                             lines = lines,
