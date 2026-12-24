@@ -9,10 +9,16 @@ import java.io.File
 import java.io.IOException
 import java.util.UUID
 
-/** Copies a picked document into the app's private storage under a safe unique name. */
+/** Copies a picked document into app storage under a safe unique name. */
 internal class ImportFiles(private val context: Context) {
-    fun copyFrom(uri: Uri, displayName: String): File {
-        val directory = File(context.filesDir, IMPORTS_DIR)
+    fun copyFrom(uri: Uri, displayName: String): File =
+        copyInto(File(context.filesDir, IMPORTS_DIR), uri, displayName)
+
+    /** Copies a read-in-place document into cache only long enough to validate and read metadata. */
+    fun copyToTemp(uri: Uri, displayName: String): File =
+        copyInto(File(context.cacheDir, TEMP_DIR), uri, displayName)
+
+    private fun copyInto(directory: File, uri: Uri, displayName: String): File {
         if (!directory.isDirectory && !directory.mkdirs() && !directory.isDirectory) {
             throw ImportProblemException(ImportFailure.CopyFailed(null))
         }
@@ -50,8 +56,9 @@ internal class ImportFiles(private val context: Context) {
         }
     }
 
-    private companion object {
+    internal companion object {
         const val IMPORTS_DIR = "imports"
+        private const val TEMP_DIR = "folder-import"
         const val BUFFER_SIZE = 64 * 1024
     }
 }

@@ -6,12 +6,13 @@ import dagger.Provides
 import dagger.hilt.InstallIn
 import dagger.hilt.android.qualifiers.ApplicationContext
 import dagger.hilt.components.SingletonComponent
+import io.github.kouhinata.kouhi.core.database.GroupDao
 import io.github.kouhinata.kouhi.core.database.ItemDao
 import io.github.kouhinata.kouhi.core.database.KouhiDatabase
 import io.github.kouhinata.kouhi.core.database.KouhiDatabases
 import javax.inject.Singleton
 
-/** Wires the main database and its item DAO into the library feature. */
+/** Wires the main database and its item and group DAOs into the library feature. */
 @Module
 @InstallIn(SingletonComponent::class)
 object LibraryModule {
@@ -22,4 +23,7 @@ object LibraryModule {
 
     @Provides
     fun provideItemDao(database: KouhiDatabase): ItemDao = database.itemDao()
+
+    @Provides
+    fun provideGroupDao(database: KouhiDatabase): GroupDao = database.groupDao()
 }

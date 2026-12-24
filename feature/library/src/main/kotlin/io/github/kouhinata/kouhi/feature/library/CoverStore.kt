@@ -76,9 +76,9 @@ internal class CoverStore(private val context: Context) {
         return Bitmap.createScaledBitmap(bitmap, targetWidth, targetHeight, true)
     }
 
-    private companion object {
+    internal companion object {
         const val COVERS_DIR = "covers"
-        const val MAX_EDGE = 720
-        const val JPEG_QUALITY = 85
+        private const val MAX_EDGE = 720
+        private const val JPEG_QUALITY = 85
     }
 }

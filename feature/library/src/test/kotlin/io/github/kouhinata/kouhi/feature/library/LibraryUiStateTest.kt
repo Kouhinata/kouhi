@@ -1,10 +1,12 @@
 package io.github.kouhinata.kouhi.feature.library
 
+import io.github.kouhinata.kouhi.core.database.ItemGroupName
 import io.github.kouhinata.kouhi.core.database.entities.ItemEntity
 import io.github.kouhinata.kouhi.core.documents.importing.DetectedFormat
 import io.github.kouhinata.kouhi.core.documents.importing.ImportFailure
 import io.github.kouhinata.kouhi.core.documents.importing.ImportFormat
 import io.github.kouhinata.kouhi.core.documents.importing.ImportOutcome
+import io.github.kouhinata.kouhi.core.documents.pdf.PdfProblem
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNull
@@ -182,5 +184,114 @@ class LibraryUiStateTest {
         val empty = noticeSlice(emptyList<DuplicateImportItem>())
         assertTrue(empty.visible.isEmpty())
         assertEquals(0, empty.hiddenCount)
+    }
+
+    @Test
+    fun libraryRowsShowTheFirstGroupNameAndLeaveUngroupedRowsAlone() {
+        val items = listOf(
+            entity(id = 1L, title = "The Glass Orchard"),
+            entity(id = 2L, title = "Nine Tides of Sora", type = "comic", format = "cbz"),
+            entity(id = 3L, title = "Field Notes", type = "book", format = "txt"),
+        )
+        val groups = listOf(
+            ItemGroupName(itemId = 1L, name = "Novels"),
+            ItemGroupName(itemId = 1L, name = "Favourites"),
+            ItemGroupName(itemId = 2L, name = "Manga"),
+            ItemGroupName(itemId = 3L, name = "   "),
+            ItemGroupName(itemId = 99L, name = "Gone"),
+        )
+
+        val rows = libraryItemsWithGroups(items, groups)
+
+        assertEquals(listOf(1L, 2L, 3L), rows.map { it.id })
+        assertEquals(listOf("Novels", "Manga", null), rows.map { it.groupName })
+        assertTrue(libraryItemsWithGroups(emptyList(), groups).isEmpty())
+        assertEquals(listOf(null), libraryItemsWithGroups(items.take(1), emptyList()).map { it.groupName })
+    }
+
+    @Test
+    fun folderOptionsOpenWithDefaultsAndToggleRemembersChoices() {
+        var state = LibraryUiState().openAddSheet().openFolderOptions()
+
+        assertFalse(state.showAddSheet)
+        assertTrue(state.showFolderOptions)
+        assertEquals(FolderImportOptions(), state.folderOptions)
+
+        val changed = state.folderOptions
+            .withKindToggled(LibraryKind.VIDEO)
+            .withMinimumStepped(1)
+            .copy(readInPlace = false, groupsFromSubfolders = false)
+        state = state.withFolderOptions(changed)
+        assertEquals(changed, state.folderOptions)
+
+        state = state.closeFolderOptions()
+        assertFalse(state.showFolderOptions)
+        assertEquals(changed, state.folderOptions)
+
+        state = state.openFolderOptions()
+        assertTrue(state.showFolderOptions)
+        assertEquals(FolderImportOptions(), state.folderOptions)
+    }
+
+    @Test
+    fun folderProgressLifecycleCoversReadingImportDuplicatesAndCancel() {
+        val plan = planFolderImport(
+            listOf(
+                FolderEntry("content://docs/a.epub", "a.epub", sizeBytes = 100L, firstLevelFolder = "Novels"),
+                FolderEntry("content://docs/tiny.txt", "tiny.txt", sizeBytes = 10L),
+            ),
+            FolderImportOptions(minimumBytes = 50L),
+        )
+        var state = LibraryUiState()
+            .withItems(listOf(entity().toLibraryItem()))
+            .openFolderOptions()
+            .folderImportStarted()
+
+        assertEquals(FolderProgressUi(reading = true), state.folderProgress)
+        assertNull(state.folderProgress?.percent)
+        assertTrue(state.failures.isEmpty())
+        assertTrue(state.duplicates.isEmpty())
+        assertNull(state.skippedReport)
+
+        state = state.folderImporting(total = 5)
+        assertEquals(FolderProgressUi(reading = false, done = 0, total = 5), state.folderProgress)
+        assertEquals(0, state.folderProgress?.percent)
+
+        state = state.folderProgressAt(done = 3, total = 5, currentFile = "Winter Letters.epub")
+        assertEquals(3, state.folderProgress?.done)
+        assertEquals(5, state.folderProgress?.total)
+        assertEquals(60, state.folderProgress?.percent)
+        assertEquals("Winter Letters.epub", state.folderProgress?.currentFile)
+
+        val duplicate = DuplicateImportItem(0, "a.epub", 1L, "The Glass Orchard")
+        state = state.showFolderDuplicates(listOf(duplicate))
+        assertNull(state.folderProgress)
+        assertEquals(listOf(duplicate), state.duplicates)
+
+        state = state.clearDuplicates().folderImporting(total = 2).folderProgressAt(1, 2, "b.pdf")
+        assertEquals(50, state.folderProgress?.percent)
+
+        val failures = listOf(ImportFailureItem("broken.pdf", ImportFailure.Pdf(PdfProblem.DAMAGED)))
+        val report = folderSkippedReport(plan.skipped, minimumBytes = 50L)
+        state = state.folderImportFinished(failures, report)
+
+        assertNull(state.folderProgress)
+        assertEquals(failures, state.failures)
+        assertEquals(report, state.skippedReport)
+        assertEquals(listOf("tiny.txt"), state.skippedReport?.groups?.single()?.files)
+
+        state = state.dismissSkipped()
+        assertNull(state.skippedReport)
+        assertEquals(1, state.items.size)
+    }
+
+    @Test
+    fun folderProgressPercentStaysHonestForEveryStep() {
+        assertEquals(60, FolderProgressUi(reading = false, done = 3, total = 5).percent)
+        assertEquals(33, FolderProgressUi(reading = false, done = 1, total = 3).percent)
+        assertEquals(100, FolderProgressUi(reading = false, done = 5, total = 5).percent)
+        assertEquals(0, FolderProgressUi(reading = false, done = 0, total = 5).percent)
+        assertNull(FolderProgressUi(reading = false, done = 1, total = 0).percent)
+        assertNull(FolderProgressUi(reading = true, done = 1, total = 5).percent)
     }
 }

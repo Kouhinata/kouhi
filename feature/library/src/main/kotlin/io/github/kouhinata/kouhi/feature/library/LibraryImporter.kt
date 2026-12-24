@@ -4,10 +4,14 @@ import android.content.Context
 import android.graphics.Bitmap
 import android.media.MediaMetadataRetriever
 import android.net.Uri
+import android.provider.DocumentsContract
 import android.provider.OpenableColumns
 import dagger.hilt.android.qualifiers.ApplicationContext
+import io.github.kouhinata.kouhi.core.database.GroupDao
 import io.github.kouhinata.kouhi.core.database.ItemDao
 import io.github.kouhinata.kouhi.core.database.entities.ItemEntity
+import io.github.kouhinata.kouhi.core.database.entities.ItemGroupEntity
+import io.github.kouhinata.kouhi.core.database.entities.LibraryGroupEntity
 import io.github.kouhinata.kouhi.core.documents.importing.DetectedFormat
 import io.github.kouhinata.kouhi.core.documents.importing.FormatDetector
 import io.github.kouhinata.kouhi.core.documents.importing.FormatInspector
@@ -27,59 +31,53 @@ import java.io.File
 import javax.inject.Inject
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.NonCancellable
+import kotlinx.coroutines.ensureActive
 import kotlinx.coroutines.runBlocking
 import kotlinx.coroutines.withContext
 
+/** What importing one planned folder file produced (FR-002). */
+sealed interface FolderFileImportResult {
+    data class Imported(val itemId: Long) : FolderFileImportResult
+    data class TooSmall(val skipped: FolderSkippedFile) : FolderFileImportResult
+}
+
 /**
- * Copies picked documents into private storage, validates them, reads title, author and a
- * cover when one is available, and inserts each into the library (FR-001).
+ * Copies or links picked documents, validates them, reads title, author and a
+ * cover when one is available, and inserts each into the library (FR-001, FR-002).
  * One bad file becomes a failure entry and never stops the rest of the batch.
  * Picked files whose bytes match an existing item are reported so the user can skip or update.
+ * Updates only delete Kouhi's own old copies and covers, never a user's original files.
  */
 class LibraryImporter @Inject constructor(
     @ApplicationContext private val context: Context,
     private val itemDao: ItemDao,
+    private val groupDao: GroupDao,
 ) {
     private val files = ImportFiles(context)
     private val covers = CoverStore(context)
+    private val ownedImportsDir = File(context.filesDir, ImportFiles.IMPORTS_DIR)
+    private val ownedCoversDir = File(context.filesDir, CoverStore.COVERS_DIR)
 
     /**
      * Finds picked files whose content matches an item already in the library, in pick order.
      * Only files whose size matches an existing item are read in full to compare hashes.
+     * Existing items are read from local files or content URIs alike (read in place, FR-002).
      */
     suspend fun findDuplicates(uris: List<Uri>): List<DuplicateImportItem> = withContext(Dispatchers.IO) {
         if (uris.isEmpty()) return@withContext emptyList()
         val existingItems = itemDao.getAll()
         if (existingItems.isEmpty()) return@withContext emptyList()
-        val bySize = HashMap<Long, MutableList<Pair<ItemEntity, File>>>()
-        for (item in existingItems) {
-            val location = item.location ?: continue
-            val file = File(location)
-            if (!file.isFile) continue
-            val size = file.length()
-            if (size <= 0L) continue
-            bySize.getOrPut(size) { ArrayList() }.add(item to file)
-        }
-        if (bySize.isEmpty()) return@withContext emptyList()
-        val existingHashes = HashMap<String, String?>()
-        val matches = ArrayList<DuplicateImportItem>()
-        uris.forEachIndexed { index, uri ->
-            val picked = resolve(uri)
-            val knownSize = picked.size
-            if (knownSize != null && !bySize.containsKey(knownSize)) return@forEachIndexed
-            val fingerprint = fingerprintPicked(uri) ?: return@forEachIndexed
-            val candidates = bySize[fingerprint.size] ?: return@forEachIndexed
-            val match = candidates.firstOrNull { (_, file) ->
-                existingHash(file, existingHashes) == fingerprint.sha256
-            } ?: return@forEachIndexed
-            matches += DuplicateImportItem(
+        val picked = uris.map(::resolve)
+        val candidates = picked.mapIndexed { index, item ->
+            DuplicateCandidate(
                 pickedIndex = index,
-                fileName = picked.displayName,
-                existingId = match.first.id,
-                existingTitle = match.first.title,
+                fileName = item.displayName,
+                knownSize = item.size,
+                readFingerprint = { fingerprintUri(item.uri) },
             )
         }
-        matches
+        findDuplicateMatches(existingItems, candidates, storedLocator)
     }
 
     /**
@@ -97,6 +95,143 @@ class LibraryImporter @Inject constructor(
         }.run(picked.map { it.displayName }, onProgress)
     }
 
+    /**
+     * Lists every file under the chosen folder tree, remembering the first-level subfolder
+     * of each file so groups mode can group them later (FR-002).
+     */
+    suspend fun scanFolder(treeUri: Uri): List<FolderEntry> = withContext(Dispatchers.IO) {
+        val rootId = DocumentsContract.getTreeDocumentId(treeUri)
+        val pending = ArrayDeque<Pair<String, String?>>()
+        pending.add(rootId to null)
+        val visited = HashSet<String>()
+        visited.add(rootId)
+        val entries = ArrayList<FolderEntry>()
+        while (pending.isNotEmpty()) {
+            ensureActive()
+            val (parentId, firstLevelFolder) = pending.removeFirst()
+            val childrenUri = DocumentsContract.buildChildDocumentsUriUsingTree(treeUri, parentId)
+            val cursor = try {
+                context.contentResolver.query(childrenUri, FOLDER_PROJECTION, null, null, null)
+            } catch (_: SecurityException) {
+                throw ImportProblemException(ImportFailure.PermissionDenied)
+            } catch (error: Exception) {
+                throw ImportProblemException(ImportFailure.Unreadable(error.message))
+            } ?: throw ImportProblemException(ImportFailure.Unreadable(null))
+            cursor.use { rows ->
+                val idColumn = rows.getColumnIndex(DocumentsContract.Document.COLUMN_DOCUMENT_ID)
+                val nameColumn = rows.getColumnIndex(DocumentsContract.Document.COLUMN_DISPLAY_NAME)
+                val mimeColumn = rows.getColumnIndex(DocumentsContract.Document.COLUMN_MIME_TYPE)
+                val sizeColumn = rows.getColumnIndex(DocumentsContract.Document.COLUMN_SIZE)
+                if (idColumn < 0) throw ImportProblemException(ImportFailure.Unreadable(null))
+                while (rows.moveToNext()) {
+                    ensureActive()
+                    if (rows.isNull(idColumn)) continue
+                    val docId = rows.getString(idColumn)?.takeIf { it.isNotEmpty() } ?: continue
+                    val listedName = if (nameColumn >= 0 && !rows.isNull(nameColumn)) {
+                        rows.getString(nameColumn)?.trim().orEmpty()
+                    } else {
+                        ""
+                    }
+                    val mime = if (mimeColumn >= 0 && !rows.isNull(mimeColumn)) {
+                        rows.getString(mimeColumn)
+                    } else {
+                        null
+                    }
+                    if (mime == DocumentsContract.Document.MIME_TYPE_DIR) {
+                        if (visited.add(docId)) {
+                            val childFirst = firstLevelFolder ?: listedName.takeIf { it.isNotEmpty() }
+                            pending.add(docId to childFirst)
+                        }
+                        continue
+                    }
+                    val fallbackName = docId.substringAfterLast('/').substringAfterLast(':').trim()
+                        .ifEmpty { docId }
+                    val displayName = listedName.ifEmpty { fallbackName }
+                    val size = if (sizeColumn >= 0 && !rows.isNull(sizeColumn)) {
+                        rows.getLong(sizeColumn).takeIf { it >= 0L }
+                    } else {
+                        null
+                    }
+                    entries.add(
+                        FolderEntry(
+                            location = DocumentsContract.buildDocumentUriUsingTree(treeUri, docId).toString(),
+                            displayName = displayName,
+                            mimeType = mime,
+                            sizeBytes = size,
+                            firstLevelFolder = firstLevelFolder,
+                        )
+                    )
+                }
+            }
+        }
+        entries
+    }
+
+    /** Finds planned folder files whose bytes match items already in the library (FR-001, FR-002). */
+    suspend fun findFolderDuplicates(planned: List<FolderPlannedFile>): List<DuplicateImportItem> =
+        withContext(Dispatchers.IO) {
+            if (planned.isEmpty()) return@withContext emptyList()
+            val existingItems = itemDao.getAll()
+            if (existingItems.isEmpty()) return@withContext emptyList()
+            val candidates = planned.mapIndexed { index, file ->
+                val uri = Uri.parse(file.entry.location)
+                DuplicateCandidate(
+                    pickedIndex = index,
+                    fileName = file.entry.displayName,
+                    knownSize = file.entry.sizeBytes,
+                    readFingerprint = { fingerprintUri(uri) },
+                )
+            }
+            findDuplicateMatches(existingItems, candidates, storedLocator)
+        }
+
+    /**
+     * Imports one planned folder file. Read-in-place files keep their original location and are
+     * only copied into cache long enough to validate and read metadata; copied files land in
+     * Kouhi's imports storage like File import. Replaced Kouhi copies are cleaned up, originals never.
+     */
+    suspend fun importFolderFile(
+        file: FolderPlannedFile,
+        updateId: Long?,
+        options: FolderImportOptions,
+    ): FolderFileImportResult = withContext(Dispatchers.IO) {
+        val entry = file.entry
+        val uri = Uri.parse(entry.location)
+        val temp = if (options.readInPlace) files.copyToTemp(uri, entry.displayName) else null
+        val copied = if (options.readInPlace) null else files.copyFrom(uri, entry.displayName)
+        val source = temp ?: copied
+            ?: throw ImportProblemException(ImportFailure.CopyFailed(null))
+        var keptCopy: File? = copied
+        var cover: File? = null
+        try {
+            val length = source.length()
+            if (length <= 0L) throw ImportProblemException(ImportFailure.EmptyFile)
+            if (options.minimumBytes > 0L && length < options.minimumBytes) {
+                keptCopy?.deleteQuietly()
+                keptCopy = null
+                return@withContext FolderFileImportResult.TooSmall(
+                    FolderSkippedFile(entry.displayName, FolderSkipReason.TOO_SMALL, options.minimumBytes),
+                )
+            }
+            val location = if (options.readInPlace) entry.location else source.absolutePath
+            val prepared = prepareDocument(source, entry.displayName, entry.mimeType, location)
+            cover = prepared.cover
+            val now = System.currentTimeMillis()
+            val groupId = resolveGroupId(file.groupName, now)
+            val itemId = withContext(NonCancellable) {
+                persistPrepared(prepared, updateId, now, groupId)
+            }
+            keptCopy = null
+            FolderFileImportResult.Imported(itemId)
+        } catch (error: Throwable) {
+            keptCopy?.deleteQuietly()
+            cover?.deleteQuietly()
+            throw error
+        } finally {
+            temp?.deleteQuietly()
+        }
+    }
+
     private data class Picked(
         val uri: Uri,
         val displayName: String,
@@ -110,6 +245,60 @@ class LibraryImporter @Inject constructor(
         val coverBytes: ByteArray? = null,
         val coverBitmap: Bitmap? = null,
     )
+
+    private class PreparedDocument(
+        val format: ImportFormat,
+        val title: String,
+        val author: String?,
+        val cover: File?,
+        val sizeBytes: Long,
+        val location: String,
+    )
+
+    private val storedLocator = object : StoredContentLocator {
+        override fun size(location: String): Long? = when {
+            location.startsWith("content://") -> querySize(Uri.parse(location))
+            else -> fileForLocation(location)?.takeIf { it.isFile }?.length()
+        }
+
+        override fun sha256(location: String): String? = try {
+            val stream = if (location.startsWith("content://")) {
+                context.contentResolver.openInputStream(Uri.parse(location))
+            } else {
+                fileForLocation(location)?.takeIf { it.isFile }?.inputStream()
+            }
+            stream?.buffered()?.use { input -> sha256Hex(input) }
+        } catch (_: Exception) {
+            null
+        } catch (_: OutOfMemoryError) {
+            null
+        }
+    }
+
+    private fun fileForLocation(location: String): File? {
+        if (location.startsWith("content://")) return null
+        if (location.startsWith("file://")) {
+            return try {
+                Uri.parse(location).path?.let(::File)
+            } catch (_: Exception) {
+                null
+            }
+        }
+        return File(location)
+    }
+
+    private fun querySize(uri: Uri): Long? = try {
+        context.contentResolver.query(uri, arrayOf(OpenableColumns.SIZE), null, null, null)?.use { cursor ->
+            val column = cursor.getColumnIndex(OpenableColumns.SIZE)
+            if (column >= 0 && cursor.moveToFirst() && !cursor.isNull(column)) {
+                cursor.getLong(column).takeIf { it >= 0L }
+            } else {
+                null
+            }
+        }
+    } catch (_: Exception) {
+        null
+    }
 
     private fun resolve(uri: Uri): Picked {
         var name: String? = null
@@ -125,17 +314,7 @@ class LibraryImporter @Inject constructor(
         } catch (_: Exception) {
             // The provider may refuse a name query; copying reports the real failure.
         }
-        try {
-            resolver.query(uri, arrayOf(OpenableColumns.SIZE), null, null, null)?.use { cursor ->
-                val column = cursor.getColumnIndex(OpenableColumns.SIZE)
-                if (cursor.moveToFirst() && column >= 0 && !cursor.isNull(column)) {
-                    val value = cursor.getLong(column)
-                    if (value >= 0L) size = value
-                }
-            }
-        } catch (_: Exception) {
-            // Size is only a shortcut for duplicate checks; the stream gives the real length.
-        }
+        size = querySize(uri)
         var mime: String? = null
         try {
             mime = resolver.getType(uri)
@@ -152,113 +331,153 @@ class LibraryImporter @Inject constructor(
         )
     }
 
-    private fun fingerprintPicked(uri: Uri): StreamFingerprint? = try {
-        context.contentResolver.openInputStream(uri)?.use { input -> fingerprintStream(input) }
+    private fun fingerprintUri(uri: Uri): StreamFingerprint? = try {
+        context.contentResolver.openInputStream(uri)?.buffered()?.use { input -> fingerprintStream(input) }
     } catch (_: Exception) {
+        null
+    } catch (_: OutOfMemoryError) {
         null
     }
 
-    private fun existingHash(file: File, cache: MutableMap<String, String?>): String? {
-        val key = file.absolutePath
-        if (cache.containsKey(key)) return cache[key]
-        val hash = try {
-            file.inputStream().buffered().use { input -> sha256Hex(input) }
-        } catch (_: Exception) {
-            null
+    private fun prepareDocument(
+        source: File,
+        displayName: String,
+        mimeType: String?,
+        location: String,
+    ): PreparedDocument {
+        if (source.length() <= 0L) throw ImportProblemException(ImportFailure.EmptyFile)
+        val detected = FormatDetector.detect(displayName, mimeType)
+        val format = when (detected) {
+            is DetectedFormat.Supported -> detected.format
+            else -> throw ImportProblemException(
+                detectedFailure(detected) ?: ImportFailure.UnsupportedFormat(null),
+            )
         }
-        cache[key] = hash
-        return hash
+        val inspected = inspect(source, displayName, mimeType, format)
+        val title = inspected.title?.trim()?.takeIf { it.isNotEmpty() }
+            ?: FormatDetector.titleFromName(displayName)
+        val author = inspected.author?.trim()?.takeIf { it.isNotEmpty() }
+        val cover = when {
+            inspected.coverBytes != null -> covers.saveBytes(inspected.coverBytes)
+            inspected.coverBitmap != null -> covers.saveBitmap(inspected.coverBitmap)
+            else -> null
+        }
+        return PreparedDocument(
+            format = format,
+            title = title,
+            author = author,
+            cover = cover,
+            sizeBytes = source.length(),
+            location = location,
+        )
+    }
+
+    private suspend fun persistPrepared(
+        prepared: PreparedDocument,
+        existingId: Long?,
+        now: Long,
+        groupId: Long?,
+    ): Long {
+        val existing = if (existingId != null) itemDao.findById(existingId) else null
+        if (existing == null) {
+            val entity = ItemEntity(
+                id = 0L,
+                title = prepared.title,
+                author = prepared.author,
+                otherTitles = null,
+                type = prepared.format.type.value,
+                format = prepared.format.code,
+                sourceId = null,
+                location = prepared.location,
+                coverPath = prepared.cover?.absolutePath,
+                sizeBytes = prepared.sizeBytes,
+                synopsis = null,
+                statusId = null,
+                addedAt = now,
+                updatedAt = now,
+            )
+            val id = try {
+                itemDao.insert(entity)
+            } catch (error: CancellationException) {
+                throw error
+            } catch (_: Exception) {
+                throw ImportProblemException(ImportFailure.LibrarySaveFailed)
+            }
+            attachGroup(id, groupId)
+            return id
+        }
+        val updated = try {
+            itemDao.updateImported(
+                id = existing.id,
+                title = prepared.title,
+                author = prepared.author,
+                type = prepared.format.type.value,
+                format = prepared.format.code,
+                location = prepared.location,
+                coverPath = prepared.cover?.absolutePath,
+                sizeBytes = prepared.sizeBytes,
+                updatedAt = now,
+            )
+        } catch (error: CancellationException) {
+            throw error
+        } catch (_: Exception) {
+            throw ImportProblemException(ImportFailure.LibrarySaveFailed)
+        }
+        if (updated <= 0) throw ImportProblemException(ImportFailure.LibrarySaveFailed)
+        deleteReplacedKouhiFile(existing.location, prepared.location, ownedImportsDir)
+        deleteReplacedKouhiFile(existing.coverPath, prepared.cover?.absolutePath, ownedCoversDir)
+        attachGroup(existing.id, groupId)
+        return existing.id
+    }
+
+    private suspend fun resolveGroupId(groupName: String?, now: Long): Long? {
+        val name = groupName?.trim()?.takeIf { it.isNotEmpty() } ?: return null
+        try {
+            groupDao.findTopLevelByName(name)?.let { return it.id }
+            val order = groupDao.nextTopLevelSortOrder()
+            return groupDao.insertGroup(
+                LibraryGroupEntity(
+                    id = 0L,
+                    name = name,
+                    parentId = null,
+                    sortOrder = order,
+                    createdAt = now,
+                ),
+            )
+        } catch (error: CancellationException) {
+            throw error
+        } catch (_: Exception) {
+            return try {
+                groupDao.findTopLevelByName(name)?.id
+            } catch (error: CancellationException) {
+                throw error
+            } catch (_: Exception) {
+                null
+            }
+        }
+    }
+
+    /** Best effort after the item row is saved: never roll back or delete a stored file for a group link. */
+    private suspend fun attachGroup(itemId: Long, groupId: Long?) {
+        if (groupId == null) return
+        try {
+            groupDao.insertItemGroup(ItemGroupEntity(itemId = itemId, groupId = groupId))
+        } catch (_: Throwable) {
+        }
     }
 
     private fun importOne(picked: Picked, displayName: String, existingId: Long?): Long {
         val copied = files.copyFrom(picked.uri, displayName)
         var cover: File? = null
         try {
-            if (copied.length() <= 0L) throw ImportProblemException(ImportFailure.EmptyFile)
-            val detected = FormatDetector.detect(displayName, picked.mimeType)
-            val format = when (detected) {
-                is DetectedFormat.Supported -> detected.format
-                else -> throw ImportProblemException(
-                    detectedFailure(detected) ?: ImportFailure.UnsupportedFormat(null),
-                )
-            }
-            val inspected = inspect(copied, displayName, picked.mimeType, format)
-            val title = inspected.title?.trim()?.takeIf { it.isNotEmpty() }
-                ?: FormatDetector.titleFromName(displayName)
-            val author = inspected.author?.trim()?.takeIf { it.isNotEmpty() }
-            cover = when {
-                inspected.coverBytes != null -> covers.saveBytes(inspected.coverBytes)
-                inspected.coverBitmap != null -> covers.saveBitmap(inspected.coverBitmap)
-                else -> null
-            }
+            val prepared = prepareDocument(copied, displayName, picked.mimeType, copied.absolutePath)
+            cover = prepared.cover
             val now = System.currentTimeMillis()
-            val existing = if (existingId != null) {
-                runBlocking { itemDao.findById(existingId) }
-            } else {
-                null
-            }
-            if (existing == null) {
-                val entity = ItemEntity(
-                    id = 0L,
-                    title = title,
-                    author = author,
-                    otherTitles = null,
-                    type = format.type.value,
-                    format = format.code,
-                    sourceId = null,
-                    location = copied.absolutePath,
-                    coverPath = cover?.absolutePath,
-                    sizeBytes = copied.length(),
-                    synopsis = null,
-                    statusId = null,
-                    addedAt = now,
-                    updatedAt = now,
-                )
-                return try {
-                    runBlocking { itemDao.insert(entity) }
-                } catch (error: CancellationException) {
-                    throw error
-                } catch (_: Exception) {
-                    throw ImportProblemException(ImportFailure.LibrarySaveFailed)
-                }
-            }
-            val updated = try {
-                runBlocking {
-                    itemDao.updateImported(
-                        id = existing.id,
-                        title = title,
-                        author = author,
-                        type = format.type.value,
-                        format = format.code,
-                        location = copied.absolutePath,
-                        coverPath = cover?.absolutePath,
-                        sizeBytes = copied.length(),
-                        updatedAt = now,
-                    )
-                }
-            } catch (error: CancellationException) {
-                throw error
-            } catch (_: Exception) {
-                throw ImportProblemException(ImportFailure.LibrarySaveFailed)
-            }
-            if (updated <= 0) throw ImportProblemException(ImportFailure.LibrarySaveFailed)
-            deleteReplacedFile(existing.location, copied)
-            deleteReplacedFile(existing.coverPath, cover)
-            return existing.id
+            return runBlocking { persistPrepared(prepared, existingId, now, groupId = null) }
         } catch (error: Throwable) {
-            cover?.delete()
-            copied.delete()
+            cover?.deleteQuietly()
+            copied.deleteQuietly()
             throw error
-        }
-    }
-
-    private fun deleteReplacedFile(path: String?, replacement: File?) {
-        if (path.isNullOrBlank()) return
-        val old = File(path)
-        if (replacement != null && old.absolutePath == replacement.absolutePath) return
-        try {
-            if (old.isFile) old.delete()
-        } catch (_: Exception) {
         }
     }
 
@@ -345,5 +564,18 @@ class LibraryImporter @Inject constructor(
 
     private companion object {
         const val PDF_COVER_WIDTH = 320
+        val FOLDER_PROJECTION = arrayOf(
+            DocumentsContract.Document.COLUMN_DOCUMENT_ID,
+            DocumentsContract.Document.COLUMN_DISPLAY_NAME,
+            DocumentsContract.Document.COLUMN_MIME_TYPE,
+            DocumentsContract.Document.COLUMN_SIZE,
+        )
+    }
+}
+
+private fun File.deleteQuietly() {
+    try {
+        if (isFile) delete()
+    } catch (_: Exception) {
     }
 }

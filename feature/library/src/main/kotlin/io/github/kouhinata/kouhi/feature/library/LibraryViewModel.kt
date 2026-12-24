@@ -4,14 +4,17 @@ import android.net.Uri
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import dagger.hilt.android.lifecycle.HiltViewModel
+import io.github.kouhinata.kouhi.core.database.GroupDao
 import io.github.kouhinata.kouhi.core.database.ItemDao
-import io.github.kouhinata.kouhi.core.database.entities.ItemEntity
 import javax.inject.Inject
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CompletableDeferred
+import kotlinx.coroutines.Job
+import kotlinx.coroutines.ensureActive
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.sync.Mutex
@@ -20,23 +23,26 @@ import kotlinx.coroutines.sync.withLock
 /** What the user chose when picked files match items already in the library. */
 private enum class DuplicateChoice { SKIP, UPDATE }
 
-/** Holds the library list, import progress, failure reasons and Add sheet state (FR-001). */
+/** Holds the library list, import progress, failure reasons and sheets (FR-001, FR-002). */
 @HiltViewModel
 class LibraryViewModel @Inject constructor(
     private val importer: LibraryImporter,
     itemDao: ItemDao,
+    groupDao: GroupDao,
 ) : ViewModel() {
     private val _state = MutableStateFlow(LibraryUiState())
     val state: StateFlow<LibraryUiState> = _state.asStateFlow()
     private val importQueue = Mutex()
     private var pendingDuplicateChoice: CompletableDeferred<DuplicateChoice>? = null
+    private var folderJob: Job? = null
+    private var folderRunId = 0
 
     init {
         viewModelScope.launch {
-            itemDao.observeAll().collect { items ->
-                _state.update { current ->
-                    current.withItems(items.map(ItemEntity::toLibraryItem))
-                }
+            combine(itemDao.observeAll(), groupDao.observeItemGroups()) { items, groups ->
+                libraryItemsWithGroups(items, groups)
+            }.collect { items ->
+                _state.update { current -> current.withItems(items) }
             }
         }
     }
@@ -54,15 +60,7 @@ class LibraryViewModel @Inject constructor(
                     emptyList()
                 }
                 if (duplicates.isNotEmpty()) {
-                    val decision = CompletableDeferred<DuplicateChoice>()
-                    pendingDuplicateChoice = decision
-                    _state.update { it.showDuplicates(duplicates) }
-                    val choice = try {
-                        decision.await()
-                    } finally {
-                        pendingDuplicateChoice = null
-                    }
-                    _state.update { it.clearDuplicates() }
+                    val choice = awaitDuplicateChoice(duplicates)
                     if (choice == DuplicateChoice.SKIP) {
                         val skipped = duplicates.map { it.pickedIndex }.toSet()
                         val remaining = uris.filterIndexed { index, _ -> index !in skipped }
@@ -76,6 +74,30 @@ class LibraryViewModel @Inject constructor(
                     importBatch(uris, emptyMap())
                 }
             }
+        }
+    }
+
+    private suspend fun awaitDuplicateChoice(duplicates: List<DuplicateImportItem>): DuplicateChoice {
+        val decision = CompletableDeferred<DuplicateChoice>()
+        pendingDuplicateChoice = decision
+        _state.update { it.showDuplicates(duplicates) }
+        return try {
+            decision.await()
+        } finally {
+            pendingDuplicateChoice = null
+            _state.update { it.clearDuplicates() }
+        }
+    }
+
+    private suspend fun awaitFolderDuplicateChoice(duplicates: List<DuplicateImportItem>): DuplicateChoice {
+        val decision = CompletableDeferred<DuplicateChoice>()
+        pendingDuplicateChoice = decision
+        _state.update { it.showFolderDuplicates(duplicates) }
+        return try {
+            decision.await()
+        } finally {
+            pendingDuplicateChoice = null
+            _state.update { it.clearDuplicates() }
         }
     }
 
@@ -110,5 +132,151 @@ class LibraryViewModel @Inject constructor(
 
     fun closeAddSheet() {
         _state.update { it.closeAddSheet() }
+    }
+
+    fun openFolderOptions() {
+        _state.update { it.openFolderOptions() }
+    }
+
+    fun closeFolderOptions() {
+        _state.update { it.closeFolderOptions() }
+    }
+
+    fun toggleFolderKind(kind: LibraryKind) {
+        _state.update { current ->
+            current.withFolderOptions(current.folderOptions.withKindToggled(kind))
+        }
+    }
+
+    fun stepFolderMinimum(delta: Int) {
+        _state.update { current ->
+            current.withFolderOptions(current.folderOptions.withMinimumStepped(delta))
+        }
+    }
+
+    fun toggleFolderReadInPlace() {
+        _state.update { current ->
+            val options = current.folderOptions
+            current.withFolderOptions(options.copy(readInPlace = !options.readInPlace))
+        }
+    }
+
+    fun setFolderGroups(groupsFromSubfolders: Boolean) {
+        _state.update { current ->
+            current.withFolderOptions(
+                current.folderOptions.copy(groupsFromSubfolders = groupsFromSubfolders),
+            )
+        }
+    }
+
+    /** Reads the chosen tree, asks about duplicates, then imports its matching files (FR-002). */
+    fun startFolderImport(treeUri: Uri) {
+        val options = _state.value.folderOptions
+        val runId = ++folderRunId
+        folderJob?.cancel()
+        folderJob = viewModelScope.launch {
+            var failures: List<ImportFailureItem> = emptyList()
+            var skipped: List<FolderSkippedFile> = emptyList()
+            try {
+                importQueue.withLock {
+                    if (folderRunId == runId) _state.update { it.folderImportStarted() }
+                    try {
+                        val entries = importer.scanFolder(treeUri)
+                        ensureActive()
+                        val plan = planFolderImport(entries, options)
+                        skipped = plan.skipped
+                        if (plan.files.isNotEmpty()) {
+                            val duplicates = try {
+                                importer.findFolderDuplicates(plan.files)
+                            } catch (error: CancellationException) {
+                                throw error
+                            } catch (_: Exception) {
+                                emptyList()
+                            }
+                            ensureActive()
+                            var remaining = plan.files
+                            var updates: Map<Int, Long> = emptyMap()
+                            if (duplicates.isNotEmpty()) {
+                                when (awaitFolderDuplicateChoice(duplicates)) {
+                                    DuplicateChoice.SKIP -> {
+                                        val skipIndexes = duplicates.map { it.pickedIndex }.toSet()
+                                        remaining = remaining.filterIndexed { index, _ -> index !in skipIndexes }
+                                    }
+                                    DuplicateChoice.UPDATE -> {
+                                        updates = duplicates.associate { it.pickedIndex to it.existingId }
+                                    }
+                                }
+                                ensureActive()
+                            }
+                            if (remaining.isNotEmpty()) {
+                                if (folderRunId == runId) {
+                                    _state.update { it.folderImporting(remaining.size) }
+                                }
+                                val runFailures = ArrayList<ImportFailureItem>()
+                                failures = runFailures
+                                for ((index, file) in remaining.withIndex()) {
+                                    ensureActive()
+                                    if (folderRunId == runId) {
+                                        _state.update {
+                                            it.folderProgressAt(index, remaining.size, file.entry.displayName)
+                                        }
+                                    }
+                                    try {
+                                        when (val result = importer.importFolderFile(file, updates[index], options)) {
+                                            is FolderFileImportResult.Imported -> Unit
+                                            is FolderFileImportResult.TooSmall ->
+                                                skipped = skipped + result.skipped
+                                        }
+                                    } catch (error: CancellationException) {
+                                        throw error
+                                    } catch (error: Throwable) {
+                                        runFailures += ImportFailureItem(
+                                            file.entry.displayName,
+                                            failureFor(error),
+                                        )
+                                    }
+                                }
+                            }
+                        }
+                    } catch (error: CancellationException) {
+                        throw error
+                    } catch (error: Throwable) {
+                        failures = listOf(ImportFailureItem(folderLabel(treeUri), failureFor(error)))
+                    }
+                }
+            } catch (_: CancellationException) {
+                // Cancel stops the rest of the folder; items already added stay in the library.
+            } finally {
+                if (folderRunId == runId) {
+                    val report = folderSkippedReport(skipped, options.minimumBytes)
+                        .takeIf { !it.isEmpty }
+                    _state.update { it.folderImportFinished(failures, report) }
+                    folderJob = null
+                }
+            }
+        }
+    }
+
+    /** Stops reading or importing the rest of the current folder (FR-002). */
+    fun cancelFolderImport() {
+        folderJob?.cancel()
+    }
+
+    fun dismissSkipped() {
+        _state.update { it.dismissSkipped() }
+    }
+
+    private fun folderLabel(treeUri: Uri): String {
+        val segment = try {
+            treeUri.lastPathSegment
+        } catch (_: Exception) {
+            null
+        }
+        return segment
+            ?.substringAfterLast('/')
+            ?.substringAfter(':')
+            ?.trim()
+            ?.takeIf { it.isNotEmpty() }
+            ?: treeUri.toString()
     }
 }
