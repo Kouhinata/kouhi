@@ -41,10 +41,15 @@ class LibraryViewModel @Inject constructor(
         viewModelScope.launch {
             importQueue.withLock {
                 _state.update { it.importStarted(uris.size) }
-                val outcomes = importer.import(uris) { done, total ->
-                    _state.update { it.withProgress(done, total) }
+                var failures: List<ImportFailureItem> = emptyList()
+                try {
+                    val outcomes = importer.import(uris) { done, total ->
+                        _state.update { it.withProgress(done, total) }
+                    }
+                    failures = failedImports(outcomes)
+                } finally {
+                    _state.update { it.importFinished(failures) }
                 }
-                _state.update { it.importFinished(failedImports(outcomes)) }
             }
         }
     }

@@ -236,7 +236,7 @@ internal fun decodePercent(value: String): String {
         out.write(byte.toInt())
         index++
     }
-    return out.toString(Charsets.UTF_8)
+    return String(out.toByteArray(), Charsets.UTF_8)
 }
 
 internal fun normalizeZipPath(raw: String): String {
