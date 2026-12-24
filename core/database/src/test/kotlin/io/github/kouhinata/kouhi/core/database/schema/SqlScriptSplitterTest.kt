@@ -27,7 +27,7 @@ class SqlScriptSplitterTest {
         val script =
             """
             CREATE TABLE sample (
-                value TEXT DEFAULT 'a;b--not a comment';
+                value TEXT DEFAULT 'a;b--not a comment',
                 other TEXT DEFAULT 'it''s;fine'
             );
             CREATE TABLE "odd;name" (`col;name` TEXT);

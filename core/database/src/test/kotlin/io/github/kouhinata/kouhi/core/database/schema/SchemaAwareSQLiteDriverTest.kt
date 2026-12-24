@@ -6,6 +6,7 @@ import java.nio.file.Path
 import org.junit.After
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
+import org.junit.Assert.assertTrue
 import org.junit.Before
 import org.junit.Test
 
@@ -38,7 +39,9 @@ class SchemaAwareSQLiteDriverTest {
         val first = driver.open(fileName)
         try {
             assertEquals(1, first.userVersion())
-            assertEquals(16, first.tableNames().size)
+            val tables = first.tableNames()
+            assertEquals(17, tables.size)
+            assertTrue(tables.contains("room_master_table"))
             assertEquals(1L, first.queryLong("PRAGMA foreign_keys"))
             assertEquals("ok", first.queryText("PRAGMA integrity_check"))
             assertEquals(
