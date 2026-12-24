@@ -468,6 +468,72 @@
   .disc-legend .legendkeys{display:flex;gap:10px;white-space:nowrap}
   .disc-legend .legendkeys span{display:inline-flex;align-items:center;gap:5px;font:500 var(--fs-caption)/1 var(--font-serif);color:var(--muted)}
 
+  /* ================= SOURCE CONTENT ================= */
+  .disc-list,.srcview{flex:1;min-height:0;display:flex;flex-direction:column}
+  .srcview{background:var(--grad-page)}
+  .srcbar{height:var(--appbar-h);display:flex;align-items:center;gap:2px;padding:0 5px;flex:none;position:relative;z-index:6}
+  .srcbar-title{flex:1;min-width:0;text-align:center}
+  .srcbar-title b{display:block;font:italic 500 15.5px/1.25 var(--font-serif);color:var(--text);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .srcbar-title span{display:block;font:400 var(--fs-caption)/1.3 var(--font-serif);color:var(--muted);margin-top:1px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .srcsearch{display:flex;align-items:center;gap:8px;padding:4px 16px 0;flex:none}
+  .sfield{flex:1;min-width:0;height:50px;display:flex;align-items:center;gap:9px;border-radius:var(--r-m);padding:0 12px;background:var(--grad-field);border:1px solid var(--line-soft);box-shadow:inset 0 1px 0 var(--line-row-soft);color:var(--text)}
+  .sfield:focus-within{border-color:var(--gold);outline:2px solid var(--focus);outline-offset:2px}
+  .sfield .ic{width:18px;height:18px;color:var(--gold);flex:none}
+  .sfield input{flex:1;min-width:0;height:48px;border:0;background:transparent;font:400 14.5px var(--font-serif);color:var(--text);padding:0;outline:none;-webkit-appearance:none;appearance:none}
+  .sfield input::-webkit-search-cancel-button{display:none}
+  .sfield input::placeholder{color:var(--muted);opacity:1;font-style:italic}
+  .sfclear{width:48px;height:48px;display:grid;place-items:center;border:1px solid var(--line-soft);border-radius:var(--r-m);background:var(--grad-field);color:var(--gold-hi);cursor:pointer;flex:none;padding:0}
+  .sfclear:hover{border-color:var(--line)}
+  .sfclear .ic{width:18px;height:18px}
+  .srcseg{margin:8px 16px 2px;flex:none}
+  .srcseg.cols2{grid-template-columns:repeat(2,1fr)}
+  .srcscroll{flex:1;min-height:0;overflow-y:auto;overflow-x:hidden;padding-bottom:20px;scrollbar-width:none;-webkit-overflow-scrolling:touch}
+  .srcscroll::-webkit-scrollbar{width:0}
+  #srcBody{padding-top:2px}
+  .ssec{display:flex;align-items:baseline;justify-content:space-between;gap:10px;margin:10px 16px 4px;min-height:24px}
+  .ssec b{font:600 var(--fs-ui-s)/1.25 var(--font-serif);color:var(--text);letter-spacing:var(--ls-ui)}
+  .ssec span{font:italic 400 var(--fs-caption)/1.25 var(--font-serif);color:var(--muted);white-space:nowrap}
+  .slist{padding:0 16px}
+  .srow{display:flex;align-items:center;gap:11px;width:100%;min-height:68px;padding:7px 2px;border:0;border-bottom:1px solid var(--line-row);background:transparent;text-align:left;cursor:pointer;border-radius:0}
+  .srow:last-child{border-bottom:0}
+  .srow:hover{background:var(--wash)}
+  .srow:active{background:var(--wash-strong)}
+  .scv{flex:none;width:44px;height:62px;border-radius:var(--r-xs);overflow:hidden;box-shadow:var(--shadow-cover);background:var(--card-3)}
+  .scv svg{display:block;width:100%;height:100%}
+  .scv.mono{display:grid;place-items:center;border-radius:var(--r-m);box-shadow:none;background:var(--grad-field);border:1px solid var(--line-soft);font:500 24px/1 var(--font-display);color:var(--gold-hi)}
+  .sic{display:grid;place-items:center;width:40px;height:40px;border-radius:var(--r-m);flex:none;border:1px solid var(--line-soft);background:var(--grad-field);color:var(--gold-hi)}
+  .sic .ic{width:20px;height:20px}
+  .sib{flex:1;min-width:0}
+  .sib b{display:block;font:600 var(--fs-body)/1.3 var(--font-serif);color:var(--text);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .sib .sby{display:block;font:400 var(--fs-caption)/1.35 var(--font-serif);color:var(--muted);margin-top:2px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .sib .sstat{display:block;font:italic 400 var(--fs-caption)/1.35 var(--font-serif);color:var(--muted);margin-top:1px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .sir{flex:none;display:flex;flex-direction:column;align-items:flex-end;justify-content:center;gap:5px}
+  .inlib{font:italic 600 var(--fs-micro)/1.2 var(--font-serif);color:var(--gold-hi);white-space:nowrap}
+  .genrelist{display:flex;flex-wrap:wrap;gap:8px;padding:4px 16px 6px}
+  .genre{display:inline-flex;align-items:center;gap:6px;height:48px;padding:0 13px;border-radius:var(--r-m);border:1px solid var(--line-soft);background:var(--grad-field);color:var(--text);font:500 var(--fs-ui-s)/1 var(--font-serif);cursor:pointer}
+  .genre:hover{border-color:var(--line)}
+  .genre span{font:italic 400 var(--fs-caption)/1 var(--font-serif);color:var(--muted)}
+  .genre[aria-pressed="true"]{border-color:var(--gold);background:var(--grad-panel-hi);box-shadow:var(--shadow-panel)}
+  .genre[aria-pressed="true"] span{color:var(--gold-hi);font-style:normal;font-weight:600}
+  .srcnote{font:italic 400 var(--fs-caption)/1.45 var(--font-serif);color:var(--muted);margin:8px 16px 0}
+  .srcnote.center{text-align:center;margin:10px 24px 0}
+  .srcempty{display:flex;flex-direction:column;align-items:center;gap:7px;padding:38px 28px 18px;text-align:center}
+  .srcempty .ic{width:26px;height:26px;color:var(--gold)}
+  .srcempty b{font:600 var(--fs-body)/1.25 var(--font-serif);color:var(--text)}
+  .srcempty p{margin:0;font:italic 400 var(--fs-ui-s)/1.45 var(--font-serif);color:var(--muted)}
+  .prow{display:flex;align-items:center;gap:11px;min-height:64px;padding:6px 0;border-bottom:1px solid var(--line-row)}
+  .prow:last-child{border-bottom:0}
+  .prow .sib b{font-size:var(--fs-ui-s)}
+  .pbtn{flex:none;min-height:48px;padding:0 13px}
+  .pbtn.update{border-color:var(--gold);color:var(--gold-hi)}
+  .installed{display:inline-flex;align-items:center;gap:4px;min-height:48px;padding:0 3px;font:italic 600 var(--fs-caption)/1.2 var(--font-serif);color:var(--gold-hi);white-space:nowrap;flex:none}
+  .installed .ic{width:15px;height:15px;color:var(--gold-hi)}
+  .srcfoot{flex:none;padding:8px 16px 16px;border-top:1px solid var(--line);background:var(--grad-panel);box-shadow:var(--shadow-dock);position:relative;z-index:15}
+  .srcfoot-note{display:flex;align-items:center;gap:7px;margin:0 0 7px 2px;min-height:16px;font:400 var(--fs-caption)/1.25 var(--font-serif);color:var(--muted)}
+  .srcfoot-note .statusline{flex:none}
+  .srcfoot-acts{display:flex;gap:8px}
+  .srcfoot-acts .quiet{flex:1 1 0;min-width:0;padding:0 8px;font-size:var(--fs-ui-s)}
+
   /* ================= TITLE DETAILS ================= */
   .titlescroll{padding:4px 16px 24px}
   .hero{display:flex;gap:14px;align-items:flex-start}
@@ -866,6 +932,96 @@
     <circle cx="26" cy="127" r="2.6" fill="#C89B4A"/><circle cx="38" cy="130" r="1.8" fill="#0F2A22"/><circle cx="52" cy="127" r="2.6" fill="#FF5A36"/><circle cx="66" cy="130" r="1.8" fill="#0F2A22"/><circle cx="78" cy="127" r="2.6" fill="#C89B4A"/>
     <path d="M52 135 v5" stroke="#0F2A22" stroke-width=".8"/>
   </symbol>
+  <symbol id="cover-harbour" viewBox="0 0 104 146">
+    <rect width="104" height="146" fill="#0C2620"/>
+    <rect width="104" height="98" fill="#123A2E"/>
+    <circle cx="20" cy="34" r="9" fill="#F2ECD9" opacity=".92"/>
+    <circle cx="17" cy="31" r="8" fill="#123A2E"/>
+    <path d="M36 118 L56 40 L76 118 Z" fill="#E4BD6E" opacity=".14"/>
+    <path d="M46 118 L56 40 L66 118 Z" fill="#E4BD6E" opacity=".22"/>
+    <path d="M52 118 V44 H60 V118 Z" fill="#F2ECD9"/>
+    <path d="M51 72 H61 M51 92 H61" stroke="#FF5A36" stroke-width="4"/>
+    <rect x="50" y="35" width="12" height="9" rx="1.5" fill="#C89B4A"/>
+    <circle cx="56" cy="39.5" r="2.6" fill="#FF5A36"/>
+    <rect x="50" y="44" width="12" height="3" fill="#C89B4A" opacity=".8"/>
+    <path d="M0 98 H104 V146 H0 Z" fill="#071B15"/>
+    <path d="M10 126 H46 M58 126 H94 M18 134 H42 M62 132 H88" stroke="#C89B4A" stroke-width=".8" opacity=".7" fill="none"/>
+    <path d="M70 108 h14 l-3 4 h-8 z" fill="#FF5A36"/>
+    <rect x="4.5" y="4.5" width="95" height="137" fill="none" stroke="#C89B4A" stroke-width="1" opacity=".75"/>
+    <text x="57" y="18" text-anchor="middle" font-family="Georgia,serif" font-size="5.4" fill="#F2ECD9" letter-spacing="1">HARBOUR LIGHTS</text>
+    <text x="52" y="140" text-anchor="middle" font-family="Georgia,serif" font-size="4.4" fill="#C89B4A" font-style="italic">Nao Serizawa</text>
+  </symbol>
+  <symbol id="cover-coral" viewBox="0 0 104 146">
+    <rect width="104" height="146" fill="#08201E"/>
+    <circle cx="52" cy="56" r="26" fill="#F2ECD9" opacity=".1"/>
+    <circle cx="52" cy="56" r="17" fill="#F2ECD9" opacity=".86"/>
+    <path d="M0 112 Q26 104 52 112 T104 110 V146 H0 Z" fill="#051512"/>
+    <g fill="none" stroke-linecap="round">
+      <path d="M28 128 V98 M28 110 L18 98 M28 102 L36 90 M18 98 L14 86 M36 90 L34 80 M36 90 L44 86" stroke="#FF5A36" stroke-width="4"/>
+      <path d="M70 128 V106 M70 116 L61 106 M70 112 L78 102 M61 106 L58 97 M78 102 L84 96" stroke="#FF5A36" stroke-width="3.4"/>
+      <path d="M49 130 V116 M49 122 L43 116 M49 120 L55 114" stroke="#C89B4A" stroke-width="2.8"/>
+    </g>
+    <g fill="#F2ECD9">
+      <circle cx="16" cy="30" r="1.2"/><circle cx="34" cy="22" r="1"/><circle cx="78" cy="26" r="1.2"/><circle cx="90" cy="44" r="1"/>
+      <circle cx="12" cy="58" r="1"/><circle cx="86" cy="68" r="1.2"/><circle cx="30" cy="46" r=".9"/><circle cx="68" cy="40" r=".9"/>
+      <circle cx="42" cy="72" r="1"/><circle cx="62" cy="78" r="1"/>
+    </g>
+    <rect x="4.5" y="4.5" width="95" height="137" fill="none" stroke="#C89B4A" stroke-width="1" opacity=".75"/>
+    <text x="52" y="20" text-anchor="middle" font-family="Georgia,serif" font-size="5.6" fill="#F2ECD9" letter-spacing=".8">CORAL IN WINTER</text>
+    <text x="52" y="140" text-anchor="middle" font-family="Georgia,serif" font-size="4.4" fill="#C89B4A" font-style="italic">Hana Oki</text>
+  </symbol>
+  <symbol id="cover-map" viewBox="0 0 104 146">
+    <rect width="104" height="146" fill="#EFE7D2"/>
+    <g fill="none" stroke="#0F2A22" opacity=".28" stroke-width=".8">
+      <path d="M10 40 Q30 32 44 42 T82 38 T98 46"/>
+      <path d="M8 58 Q28 50 46 60 T86 56 T100 64"/>
+      <path d="M6 76 Q30 68 48 78 T88 74 T102 82"/>
+      <path d="M10 96 Q26 90 44 98 T78 94"/>
+    </g>
+    <g transform="translate(67 86)">
+      <circle r="17" fill="#0F2A22"/>
+      <circle r="13" fill="none" stroke="#C89B4A" stroke-width=".8"/>
+      <path d="M0 -13 L3 -3 L13 0 L3 3 L0 13 L-3 3 L-13 0 L-3 -3 Z" fill="#F2ECD9"/>
+      <path d="M0 -13 L3 -3 L0 0 Z M13 0 L3 3 L0 0 Z" fill="#FF5A36"/>
+      <circle r="2.2" fill="#C89B4A"/>
+    </g>
+    <path d="M14 112 C30 104 40 116 52 108 C58 104 56 100 60 98" fill="none" stroke="#C89B4A" stroke-width="1.4" stroke-dasharray="3 3"/>
+    <circle cx="14" cy="112" r="2.6" fill="#FF5A36"/>
+    <circle cx="60" cy="98" r="2.6" fill="#FF5A36"/>
+    <rect x="4.5" y="4.5" width="95" height="137" fill="none" stroke="#0F2A22" stroke-width="1" opacity=".55"/>
+    <text x="52" y="19" text-anchor="middle" font-family="Georgia,serif" font-size="5" fill="#0F2A22" letter-spacing=".8">THE CARTOGRAPHER'S</text>
+    <text x="52" y="28" text-anchor="middle" font-family="Georgia,serif" font-size="6.6" fill="#0F2A22" letter-spacing="1.1">DAUGHTER</text>
+    <text x="52" y="139" text-anchor="middle" font-family="Georgia,serif" font-size="4.4" fill="#504F3F" font-style="italic">Mei Kanzaki</text>
+  </symbol>
+  <symbol id="cover-paper" viewBox="0 0 104 146">
+    <rect width="104" height="146" fill="#0F2C24"/>
+    <rect x="4.5" y="4.5" width="95" height="137" fill="none" stroke="#C89B4A" stroke-width="1" opacity=".75"/>
+    <circle cx="74" cy="44" r="18" fill="#FF5A36" opacity=".92"/>
+    <path d="M18 88 L54 52 L46 88 Z" fill="#F2ECD9"/>
+    <path d="M54 52 L86 72 L48 84 Z" fill="#E4BD6E"/>
+    <path d="M18 88 L48 84 L46 100 Z" fill="#C89B4A"/>
+    <path d="M54 52 L58 34 L64 52 Z" fill="#F2ECD9"/>
+    <path d="M46 88 L52 98 M48 84 L58 92" stroke="#0F2C24" stroke-width=".8" fill="none" opacity=".5"/>
+    <path d="M16 112 Q36 104 56 112 T96 108" fill="none" stroke="#C89B4A" stroke-width=".8" opacity=".55"/>
+    <text x="52" y="20" text-anchor="middle" font-family="Georgia,serif" font-size="5.2" fill="#F2ECD9" letter-spacing=".8">A HOUSE OF PAPER</text>
+    <text x="52" y="138" text-anchor="middle" font-family="Georgia,serif" font-size="4.4" fill="#C89B4A" font-style="italic">Sena Vale</text>
+  </symbol>
+  <symbol id="cover-moth" viewBox="0 0 104 146">
+    <rect width="104" height="146" fill="#0A211B"/>
+    <circle cx="52" cy="54" r="30" fill="#C89B4A" opacity=".16"/>
+    <circle cx="52" cy="54" r="20" fill="#F2ECD9" opacity=".9"/>
+    <path d="M52 42 C36 30 20 38 22 58 C24 74 40 78 52 68 Z" fill="#E4BD6E"/>
+    <path d="M52 42 C68 30 84 38 82 58 C80 74 64 78 52 68 Z" fill="#C89B4A"/>
+    <path d="M52 68 C40 78 32 90 38 100 C44 108 50 92 52 82 Z" fill="#E4BD6E"/>
+    <path d="M52 68 C64 78 72 90 66 100 C60 108 54 92 52 82 Z" fill="#C89B4A"/>
+    <circle cx="34" cy="54" r="4" fill="#FF5A36"/><circle cx="70" cy="54" r="4" fill="#FF5A36"/>
+    <circle cx="36" cy="56" r="1.4" fill="#F2ECD9"/><circle cx="68" cy="56" r="1.4" fill="#F2ECD9"/>
+    <path d="M52 42 V84" stroke="#0F2A22" stroke-width="3" stroke-linecap="round"/>
+    <path d="M50 42 Q44 34 40 32 M54 42 Q60 34 64 32" fill="none" stroke="#F2ECD9" stroke-width=".9" stroke-linecap="round"/>
+    <path d="M14 26 l4 -4 M90 28 l-4 -4 M20 116 l3 3 M84 116 l-3 3" stroke="#C89B4A" stroke-width=".9"/>
+    <text x="52" y="20" text-anchor="middle" font-family="Georgia,serif" font-size="5.8" fill="#F2ECD9" letter-spacing="1">MOTH SEASON</text>
+    <text x="52" y="138" text-anchor="middle" font-family="Georgia,serif" font-size="4.4" fill="#C89B4A" font-style="italic">Tobias Marr</text>
+  </symbol>
 </svg>
 
 <div class="page">
@@ -970,127 +1126,153 @@
           <svg width="22" height="12" viewBox="0 0 24 12" aria-hidden="true"><use href="#st-batt"/></svg>
         </span></div>
 
-        <div class="mast">
-          <a class="brand" href="directions/D-impression.html#library" aria-label="Kouhi, back to Library mockup">
-            <svg class="kmark" viewBox="0 0 64 64" aria-hidden="true"><use href="#logo-mark"/></svg>
-            <strong>KOUHI</strong>
-          </a>
-          <div class="mtools">
-            <button class="ibtn" type="button" aria-label="Check sources for updates" data-toast="Checked 9 sources, 1 failing, Kaze Anime needs an update"><svg class="ic" aria-hidden="true"><use href="#ic-refresh"/></svg></button>
-            <button class="ibtn" type="button" aria-label="Discover options" data-toast="Discover options: add a source, sort by type, refresh all"><svg class="ic" aria-hidden="true"><use href="#ic-more"/></svg></button>
+        <div class="disc-list" id="discList">
+          <div class="mast">
+            <a class="brand" href="directions/D-impression.html#library" aria-label="Kouhi, back to Library mockup">
+              <svg class="kmark" viewBox="0 0 64 64" aria-hidden="true"><use href="#logo-mark"/></svg>
+              <strong>KOUHI</strong>
+            </a>
+            <div class="mtools">
+              <button class="ibtn" type="button" aria-label="Check sources for updates" data-toast="Checked 9 sources, 1 failing, Kaze Anime needs an update"><svg class="ic" aria-hidden="true"><use href="#ic-refresh"/></svg></button>
+              <button class="ibtn" type="button" aria-label="Discover options" data-toast="Discover options: add a source, sort by type, refresh all"><svg class="ic" aria-hidden="true"><use href="#ic-more"/></svg></button>
+            </div>
           </div>
-        </div>
 
-        <div class="screen-title">
-          <h2>Discover</h2>
-          <p>9 sources in one ledger, 1 failing, checked 09:41</p>
-        </div>
+          <div class="screen-title">
+            <h2>Discover</h2>
+            <p>9 sources in one ledger, 1 failing, checked 09:41</p>
+          </div>
 
-        <div class="scroll">
-          <div class="srcgroup">
-            <div class="srcgroup-head"><b>On this device</b><span>4 installed</span></div>
-            <div class="srcrow">
-              <button class="srcmain" type="button" data-toast="Local files, folder source, 128 titles on internal storage">
-                <span class="sicon"><svg class="ic" aria-hidden="true"><use href="#ic-folder"/></svg></span>
-                <span class="sinfo"><span class="sname"><span>Local files</span></span><span class="smeta">Folder, English, v1.0, 128 titles</span></span>
-                <span class="statusline ok"><span class="state-dot ok"></span>Working</span>
-                <svg class="ic schev" aria-hidden="true"><use href="#ic-chev"/></svg>
-              </button>
-            </div>
-            <div class="srcrow">
-              <button class="srcmain" type="button" data-toast="Golden Grove Books, plugin v2.4.1, updated 20 Dec 2026">
-                <span class="sicon"><svg class="ic" aria-hidden="true"><use href="#ic-book"/></svg></span>
-                <span class="sinfo"><span class="sname"><span>Golden Grove Books</span></span><span class="smeta">Plugin, English, v2.4.1</span></span>
-                <span class="statusline ok"><span class="state-dot ok"></span>Working</span>
-                <svg class="ic schev" aria-hidden="true"><use href="#ic-chev"/></svg>
-              </button>
-            </div>
-            <div class="srcrow">
-              <button class="srcmain" type="button" data-toast="Tidepool Scanlations, plugin v0.9.8, updated 18 Dec 2026">
-                <span class="sicon"><svg class="ic" aria-hidden="true"><use href="#ic-book"/></svg></span>
-                <span class="sinfo"><span class="sname"><span>Tidepool Scanlations</span></span><span class="smeta">Plugin, English, v0.9.8</span></span>
-                <span class="statusline ok"><span class="state-dot ok"></span>Working</span>
-                <svg class="ic schev" aria-hidden="true"><use href="#ic-chev"/></svg>
-              </button>
-            </div>
-            <div class="srcrow">
-              <button class="srcmain" type="button" data-toast="Kaze Anime, plugin v1.1.2, failing since 22 Dec">
-                <span class="sicon bad"><svg class="ic" aria-hidden="true"><use href="#ic-book"/></svg></span>
-                <span class="sinfo"><span class="sname"><span>Kaze Anime</span></span><span class="smeta">Plugin, Japanese, v1.1.2</span></span>
-                <span class="statusline bad"><span class="state-dot bad"></span>Failing</span>
-              </button>
-              <div class="failbox">
-                <p><b>Why:</b> the site changed its episode list on 22 Dec. Update the plugin, or open the site in the browser.</p>
-                <div class="failacts">
-                  <button class="quiet" type="button" data-toast="Retrying Kaze Anime…">Retry</button>
-                  <button class="quiet" type="button" data-toast="Kaze Anime v1.1.3 is waiting in Kouhi Extensions.">Update plugin</button>
-                  <button class="quiet" type="button" data-toast="Opening Kaze Anime in the browser…">Open in browser</button>
+          <div class="scroll">
+            <div class="srcgroup">
+              <div class="srcgroup-head"><b>On this device</b><span>4 installed</span></div>
+              <div class="srcrow">
+                <button class="srcmain" type="button" data-src="local">
+                  <span class="sicon"><svg class="ic" aria-hidden="true"><use href="#ic-folder"/></svg></span>
+                  <span class="sinfo"><span class="sname"><span>Local files</span></span><span class="smeta">Folder, English, v1.0, 128 titles</span></span>
+                  <span class="statusline ok"><span class="state-dot ok"></span>Working</span>
+                  <svg class="ic schev" aria-hidden="true"><use href="#ic-chev"/></svg>
+                </button>
+              </div>
+              <div class="srcrow">
+                <button class="srcmain" type="button" data-src="golden">
+                  <span class="sicon"><svg class="ic" aria-hidden="true"><use href="#ic-book"/></svg></span>
+                  <span class="sinfo"><span class="sname"><span>Golden Grove Books</span></span><span class="smeta">Plugin, English, v2.4.1</span></span>
+                  <span class="statusline ok"><span class="state-dot ok"></span>Working</span>
+                  <svg class="ic schev" aria-hidden="true"><use href="#ic-chev"/></svg>
+                </button>
+              </div>
+              <div class="srcrow">
+                <button class="srcmain" type="button" data-src="tidepool">
+                  <span class="sicon"><svg class="ic" aria-hidden="true"><use href="#ic-book"/></svg></span>
+                  <span class="sinfo"><span class="sname"><span>Tidepool Scanlations</span></span><span class="smeta">Plugin, English, v0.9.8</span></span>
+                  <span class="statusline ok"><span class="state-dot ok"></span>Working</span>
+                  <svg class="ic schev" aria-hidden="true"><use href="#ic-chev"/></svg>
+                </button>
+              </div>
+              <div class="srcrow" id="kazeRow">
+                <button class="srcmain" type="button" data-toast="Kaze Anime is failing since 22 Dec. Update the plugin or open the site in the browser.">
+                  <span class="sicon bad"><svg class="ic" aria-hidden="true"><use href="#ic-book"/></svg></span>
+                  <span class="sinfo"><span class="sname"><span>Kaze Anime</span></span><span class="smeta" id="kazeMeta">Plugin, Japanese, v1.1.2</span></span>
+                  <span class="statusline bad"><span class="state-dot bad"></span>Failing</span>
+                </button>
+                <div class="failbox">
+                  <p><b>Why:</b> the site changed its episode list on 22 Dec. Update the plugin, or open the site in the browser.</p>
+                  <div class="failacts">
+                    <button class="quiet" type="button" data-toast="Retrying Kaze Anime…">Retry</button>
+                    <button class="quiet" type="button" data-open-src="repo">Update plugin</button>
+                    <button class="quiet" type="button" data-toast="Opening Kaze Anime in the browser…">Open in browser</button>
+                  </div>
                 </div>
               </div>
             </div>
+
+            <div class="srcgroup">
+              <div class="srcgroup-head"><b>Catalogues</b><span>3 sources</span></div>
+              <div class="srcrow">
+                <button class="srcmain" type="button" data-src="repo">
+                  <span class="sicon"><svg class="ic" aria-hidden="true"><use href="#ic-pack"/></svg></span>
+                  <span class="sinfo"><span class="sname"><span>Kouhi Extensions</span></span><span class="smeta">Plugin repo, English, main</span></span>
+                  <span class="statusline ok"><span class="state-dot ok"></span>Working</span>
+                  <svg class="ic schev" aria-hidden="true"><use href="#ic-chev"/></svg>
+                </button>
+              </div>
+              <div class="srcrow">
+                <button class="srcmain" type="button" data-src="picks">
+                  <span class="sicon"><svg class="ic" aria-hidden="true"><use href="#ic-globe"/></svg></span>
+                  <span class="sinfo"><span class="sname"><span>Kouhi Picks</span></span><span class="smeta">Own site, English, v1</span></span>
+                  <span class="statusline ok"><span class="state-dot ok"></span>Working</span>
+                  <svg class="ic schev" aria-hidden="true"><use href="#ic-chev"/></svg>
+                </button>
+              </div>
+              <div class="srcrow">
+                <button class="srcmain" type="button" data-src="elm">
+                  <span class="sicon"><svg class="ic" aria-hidden="true"><use href="#ic-compass"/></svg></span>
+                  <span class="sinfo"><span class="sname"><span>Elm Street OPDS</span></span><span class="smeta">OPDS catalogue, English, v1.2</span></span>
+                  <span class="statusline ok"><span class="state-dot ok"></span>Working</span>
+                  <svg class="ic schev" aria-hidden="true"><use href="#ic-chev"/></svg>
+                </button>
+              </div>
+            </div>
+
+            <div class="srcgroup">
+              <div class="srcgroup-head"><b>Feeds</b><span>2 sources</span></div>
+              <div class="srcrow">
+                <button class="srcmain" type="button" data-src="quiet">
+                  <span class="sicon"><svg class="ic" aria-hidden="true"><use href="#ic-rss"/></svg></span>
+                  <span class="sinfo"><span class="sname"><span>The Quiet Chapter</span></span><span class="smeta">Feed, English, RSS 2.0</span></span>
+                  <span class="statusline ok"><span class="state-dot ok"></span>Working</span>
+                  <svg class="ic schev" aria-hidden="true"><use href="#ic-chev"/></svg>
+                </button>
+              </div>
+              <div class="srcrow">
+                <button class="srcmain" type="button" data-src="paper">
+                  <span class="sicon"><svg class="ic" aria-hidden="true"><use href="#ic-rss"/></svg></span>
+                  <span class="sinfo"><span class="sname"><span>Paper &amp; Thread</span></span><span class="smeta">Feed, English, Atom</span></span>
+                  <span class="statusline ok"><span class="state-dot ok"></span>Working</span>
+                  <svg class="ic schev" aria-hidden="true"><use href="#ic-chev"/></svg>
+                </button>
+              </div>
+            </div>
+            <p class="note" style="padding:4px 20px 0">Every row says what it is, its language and version, and whether it works. Tap a working source to open its content. A failing source says why and offers the next step.</p>
           </div>
 
-          <div class="srcgroup">
-            <div class="srcgroup-head"><b>Catalogues</b><span>3 sources</span></div>
-            <div class="srcrow">
-              <button class="srcmain" type="button" data-toast="Kouhi Extensions, plugin repository, main branch, 14 plugins">
-                <span class="sicon"><svg class="ic" aria-hidden="true"><use href="#ic-pack"/></svg></span>
-                <span class="sinfo"><span class="sname"><span>Kouhi Extensions</span></span><span class="smeta">Plugin repo, English, main</span></span>
-                <span class="statusline ok"><span class="state-dot ok"></span>Working</span>
-                <svg class="ic schev" aria-hidden="true"><use href="#ic-chev"/></svg>
-              </button>
-            </div>
-            <div class="srcrow">
-              <button class="srcmain" type="button" data-toast="Kouhi Picks, our own site source, 12 reading lists">
-                <span class="sicon"><svg class="ic" aria-hidden="true"><use href="#ic-globe"/></svg></span>
-                <span class="sinfo"><span class="sname"><span>Kouhi Picks</span></span><span class="smeta">Own site, English, v1</span></span>
-                <span class="statusline ok"><span class="state-dot ok"></span>Working</span>
-                <svg class="ic schev" aria-hidden="true"><use href="#ic-chev"/></svg>
-              </button>
-            </div>
-            <div class="srcrow">
-              <button class="srcmain" type="button" data-toast="Elm Street OPDS, online catalogue, 840 titles">
-                <span class="sicon"><svg class="ic" aria-hidden="true"><use href="#ic-compass"/></svg></span>
-                <span class="sinfo"><span class="sname"><span>Elm Street OPDS</span></span><span class="smeta">OPDS catalogue, English, v1.2</span></span>
-                <span class="statusline ok"><span class="state-dot ok"></span>Working</span>
-                <svg class="ic schev" aria-hidden="true"><use href="#ic-chev"/></svg>
-              </button>
-            </div>
-          </div>
-
-          <div class="srcgroup">
-            <div class="srcgroup-head"><b>Feeds</b><span>2 sources</span></div>
-            <div class="srcrow">
-              <button class="srcmain" type="button" data-toast="The Quiet Chapter, RSS feed, new essays on Fridays">
-                <span class="sicon"><svg class="ic" aria-hidden="true"><use href="#ic-rss"/></svg></span>
-                <span class="sinfo"><span class="sname"><span>The Quiet Chapter</span></span><span class="smeta">Feed, English, RSS 2.0</span></span>
-                <span class="statusline ok"><span class="state-dot ok"></span>Working</span>
-                <svg class="ic schev" aria-hidden="true"><use href="#ic-chev"/></svg>
-              </button>
-            </div>
-            <div class="srcrow">
-              <button class="srcmain" type="button" data-toast="Paper &amp; Thread, Atom feed, serialised novel, updates weekly">
-                <span class="sicon"><svg class="ic" aria-hidden="true"><use href="#ic-rss"/></svg></span>
-                <span class="sinfo"><span class="sname"><span>Paper &amp; Thread</span></span><span class="smeta">Feed, English, Atom</span></span>
-                <span class="statusline ok"><span class="state-dot ok"></span>Working</span>
-                <svg class="ic schev" aria-hidden="true"><use href="#ic-chev"/></svg>
-              </button>
-            </div>
-          </div>
-          <p class="note" style="padding:4px 20px 0">Every row says what it is, its language and version, and whether it works. A failing source says why and offers the next step.</p>
+          <nav class="nav" aria-label="Main">
+            <a class="nitem" href="directions/D-impression.html#library"><svg class="ic" aria-hidden="true"><use href="#ic-book"/></svg>Library</a>
+            <button class="nitem on" type="button" aria-current="page" data-nav="discover"><svg class="ic" aria-hidden="true"><use href="#ic-compass"/></svg>Discover</button>
+            <button class="addbtn" type="button" aria-label="Add a title or source" data-nav="add"><span><svg class="ic" aria-hidden="true"><use href="#ic-plus"/></svg></span></button>
+            <button class="nitem" type="button" data-nav="history"><svg class="ic" aria-hidden="true"><use href="#ic-history"/></svg>History</button>
+            <button class="nitem" type="button" data-nav="settings"><svg class="ic" aria-hidden="true"><use href="#ic-gear"/></svg>Settings</button>
+          </nav>
         </div>
 
-        <nav class="nav" aria-label="Main">
-          <a class="nitem" href="directions/D-impression.html#library"><svg class="ic" aria-hidden="true"><use href="#ic-book"/></svg>Library</a>
-          <button class="nitem on" type="button" aria-current="page" data-nav="discover"><svg class="ic" aria-hidden="true"><use href="#ic-compass"/></svg>Discover</button>
-          <button class="addbtn" type="button" aria-label="Add a title or source" data-nav="add"><span><svg class="ic" aria-hidden="true"><use href="#ic-plus"/></svg></span></button>
-          <button class="nitem" type="button" data-nav="history"><svg class="ic" aria-hidden="true"><use href="#ic-history"/></svg>History</button>
-          <button class="nitem" type="button" data-nav="settings"><svg class="ic" aria-hidden="true"><use href="#ic-gear"/></svg>Settings</button>
-        </nav>
+        <div class="srcview" id="discSource" hidden>
+          <div class="srcbar">
+            <button class="ibtn" id="srcBack" type="button" aria-label="Back to Discover"><svg class="ic" aria-hidden="true"><use href="#ic-back"/></svg></button>
+            <div class="srcbar-title"><b id="srcName">Tidepool Scanlations</b><span id="srcMeta">Plugin, English, v0.9.8</span></div>
+            <button class="ibtn" id="srcMore" type="button" aria-label="Source options"><svg class="ic" aria-hidden="true"><use href="#ic-more"/></svg></button>
+          </div>
+          <div class="srcsearch" id="srcSearchRow">
+            <label class="sfield" for="srcSearch">
+              <svg class="ic" aria-hidden="true"><use href="#ic-search"/></svg>
+              <input id="srcSearch" type="search" placeholder="Search Tidepool Scanlations" autocomplete="off" spellcheck="false" enterkeyhint="search">
+            </label>
+            <button class="sfclear" id="srcClear" type="button" aria-label="Clear search" hidden><svg class="ic" aria-hidden="true"><use href="#ic-close"/></svg></button>
+          </div>
+          <div class="seg srcseg" id="srcTabs" role="group" aria-label="Browse sections"></div>
+          <div class="scroll srcscroll" id="srcScroll">
+            <div id="srcBody"></div>
+          </div>
+          <div class="srcfoot">
+            <p class="srcfoot-note" id="srcFootNote"></p>
+            <div class="srcfoot-acts" id="srcFootActs"></div>
+          </div>
+        </div>
+
         <div class="toast" role="status" aria-live="polite"></div>
         <div class="gesture" aria-hidden="true"></div>
       </div></div>
-      <p class="hint">Discover. Tap the refresh icon to check sources, or a row for its details. Kaze Anime shows the honest failing state with three next steps.</p>
+      <p class="hint">Discover. The list is the shelf of sources; tap a working row to open that source's own content, search and browse pages. Kaze Anime shows the honest failing state with three next steps.</p>
     </section>
 
     <!-- ============ TITLE DETAILS ============ -->
@@ -1746,6 +1928,7 @@
   /* ---------- screen switching ---------- */
   function go(name, updateHash){
     if (!screens.some(s => s.dataset.screen === name)) return;
+    if (name === 'discover') closeSource(false);
     tabs.forEach(t => {
       const on = t.dataset.screen === name;
       t.classList.toggle('on', on);
@@ -1939,6 +2122,406 @@
     updateSelect(true);
   }
 
+  /* ---------- discover sources: each source opens its own content ---------- */
+  const discList = document.getElementById('discList');
+  const discSource = document.getElementById('discSource');
+  const srcPhone = discSource ? discSource.closest('.phone') : null;
+  const srcBack = document.getElementById('srcBack');
+  const srcMore = document.getElementById('srcMore');
+  const srcName = document.getElementById('srcName');
+  const srcMeta = document.getElementById('srcMeta');
+  const srcSearchRow = document.getElementById('srcSearchRow');
+  const srcSearch = document.getElementById('srcSearch');
+  const srcClear = document.getElementById('srcClear');
+  const srcTabs = document.getElementById('srcTabs');
+  const srcBody = document.getElementById('srcBody');
+  const srcScroll = document.getElementById('srcScroll');
+  const srcFootNote = document.getElementById('srcFootNote');
+  const srcFootActs = document.getElementById('srcFootActs');
+
+  const escHtml = s => String(s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+  const srcCover = id => '<svg viewBox="0 0 104 146" aria-hidden="true"><use href="#' + id + '"/></svg>';
+  const srcChev = '<svg class="ic schev" aria-hidden="true"><use href="#ic-chev"/></svg>';
+
+  const repoPlugins = [
+    { id: 'golden', name: 'Golden Grove Books', type: 'Novel', lang: 'English', version: '2.4.1', installed: true },
+    { id: 'tidepool', name: 'Tidepool Scanlations', type: 'Manga', lang: 'English', version: '0.9.8', installed: true },
+    { id: 'kaze', name: 'Kaze Anime', type: 'Anime', lang: 'Japanese', version: '1.1.2', installed: true, update: '1.1.3' },
+    { id: 'bellflower', name: 'Bellflower Video', type: 'Anime', lang: 'English', version: '0.8.2', installed: false },
+    { id: 'ink', name: 'Ink & Ether', type: 'Novel', lang: 'English', version: '1.3.0', installed: false },
+    { id: 'koi', name: 'Koi Pond Comics', type: 'Manga', lang: 'Japanese', version: '0.6.4', installed: false },
+    { id: 'lanternfish', name: 'Lanternfish Novels', type: 'Novel', lang: 'English', version: '2.2.0', installed: false },
+    { id: 'mosslight', name: 'Mosslight Manga', type: 'Manga', lang: 'English', version: '0.7.1', installed: false },
+    { id: 'aster', name: 'Aster Anime', type: 'Anime', lang: 'Japanese', version: '1.4.2', installed: false },
+    { id: 'tidal', name: 'Tidal Page', type: 'Manga', lang: 'Indonesian', version: '0.5.9', installed: false },
+    { id: 'veranda', name: 'Veranda Books', type: 'Novel', lang: 'French', version: '1.1.0', installed: false },
+    { id: 'wisteria', name: 'Wisteria Drama', type: 'Donghua', lang: 'Chinese', version: '0.9.3', installed: false },
+    { id: 'kite', name: 'Kite Tales', type: 'Novel', lang: 'Japanese', version: '0.4.8', installed: false },
+    { id: 'lantern-drama', name: 'Lantern Drama', type: 'Film', lang: 'Korean', version: '0.6.0', installed: false }
+  ];
+
+  const elmBooks = [
+    { letter: 'S', title: 'The Salt Almanac', author: 'Toma Iles', meta: 'EPUB, 1.2 MB', tags: ['Fiction', 'History'], toast: 'Opening The Salt Almanac from Elm Street OPDS' },
+    { letter: 'F', title: 'Field Notes from the North', author: 'Margit Halden', meta: 'EPUB, 0.8 MB', tags: ['Essays'], toast: 'Opening Field Notes from the North from Elm Street OPDS' },
+    { letter: 'A', title: 'A Small Book of Tides', author: 'Jun Mori', meta: 'EPUB, 0.6 MB', tags: ['Poetry'], toast: 'Opening A Small Book of Tides from Elm Street OPDS' },
+    { letter: 'P', title: 'The Paper Observatory', author: 'Elian Voss', meta: 'EPUB, 2.1 MB', tags: ['Fiction', 'History'], toast: 'Opening The Paper Observatory from Elm Street OPDS' }
+  ];
+  const elmSubjects = [['Fiction', 212], ['Poetry', 64], ['History', 98], ['Children', 140], ['Mystery', 176], ['Essays', 150]];
+
+  const SOURCES = {
+    local: {
+      name: 'Local files', meta: 'Folder, English, v1.0', foot: 'checked 09:41',
+      options: 'Folder options: rescan, add a folder, remove folder',
+      sections: [{
+        head: 'Watched folders', meta: '128 files',
+        rows: [
+          { icon: 'ic-folder', title: 'Books', sub: '34 files, EPUB and PDF', toast: 'Opening Books, 34 files' },
+          { icon: 'ic-folder', title: 'Manga', sub: '41 files, CBZ', toast: 'Opening Manga, 41 files' },
+          { icon: 'ic-folder', title: 'Video', sub: '53 files, MP4 and MKV', toast: 'Opening Video, 53 files' }
+        ],
+        note: 'Kouhi watches these three folders; new files appear here and in the library.'
+      }],
+      actions: [['Rescan', 'Rescanned Local files: 128 files, 2 new'], ['Manage folders', 'Folder settings: add or remove watched folders, choose how often to scan']]
+    },
+    golden: {
+      name: 'Golden Grove Books', meta: 'Plugin, English, v2.4.1', foot: 'checked 09:41',
+      options: 'Golden Grove Books options: update plugin, source settings, open in browser, remove source',
+      kind: 'items', search: 'Search Golden Grove Books',
+      tabs: [{ key: 'popular', label: 'Popular' }, { key: 'latest', label: 'Latest' }, { key: 'genres', label: 'Genres' }],
+      items: [
+        { cover: 'cover-orchard', title: 'The Glass Orchard', author: 'Ilse Marchetti', stat: '24 chapters, ongoing', latest: 'Ch. 24, The Last Unlit Lamp (2 days ago)', fresh: 2, tags: ['Literary fantasy', 'Drama', 'Family'], inLib: true, open: 'Opening The Glass Orchard from Golden Grove Books' },
+        { cover: 'cover-salt', title: 'Salt & Ember', author: 'Yara Benítez', stat: '31 chapters, ongoing', latest: 'Ch. 31, The Kiln Cools (yesterday)', fresh: 1, tags: ['Fantasy', 'Adventure'], inLib: true, open: 'Opening Salt & Ember from Golden Grove Books' },
+        { cover: 'cover-paper', title: 'A House of Paper', author: 'Sena Vale', stat: '18 chapters, completed', latest: 'Completed at Ch. 18 (4 days ago)', fresh: 3, tags: ['Literary fantasy', 'Mystery'], inLib: false, open: 'Opening A House of Paper from Golden Grove Books' },
+        { cover: 'cover-moth', title: 'Moth Season', author: 'Tobias Marr', stat: '22 chapters, ongoing', latest: 'Ch. 22, The Lamp Wing (6 days ago)', fresh: 4, tags: ['Drama', 'Romance'], inLib: false, open: 'Opening Moth Season from Golden Grove Books' }
+      ],
+      actions: [['Update', 'Golden Grove Books is current, v2.4.1'], ['Settings', 'Golden Grove Books settings: language, mirror, chapter formatting'], ['Open site', 'Opening Golden Grove Books in the browser']]
+    },
+    tidepool: {
+      name: 'Tidepool Scanlations', meta: 'Plugin, English, v0.9.8', foot: 'checked 09:41',
+      options: 'Tidepool Scanlations options: update plugin, source settings, open in browser, remove source',
+      kind: 'items', search: 'Search Tidepool Scanlations',
+      tabs: [{ key: 'popular', label: 'Popular' }, { key: 'latest', label: 'Latest' }, { key: 'genres', label: 'Genres' }],
+      items: [
+        { cover: 'cover-nine', title: 'Nine Tides of Sora', author: 'Rin Amagi', stat: '85 chapters, ongoing', latest: 'Ch. 12, The Ninth Tide (2 days ago)', fresh: 3, tags: ['Fantasy', 'Adventure', 'Drama'], inLib: true, open: 'Opening Nine Tides of Sora from Tidepool Scanlations' },
+        { cover: 'cover-harbour', title: 'Harbour Lights', author: 'Nao Serizawa', stat: '34 chapters, ongoing', latest: 'Ch. 34, Low Water (yesterday)', fresh: 2, tags: ['Drama', 'Slice of life'], inLib: false, open: 'Opening Harbour Lights from Tidepool Scanlations' },
+        { cover: 'cover-coral', title: 'Coral in Winter', author: 'Hana Oki', stat: '9 chapters, ongoing', latest: 'Ch. 9, First Frost (today)', fresh: 1, tags: ['Fantasy', 'Mystery'], inLib: false, open: 'Opening Coral in Winter from Tidepool Scanlations' },
+        { cover: 'cover-map', title: "The Cartographer's Daughter", author: 'Mei Kanzaki', stat: '52 chapters, completed', latest: 'Final chapter, Ch. 52 (5 days ago)', fresh: 4, tags: ['Adventure', 'Historical', 'Fantasy'], inLib: false, open: "Opening The Cartographer's Daughter from Tidepool Scanlations" }
+      ],
+      actions: [['Update', 'Tidepool Scanlations is current, v0.9.8'], ['Settings', 'Tidepool Scanlations settings: language, chapter order, advanced'], ['Open site', 'Opening Tidepool Scanlations in the browser']]
+    },
+    repo: {
+      name: 'Kouhi Extensions', meta: 'Plugin repo, English, main', foot: 'checked 09:41',
+      options: 'Kouhi Extensions options: refresh, repo settings, open repo, remove repo',
+      kind: 'repo', search: 'Search 14 plugins',
+      tabs: [{ key: 'all', label: 'All' }, { key: 'installed', label: 'Installed' }, { key: 'updates', label: 'Updates' }],
+      actions: [['Refresh', 'Refreshed Kouhi Extensions, 14 plugins listed'], ['Open repo', 'Opening the Kouhi Extensions repository in the browser']]
+    },
+    picks: {
+      name: 'Kouhi Picks', meta: 'Own site, English, v1', foot: 'checked 09:41',
+      options: 'Kouhi Picks options: refresh lists, open site, remove source',
+      sections: [{
+        head: 'Reading lists', meta: '6 lists, updated 21 Dec 2026',
+        rows: [
+          { icon: 'ic-book', title: 'Quiet books for loud weeks', sub: '6 titles, updated 20 Dec 2026', toast: 'Opening reading list Quiet books for loud weeks, 6 titles' },
+          { icon: 'ic-book', title: 'Manga that starts slow', sub: '5 titles, updated 18 Dec 2026', toast: 'Opening reading list Manga that starts slow, 5 titles' },
+          { icon: 'ic-display', title: 'Short films for a rainy evening', sub: '4 films, updated 14 Dec 2026', toast: 'Opening reading list Short films for a rainy evening, 4 films' },
+          { icon: 'ic-file', title: 'Essays on reading', sub: '7 essays, updated 11 Dec 2026', toast: 'Opening reading list Essays on reading, 7 essays' },
+          { icon: 'ic-book', title: 'Winter serials', sub: '5 titles, updated 8 Dec 2026', toast: 'Opening reading list Winter serials, 5 titles' },
+          { icon: 'ic-tag', title: 'First chapters', sub: '8 titles, updated 3 Dec 2026', toast: 'Opening reading list First chapters, 8 titles' }
+        ],
+        note: 'Our own site source: the lists are fetched from the site when it updates.'
+      }],
+      actions: [['Refresh', 'Kouhi Picks is current, 6 lists'], ['Open site', 'Opening Kouhi Picks in the browser']]
+    },
+    elm: {
+      name: 'Elm Street OPDS', meta: 'OPDS catalogue, English, v1.2', foot: 'checked 09:41',
+      options: 'Elm Street OPDS options: refresh catalogue, open in browser, remove catalogue',
+      kind: 'elm', search: 'Search 840 titles',
+      tabs: [{ key: 'new', label: 'New' }, { key: 'subjects', label: 'Subjects' }],
+      actions: [['Refresh', 'Refreshed Elm Street OPDS, 840 titles'], ['Open catalogue', 'Opening Elm Street OPDS in the browser']]
+    },
+    quiet: {
+      name: 'The Quiet Chapter', meta: 'Feed, English, RSS 2.0', foot: 'checked 09:41',
+      options: 'The Quiet Chapter options: refresh feed, mark all read, open feed, remove feed',
+      sections: [{
+        head: 'Latest essays', meta: '5 entries, checked 09:41',
+        rows: [
+          { icon: 'ic-file', title: 'On rereading in winter', sub: '19 Dec 2026, 6 min read', isNew: true, toast: 'Opening essay On rereading in winter, 6 min read' },
+          { icon: 'ic-file', title: 'The case for a small shelf', sub: '12 Dec 2026, 4 min read', toast: 'Opening essay The case for a small shelf, 4 min read' },
+          { icon: 'ic-file', title: 'What a chapter break is for', sub: '5 Dec 2026, 7 min read', toast: 'Opening essay What a chapter break is for, 7 min read' },
+          { icon: 'ic-file', title: 'Notes on quiet books', sub: '28 Nov 2026, 5 min read', toast: 'Opening essay Notes on quiet books, 5 min read' },
+          { icon: 'ic-file', title: 'A year of reading slowly', sub: '21 Nov 2026, 8 min read', toast: 'Opening essay A year of reading slowly, 8 min read' }
+        ],
+        note: 'New essays arrive on Fridays; the next issue is due 26 Dec.'
+      }],
+      actions: [['Refresh', 'The Quiet Chapter: no new essays since Friday'], ['Open feed', 'Opening The Quiet Chapter in the browser']]
+    },
+    paper: {
+      name: 'Paper & Thread', meta: 'Feed, English, Atom', foot: 'checked 09:41',
+      options: 'Paper & Thread options: refresh feed, mark all read, open feed, remove feed',
+      sections: [{
+        head: 'Chapters', meta: '5 entries, updated weekly',
+        rows: [
+          { mono: '41', title: 'Chapter 41: Iron and Indigo', sub: '20 Dec 2026, 12 min read', isNew: true, toast: 'Opening Chapter 41: Iron and Indigo in the reading layout' },
+          { mono: '40', title: 'Chapter 40: The Dye Yard', sub: '13 Dec 2026, 10 min read', toast: 'Opening Chapter 40: The Dye Yard in the reading layout' },
+          { mono: '39', title: 'Chapter 39: A Bolt of Grey', sub: '6 Dec 2026, 11 min read', toast: 'Opening Chapter 39: A Bolt of Grey in the reading layout' },
+          { mono: '38', title: "Chapter 38: The Weaver's Debt", sub: '29 Nov 2026, 9 min read', toast: "Opening Chapter 38: The Weaver's Debt in the reading layout" },
+          { mono: '37', title: 'Chapter 37: What the Loom Kept', sub: '22 Nov 2026, 10 min read', toast: 'Opening Chapter 37: What the Loom Kept in the reading layout' }
+        ],
+        note: 'Serialised novel, one chapter each Sunday. The newest five entries are shown.'
+      }],
+      actions: [['Refresh', 'Paper & Thread: no new chapter since Sunday 20 Dec'], ['Open feed', 'Opening Paper & Thread in the browser']]
+    }
+  };
+
+  let srcState = { id: null, tab: null, query: '', genre: null };
+  let lastSrcTrigger = null;
+
+  function srcEmpty(title, line, icon) {
+    return '<div class="srcempty"><svg class="ic" aria-hidden="true"><use href="#' + (icon || 'ic-search') + '"/></svg><b>' + escHtml(title) + '</b><p>' + escHtml(line) + '</p></div>';
+  }
+
+  function itemRow(r, latest) {
+    return '<button class="srow" type="button" data-toast="' + escHtml(r.open) + '">' +
+      '<span class="scv">' + srcCover(r.cover) + '</span>' +
+      '<span class="sib"><b>' + escHtml(r.title) + '</b>' +
+      '<span class="sby">' + escHtml(r.author) + '</span>' +
+      '<span class="sstat">' + escHtml(latest ? r.latest : r.stat) + '</span></span>' +
+      '<span class="sir">' + (r.inLib ? '<span class="inlib">In library</span>' : '') + srcChev + '</span>' +
+      '</button>';
+  }
+
+  function genericRow(r) {
+    var tile;
+    if (r.cover) tile = '<span class="scv">' + srcCover(r.cover) + '</span>';
+    else if (r.mono) tile = '<span class="scv mono" aria-hidden="true">' + escHtml(r.mono) + '</span>';
+    else tile = '<span class="sic"><svg class="ic" aria-hidden="true"><use href="#' + r.icon + '"/></svg></span>';
+    return '<button class="srow" type="button" data-toast="' + escHtml(r.toast) + '">' + tile +
+      '<span class="sib"><b>' + escHtml(r.title) + (r.isNew ? ' <span class="newbadge">New</span>' : '') + '</b>' +
+      '<span class="sby">' + escHtml(r.sub) + '</span>' +
+      (r.stat ? '<span class="sstat">' + escHtml(r.stat) + '</span>' : '') + '</span>' +
+      '<span class="sir">' + (r.inLib ? '<span class="inlib">In library</span>' : '') + srcChev + '</span>' +
+      '</button>';
+  }
+
+  function pluginRow(p) {
+    var act;
+    if (p.update) act = '<button class="quiet pbtn update" type="button" data-update="' + escHtml(p.id) + '" aria-label="Update ' + escHtml(p.name) + ' to version ' + escHtml(p.update) + '">Update</button>';
+    else if (p.installed) act = '<span class="installed"><svg class="ic" aria-hidden="true"><use href="#ic-check"/></svg>Installed</span>';
+    else act = '<button class="quiet pbtn" type="button" data-install="' + escHtml(p.id) + '" aria-label="Install ' + escHtml(p.name) + ' version ' + escHtml(p.version) + '">Install</button>';
+    return '<div class="prow">' +
+      '<span class="scv mono" aria-hidden="true">' + escHtml(p.name.charAt(0)) + '</span>' +
+      '<span class="sib"><b>' + escHtml(p.name) + '</b><span class="sby">' + escHtml(p.type + ' plugin, ' + p.lang + ', v' + p.version) + '</span></span>' +
+      act + '</div>';
+  }
+
+  function elmRow(r) {
+    return '<button class="srow" type="button" data-toast="' + escHtml(r.toast) + '">' +
+      '<span class="scv mono" aria-hidden="true">' + escHtml(r.letter) + '</span>' +
+      '<span class="sib"><b>' + escHtml(r.title) + '</b><span class="sby">' + escHtml(r.author) + '</span><span class="sstat">' + escHtml(r.meta) + '</span></span>' +
+      '<span class="sir">' + srcChev + '</span></button>';
+  }
+
+  function renderItems(d) {
+    const q = srcState.query.trim();
+    if (q) {
+      const ql = q.toLowerCase();
+      const list = d.items.filter(r => (r.title + ' ' + r.author + ' ' + r.tags.join(' ')).toLowerCase().indexOf(ql) !== -1);
+      if (!list.length) return srcEmpty('No titles match "' + q + '"', 'Try a shorter word or check the spelling.');
+      return '<div class="ssec"><b>Search results</b><span>' + list.length + ' found</span></div><div class="slist">' + list.map(r => itemRow(r, false)).join('') + '</div>';
+    }
+    if (srcState.tab === 'genres') {
+      const counts = {};
+      d.items.forEach(r => r.tags.forEach(t => { counts[t] = (counts[t] || 0) + 1; }));
+      const names = Object.keys(counts).sort((a, b) => a.localeCompare(b));
+      let html = '<div class="ssec"><b>Genres</b><span>Pick one to filter</span></div><div class="genrelist">' +
+        names.map(t => '<button class="genre" type="button" data-genre="' + escHtml(t) + '" aria-pressed="' + (srcState.genre === t ? 'true' : 'false') + '">' + escHtml(t) + ' <span>' + counts[t] + '</span></button>').join('') + '</div>';
+      if (srcState.genre) {
+        const list = d.items.filter(r => r.tags.indexOf(srcState.genre) !== -1);
+        html += '<div class="ssec"><b>' + escHtml(srcState.genre) + '</b><span>' + list.length + ' titles</span></div><div class="slist">' + list.map(r => itemRow(r, false)).join('') + '</div>';
+      } else {
+        html += '<p class="srcnote center">Pick a genre to see matching titles from ' + escHtml(d.name) + '.</p>';
+      }
+      return html;
+    }
+    const latest = srcState.tab === 'latest';
+    const list = latest ? d.items.slice().sort((a, b) => a.fresh - b.fresh) : d.items;
+    const head = latest ? 'Latest updates' : 'Popular now';
+    return '<div class="ssec"><b>' + head + '</b><span>' + list.length + ' titles</span></div><div class="slist">' + list.map(r => itemRow(r, latest)).join('') + '</div>';
+  }
+
+  function renderRepo() {
+    const q = srcState.query.trim();
+    const ql = q.toLowerCase();
+    if (q) {
+      const list = repoPlugins.filter(p => (p.name + ' ' + p.type + ' plugin ' + p.lang).toLowerCase().indexOf(ql) !== -1);
+      if (!list.length) return srcEmpty('No plugins match "' + q + '"', 'Try a plugin name, a type or a language.');
+      return '<div class="ssec"><b>Search results</b><span>' + list.length + ' found</span></div><div class="slist">' + list.map(pluginRow).join('') + '</div>';
+    }
+    const installedCount = repoPlugins.filter(p => p.installed).length;
+    const tab = srcState.tab || 'all';
+    let list = repoPlugins.slice();
+    if (tab === 'installed') list = repoPlugins.filter(p => p.installed);
+    if (tab === 'updates') list = repoPlugins.filter(p => p.update);
+    let head, meta;
+    if (tab === 'all') { head = 'All plugins'; meta = repoPlugins.length + ' plugins, ' + installedCount + ' installed'; }
+    else if (tab === 'installed') { head = 'Installed'; meta = installedCount + ' installed'; }
+    else { head = 'Updates'; meta = list.length ? list.length + ' update ready' : 'Up to date'; }
+    let html = '<div class="ssec"><b>' + head + '</b><span>' + meta + '</span></div>';
+    if (tab === 'updates' && !list.length) return html + srcEmpty('Every installed plugin is up to date', 'When an update appears, it shows here first.', 'ic-check');
+    html += '<div class="slist">' + list.map(pluginRow).join('') + '</div>';
+    if (tab === 'updates') html += '<p class="srcnote">Updating replaces the plugin with the new version and keeps its library and history.</p>';
+    return html;
+  }
+
+  function renderElm() {
+    const q = srcState.query.trim();
+    const ql = q.toLowerCase();
+    if (q) {
+      const list = elmBooks.filter(r => (r.title + ' ' + r.author + ' ' + r.tags.join(' ')).toLowerCase().indexOf(ql) !== -1);
+      if (!list.length) return srcEmpty('No titles match "' + q + '"', 'Try a shorter word or check the spelling.');
+      return '<div class="ssec"><b>Search results</b><span>' + list.length + ' found</span></div><div class="slist">' + list.map(elmRow).join('') + '</div>';
+    }
+    if (srcState.tab === 'subjects') {
+      return '<div class="ssec"><b>Subjects</b><span>840 titles</span></div><div class="genrelist">' +
+        elmSubjects.map(s => '<button class="genre" type="button" data-toast="Browsing ' + escHtml(s[0]) + ' in Elm Street OPDS, ' + s[1] + ' titles">' + escHtml(s[0]) + ' <span>' + s[1] + '</span></button>').join('') +
+        '</div><p class="srcnote center">Pick a subject to browse it in this catalogue.</p>';
+    }
+    return '<div class="ssec"><b>New this week</b><span>4 titles</span></div><div class="slist">' + elmBooks.map(elmRow).join('') + '</div><p class="srcnote">The newest additions to the catalogue; search looks across the whole catalogue.</p>';
+  }
+
+  function renderSections(d) {
+    return d.sections.map(sec => '<div class="ssec"><b>' + escHtml(sec.head) + '</b><span>' + escHtml(sec.meta) + '</span></div>' +
+      '<div class="slist">' + sec.rows.map(genericRow).join('') + '</div>' +
+      (sec.note ? '<p class="srcnote">' + escHtml(sec.note) + '</p>' : '')).join('');
+  }
+
+  function renderSrcBodyHtml() {
+    const d = SOURCES[srcState.id];
+    if (!d) return '';
+    if (d.kind === 'items') return renderItems(d);
+    if (d.kind === 'repo') return renderRepo(d);
+    if (d.kind === 'elm') return renderElm(d);
+    return renderSections(d);
+  }
+
+  function redrawSource(keepScroll) {
+    const top = srcScroll.scrollTop;
+    srcBody.innerHTML = renderSrcBodyHtml();
+    srcScroll.scrollTop = keepScroll ? top : 0;
+  }
+
+  function renderSrcTabs(d) {
+    if (!d.tabs || !d.tabs.length) { srcTabs.hidden = true; srcTabs.innerHTML = ''; return; }
+    srcTabs.hidden = false;
+    srcTabs.className = 'seg srcseg' + (d.tabs.length === 2 ? ' cols2' : '');
+    srcTabs.innerHTML = d.tabs.map(t => '<button class="segbtn" type="button" data-src-tab="' + escHtml(t.key) + '" aria-pressed="' + (srcState.tab === t.key ? 'true' : 'false') + '">' + escHtml(t.label) + '</button>').join('');
+  }
+
+  function clearSrcSearch() {
+    srcSearch.value = '';
+    srcState.query = '';
+    srcClear.hidden = true;
+    redrawSource(false);
+    srcSearch.focus();
+  }
+
+  function openSource(id, opts) {
+    const d = SOURCES[id];
+    if (!d || !discSource) return;
+    const active = document.activeElement;
+    lastSrcTrigger = active && active.closest ? active.closest('[data-src], [data-open-src]') : null;
+    srcState = { id: id, tab: opts && opts.tab ? opts.tab : (d.tabs ? d.tabs[0].key : null), query: '', genre: null };
+    srcName.textContent = d.name;
+    srcMeta.textContent = d.meta;
+    srcMore.dataset.toast = d.options;
+    srcSearchRow.hidden = !d.search;
+    srcSearch.value = '';
+    srcClear.hidden = true;
+    if (d.search) { srcSearch.placeholder = d.search; srcSearch.setAttribute('aria-label', d.search); }
+    renderSrcTabs(d);
+    srcFootNote.innerHTML = '<span class="statusline ok"><span class="state-dot ok"></span>Working</span><span>' + escHtml(d.foot) + '</span>';
+    srcFootActs.innerHTML = d.actions.map(a => '<button class="quiet" type="button" data-toast="' + escHtml(a[1]) + '">' + escHtml(a[0]) + '</button>').join('');
+    redrawSource(false);
+    discList.hidden = true;
+    discSource.hidden = false;
+    srcBack.focus({ preventScroll: true });
+  }
+
+  function closeSource(focusIt) {
+    if (!discSource || discSource.hidden) return;
+    discSource.hidden = true;
+    discList.hidden = false;
+    if (focusIt && lastSrcTrigger && document.contains(lastSrcTrigger)) lastSrcTrigger.focus({ preventScroll: true });
+  }
+
+  if (discSource) {
+    document.querySelectorAll('.srcmain[data-src]').forEach(btn => btn.addEventListener('click', () => openSource(btn.dataset.src)));
+    srcBack.addEventListener('click', () => closeSource(true));
+    srcTabs.addEventListener('click', e => {
+      const b = e.target.closest('[data-src-tab]');
+      if (!b) return;
+      const d = SOURCES[srcState.id];
+      srcState.tab = b.dataset.srcTab;
+      srcState.genre = null;
+      renderSrcTabs(d);
+      redrawSource(false);
+    });
+    srcBody.addEventListener('click', e => {
+      const g = e.target.closest('[data-genre]');
+      if (g) {
+        srcState.genre = srcState.genre === g.dataset.genre ? null : g.dataset.genre;
+        const top = srcScroll.scrollTop;
+        srcBody.innerHTML = renderSrcBodyHtml();
+        srcScroll.scrollTop = top;
+        return;
+      }
+      const ins = e.target.closest('[data-install]');
+      if (ins) {
+        const p = repoPlugins.find(x => x.id === ins.dataset.install);
+        if (!p || p.installed) return;
+        p.installed = true;
+        showToast(srcPhone, 'Installed ' + p.name + ' v' + p.version + '.');
+        redrawSource(true);
+        return;
+      }
+      const upd = e.target.closest('[data-update]');
+      if (upd) {
+        const p = repoPlugins.find(x => x.id === upd.dataset.update);
+        if (!p || !p.update) return;
+        p.version = p.update;
+        p.update = null;
+        showToast(srcPhone, p.name + ' updated to v' + p.version + '. Retry it from Discover.');
+        if (p.id === 'kaze') {
+          const km = document.getElementById('kazeMeta');
+          if (km) km.textContent = 'Plugin, Japanese, v' + p.version;
+          const kp = document.querySelector('#kazeRow .failbox p');
+          if (kp) kp.innerHTML = '<b>Updated to v' + escHtml(p.version) + '.</b> The new plugin is installed. Retry to check the site again.';
+          const kb = document.querySelector('#kazeRow [data-open-src]');
+          if (kb) {
+            kb.removeAttribute('data-open-src');
+            kb.dataset.toast = 'Kaze Anime v' + p.version + ' is installed. Retry to check the site again.';
+            kb.textContent = 'Updated to v' + p.version;
+          }
+        }
+        redrawSource(true);
+      }
+    });
+    srcSearch.addEventListener('input', () => {
+      srcState.query = srcSearch.value;
+      srcClear.hidden = !srcSearch.value;
+      redrawSource(false);
+    });
+    srcClear.addEventListener('click', clearSrcSearch);
+    document.addEventListener('click', e => {
+      const o = e.target.closest('[data-open-src]');
+      if (!o) return;
+      e.preventDefault();
+      go('discover', true);
+      openSource(o.dataset.openSrc, { tab: 'updates' });
+    });
+  }
+
   /* ---------- tabs, keyboard, escape ---------- */
   tabs.forEach(tab => tab.addEventListener('click', () => go(tab.dataset.screen, true)));
   tabs.forEach((tab, index) => tab.addEventListener('keydown', e => {
@@ -1953,6 +2536,10 @@
     if (e.key !== 'Escape') return;
     const active = document.querySelector('.screen.active');
     const name = active ? active.dataset.screen : '';
+    if (name === 'discover' && discSource && !discSource.hidden) {
+      if (srcState.query) clearSrcSearch(); else closeSource(true);
+      return;
+    }
     if (name === 'select' && !selMode.hidden) { closeSelect(true); return; }
     if (name === 'reading' && !readSheet.hidden) { closeRead(true); return; }
     if (name === 'add' && !addSheet.hidden) { closeAdd(true); return; }
