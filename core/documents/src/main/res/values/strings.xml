@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="pdf_password_required">This PDF needs a password.</string>
+    <string name="pdf_wrong_password">The password is wrong.</string>
+    <string name="pdf_damaged">This PDF is damaged or uses a feature that cannot be read.</string>
+    <string name="pdf_out_of_memory">This PDF needs more memory than this device can give.</string>
+    <string name="pdf_no_text">This PDF has no searchable text. Its pages are images.</string>
+    <string name="pdf_too_large">This PDF is too large to search. Its pages can still be read.</string>
+    <string name="pdf_time_limit">Reading the text took too long, so search covers only part of this PDF.</string>
+</resources>
