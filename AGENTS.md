@@ -22,7 +22,8 @@ Then start. Exception: new UI needs a mockup and the owner's approval first.
 - Only that task's folders. Need to go outside: say why and ask.
 - Write tests together with the code.
 - Run `bash tools/check-rules.sh` before committing.
-- Bugs outside the task: report them, do not change them.
+- Small mistakes you notice while working or testing are fixed in the same task, even when the owner's test list or an FR acceptance criterion does not mention them (K-15). Never only report or log them.
+- Bugs outside the task folders that are not small: report them, do not change them.
 
 Work locally: commit after each small step, **do not push each commit**. Build only on GitHub, never on the phone.
 

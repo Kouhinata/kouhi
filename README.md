@@ -22,6 +22,7 @@ Read all of them every time you start work. One violation = the work is rejected
 | K-12 | The AI tests its own work on the Antigem virtual screen before saying it is done, never on the owner's main screen. | Screenshots from the virtual screen |
 | K-13 | Do not add notes or log entries to documents for small changes. | Document diff |
 | K-14 | Rules clash or the request has two meanings: stop and ask one clear question. | - |
+| K-15 | Fix small mistakes you notice while working or testing, even when the owner's test list or an FR acceptance criterion does not mention them. Do not only log them. | Fix in the same task + Antigem proof |
 
 ## How to work
 

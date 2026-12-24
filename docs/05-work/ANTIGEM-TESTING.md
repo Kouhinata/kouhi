@@ -12,7 +12,7 @@ Operate it with whatever tools Antigem provides in that session. If they are mis
 4. Act as a new one-handed user: where is it confusing, mis-tapped, too many taps, hard to reach?
 5. Tap every button on the changed screens.
 6. Check: empty, loading, error, long text, large font, light and dark, rotation.
-7. Anything fails: fix it and repeat from step 1.
+7. Anything fails — or any small mistake you notice, even if it is not in the owner's test list or the PRD — fix it and repeat from step 1. Do not only note it (K-15).
 
 ## Proof format
 
