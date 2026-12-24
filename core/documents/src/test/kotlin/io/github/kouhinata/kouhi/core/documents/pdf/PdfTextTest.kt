@@ -1,0 +1,24 @@
+package io.github.kouhinata.kouhi.core.documents.pdf
+
+import org.junit.Assert.assertEquals
+import org.junit.Test
+
+class PdfTextTest {
+    private val line1 = PageRect(0.1f, 0.1f, 0.6f, 0.15f)
+    private val line2 = PageRect(0.1f, 0.2f, 0.4f, 0.25f)
+
+    @Test fun lineBoxesUseOffsetsInTheOriginalText() {
+        val text = "Kouhi reads\r\nmany books"
+        val boxes = lineTextBoxes(text, listOf(line1, line2))
+        assertEquals(TextBox(0, 11, line1), boxes[0])
+        assertEquals(TextBox(13, 23, line2), boxes[1])
+        assertEquals(listOf(line2), PageText(0, text, boxes).rectsFor(14, 18))
+    }
+
+    @Test fun unexpectedLineCountStillCoversThePage() {
+        val boxes = lineTextBoxes("one line", listOf(line1, line2))
+        assertEquals(listOf(TextBox(0, 8, line1), TextBox(0, 8, line2)), boxes)
+        assertEquals(emptyList<TextBox>(), lineTextBoxes("", listOf(line1)))
+        assertEquals(emptyList<TextBox>(), lineTextBoxes("one", emptyList()))
+    }
+}

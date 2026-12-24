@@ -12,6 +12,25 @@ data class PageText(val page: Int, val text: String, val boxes: List<TextBox> = 
     fun rectsFor(start: Int, end: Int): List<PageRect> = boxes.filter { it.start < end && it.end > start }.map { it.rect }
 }
 
+/** Turns line boxes from a PDF engine into character ranges of [text]. */
+internal fun lineTextBoxes(text: String, rects: List<PageRect>): List<TextBox> {
+    if (text.isEmpty() || rects.isEmpty()) return emptyList()
+    val lines = mutableListOf<Pair<Int, Int>>()
+    var start = 0
+    while (start <= text.length) {
+        val breakAt = text.indexOf('\n', start).let { if (it < 0) text.length else it }
+        val end = if (breakAt > start && text[breakAt - 1] == '\r') breakAt - 1 else breakAt
+        if (end > start) lines += start to end
+        if (breakAt == text.length) break
+        start = breakAt + 1
+    }
+    return if (lines.size == rects.size) {
+        lines.zip(rects) { (lineStart, lineEnd), rect -> TextBox(lineStart, lineEnd, rect) }
+    } else {
+        rects.map { TextBox(0, text.length, it) }
+    }
+}
+
 /** A position in the document, used by search, highlights, contents and resume. */
 data class TextLocator(val page: Int, val start: Int = 0, val end: Int = start)
 
