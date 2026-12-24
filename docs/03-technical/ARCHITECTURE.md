@@ -49,3 +49,5 @@ The document stores text as is. Name replacement and cleanup apply at display ti
 4. applicationId.
 
 For each: 2 options, short trade-offs, the owner picks.
+
+The options, trade-offs, recommendations, license notes and the researched version table are in [`DECISIONS.md`](DECISIONS.md).
