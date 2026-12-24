@@ -1,0 +1,14 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="player_track_video">video</string>
+    <string name="player_track_audio">audio</string>
+    <string name="player_track_subtitle">subtitle</string>
+    <string name="player_unknown_decoder">unknown</string>
+    <string name="player_unsupported_container">%1$s is a %2$s file, which Kouhi cannot play.</string>
+    <string name="player_unknown_container">%1$s is not a video format Kouhi recognises. It may be damaged or not a video.</string>
+    <string name="player_no_decoder">No %1$s decoder for %2$s on this device.</string>
+    <string name="player_decoder_failed">The %1$s decoder for %2$s failed (%3$s): %4$s.</string>
+    <string name="player_no_software">This device has no software decoder for %1$s. Choose Auto or Hardware.</string>
+    <string name="player_no_hardware">This device has no hardware decoder for %1$s. Choose Auto or Software.</string>
+    <string name="player_broken_file">%1$s could not be played (%2$s): %3$s</string>
+</resources>
