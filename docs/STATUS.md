@@ -1,6 +1,6 @@
 # Status
 
 Phase: 0
-Task: T-004 done — owner picked option A for D1–D6 on 2026-12-24 with the alternatives kept open; next is T-005 data schema incl. Mitsuki separation
-Last green commit: -
-Waiting on owner: nothing for T-004; T-005 (core/database) starts now
+Task: T-005 done — data schema with Mitsuki separation and migration proof in `core/database`; next is T-006 minimal project, logo, navigation
+Last green commit: T-005 schema tests 24/24 (local Python SQLite); no CI build yet (no Gradle project before T-006)
+Waiting on owner: nothing; T-004 choices A are recorded, gaps to close ourselves listed in `docs/03-technical/DECISIONS.md`
