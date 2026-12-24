@@ -2,7 +2,7 @@
 
 Status: **decided by the owner 2026-12-24 — option A for D1–D6, choice kept open.** Researched 2026-12-24 against the current stable releases. Updated 2026-12-24 under the owner's licence rule.
 
-Owner rule (2026-12-24): **no GPL/AGPL dependencies.** The options below use permissive licences (Apache-2.0, MIT, OFL), with one flagged exception: D1 option B builds LGPL FFmpeg, which is weak copyleft but not GPL. Any alternative promoted later must pass the same rule.
+Owner rule (2026-12-24): **no GPL, no AGPL — not directly, not transitively.** The options below use permissive licences (Apache-2.0, MIT, OFL), with one flagged exception: D1 option B builds LGPL FFmpeg, which is weak copyleft but not GPL. Any alternative promoted later must pass the same rule. **Gaps in the chosen options are closed by Kouhi's own code** (the backlog below), not by reaching for a GPL or AGPL library.
 
 Six decisions, two options each. The owner picked the recommended option **A** for all six on 2026-12-24 and kept the alternative **B** open as a scoped replacement if real use demands it. In the table, "Chosen" is the option in force today.
 
@@ -27,7 +27,7 @@ Each decision names what it affects, so the pick can be checked against the PRD.
 
 **Licence rule applied:** the two strongest software-decoder libraries, NextLib (GPL-3.0) and libmpv (GPL-3.0-or-later), are out, and so is Jellyfin's prebuilt Media3 FFmpeg decoder (GPL-3.0). Both options below are GPL-free.
 
-### Option A · Pure Media3 1.11.2 + platform decoders (recommended)
+### Option A · Pure Media3 1.11.2 + platform decoders (chosen)
 
 - **Media3 1.11.2** (Apache-2.0, released 2026-12-21) is Android's official player library. It provides playback, HLS/DASH (`media3-exoplayer-hls`, `media3-exoplayer-dash`), track and subtitle selection, subtitle delay (FR-022), speed (FR-023), a MediaSession for background play and lock-screen controls (FR-024), PiP support, and Compose player views.
 - **Containers:** Media3's own extractors cover every video container in `FORMATS.md`: MP4/MOV (`Mp4Extractor`), MKV/WebM (`MatroskaExtractor`), MPEG-TS (`TsExtractor`), AVI (`AviExtractor`), plus FLV, MPEG-PS and Ogg. Media3's AVI support is basic; if real files in Phase 3 expose gaps, Kouhi improves the extractor in its own Apache-2.0 code.
@@ -52,7 +52,7 @@ Each decision names what it affects, so the pick can be checked against the PRD.
 - LGPL duties: notices, FFmpeg source and build scripts, replaceable `.so`; every FFmpeg bump is maintenance.
 - More crash surface (JNI in the playback path). Still no libass typesetting unless libass (ISC) is added separately.
 
-### Recommendation · A
+### Decision · A (chosen 2026-12-24; B kept open)
 
 Pure Media3 is the best GPL-free fit for Kouhi's player: it is the Android-native playback surface the PRD describes, it covers all six listed containers, and Android's platform decoders cover the mainstream codecs while FR-025's contract ("plays or the reason shows") stays honest. Where the platform is lacking, we improve our own Apache-2.0 code: AVI extractor gaps, hardware↔software switching, decoder fallback and detailed errors. If Phase 3 format tests hit a painful codec wall (say, a pile of WMV files), Option B is the scoped upgrade — still without GPL.
 
@@ -79,7 +79,7 @@ No video decoder is written from scratch. Everything "built ourselves" is player
 
 **Licence rule applied:** MuPDF (AGPL-3.0 unless a commercial licence is bought) is out. Both options below are Apache-2.0.
 
-### Option A · Platform `PdfRenderer` + PdfBox-Android for text (recommended)
+### Option A · Platform `PdfRenderer` + PdfBox-Android for text (chosen)
 
 - **Rendering:** Android's built-in `android.graphics.pdf.PdfRenderer` (API 21+) renders pages to bitmaps. No extra library, no licence, no native size; the platform renderer is the system PDF engine.
 - **Text extraction:**
@@ -105,7 +105,7 @@ No video decoder is written from scratch. Everything "built ourselves" is player
 - The only parser is still the unmaintained 2023 build; a PDF it cannot parse fails on every Android version instead of falling back to the platform.
 - Offers nothing Option A doesn't already do, except removing the platform/PdfBox split.
 
-### Recommendation · A
+### Decision · A (chosen 2026-12-24; B kept open)
 
 Page rendering is handled by Android itself, and PdfBox fills the text gap on older devices under a permissive licence. On Android 15+ the platform does both. Accepted trade-offs: PdfBox's age and limits on old devices; when extraction fails or is too heavy, pages still render and the reader explains that this PDF has no searchable text.
 
@@ -117,7 +117,7 @@ Page rendering is handled by Android itself, and PdfBox fills the text gap on ol
 
 **Affects:** every module (`app`, `core/*`, `feature/*`), build time on GitHub CI, and NFR-07 (features added as modules). Both options are Apache-2.0.
 
-### Option A · Hilt 2.61 (recommended)
+### Option A · Hilt 2.61 (chosen)
 
 - `com.google.dagger:hilt-android:2.61` with KSP 2.3.16 and `androidx.hilt:hilt-lifecycle-viewmodel-compose:1.4.0` (`hiltViewModel()` is documented for Navigation 3 `NavEntry` scoping). WorkManager and Navigation helpers are official.
 - The graph is generated at compile time: a missing binding, duplicate binding or wrong scope fails the build with a named error instead of crashing on a screen.
@@ -141,7 +141,7 @@ Page rendering is handled by Android itself, and PdfBox fills the text gap on ol
 - Compiler plugin versions: 1.2.4 (stable) is verified up to Kotlin 2.4.20/2.4.21; Kotlin 2.5.0 needs 1.3.0-Beta1 (and that beta currently has open diagnostics issues such as KOIN-D001 on shared test modules). Koin 4.2.2's runtime is built with Kotlin 2.3.20 and runs on Kotlin 2.5.0.
 - Module wiring is more manual across ~20 modules: each module exports a Koin module and the app aggregates them.
 
-### Recommendation · A
+### Decision · A (chosen 2026-12-24; B kept open)
 
 A growing multi-module app benefits from graph errors at build time; the official Jetpack hooks for Navigation 3, Compose ViewModels and WorkManager remove glue code; and the Kotlin 2.5 friction has a known, small workaround. Accepted trade-offs: slower CI builds and staying on Kotlin 2.4.21 until Dagger's metadata support catches up. If fast builds matter more than compile-time guarantees, B is a defensible choice with the compiler plugin added when 1.3 stabilises.
 
@@ -151,7 +151,7 @@ A growing multi-module app benefits from graph errors at build time; the officia
 
 **Affects:** the app's permanent identity on devices and stores. Changing it later creates a different app: installed data, signing continuity and store listing do not follow. The repo has no remote yet; the git author is `Kouhinata` (`368443628+Kouhinata@users.noreply.github.com`), so no domain is currently owned.
 
-### Option A · `io.github.kouhinata.kouhi` (recommended)
+### Option A · `io.github.kouhinata.kouhi` (chosen)
 
 - Reverse-DNS of an identity the owner already controls (the git author name `Kouhinata`), the common convention for projects without their own domain.
 - Lowercase, valid Java/Kotlin package segments, unique to the owner's namespace.
@@ -172,7 +172,7 @@ A growing multi-module app benefits from graph errors at build time; the officia
 - Clean to read and type.
 - No owned domain behind it, and the pick is permanent once the app is installed or published.
 
-### Recommendation · A
+### Decision · A (chosen 2026-12-24; B kept open)
 
 Pick the ID from something the owner already controls. If a `kouhi` domain is bought before the first public release, this can be revisited before T-007/T-006 ship anything permanent — after that it is fixed.
 
@@ -182,7 +182,7 @@ Pick the ID from something the owner already controls. If a `kouhi` domain is bo
 
 **Affects:** `TOKENS.md` §3 typography (`--font-serif`, `--font-display`, roles from display XL down to caption), FR-011 (font/size settings), NFR-04 (accessibility and layout under system font scaling). `TOKENS.md` left this open for T-004.
 
-### Option A · Bundle Noto Serif + Noto Serif Display (recommended)
+### Option A · Bundle Noto Serif + Noto Serif Display (chosen)
 
 - Bundle from Google Fonts (SIL Open Font License 1.1 — a font licence, not GPL):
   - Noto Serif variable (Roman + Italic) — body and UI serif (`--font-serif`).
@@ -206,7 +206,7 @@ Pick the ID from something the owner already controls. If a `kouhi` domain is bo
 - Smallest APK and no font maintenance.
 - The design tokens cannot promise their own typography; the owner's "one visual language" depends on each phone.
 
-### Recommendation · A
+### Decision · A (chosen 2026-12-24; B kept open)
 
 The direction D · Impression is typography-led: display serif titles over a serif reading page. Bundling two OFL families is the only way to keep that identical everywhere. Accepted trade-off: about 6 MB raw APK size, revisitable with subsetting once real screen text is known.
 
@@ -216,7 +216,7 @@ The direction D · Impression is typography-led: display serif titles over a ser
 
 **Affects:** NFR-05 ("Android 8 (API 26) and up [Assumption]" — never confirmed), library floors, and which download-page Android versions are supported.
 
-### Option A · Keep Android 8 (API 26) (recommended)
+### Option A · Keep Android 8 (API 26) (chosen)
 
 - Matches the PRD assumption as written. Media3 1.11 requires minSdk 24, PdfRenderer is API 21+, PdfBox works from API 14+, and Compose 1.13's floor is below 26 (T-006 confirms the merged manifest).
 - Android 8/8.1 devices are a small but existing group; nothing in the Phase 0 stack excludes them.
@@ -228,15 +228,30 @@ The direction D · Impression is typography-led: display serif titles over a ser
 - Does **not** remove the PdfBox path (platform PDF text extraction starts at API 35, not 29) and does not change storage work (Kouhi uses SAF / app storage).
 - Cost: the app refuses to install on Android 8/9 phones for no functional gain in this phase.
 
-### Recommendation · A
+### Decision · A (chosen 2026-12-24; B kept open)
 
 Keep API 26 as assumed; it is what the libraries already support and the extra testing is one small API lane. If the owner prefers a smaller support surface, API 29 is a clean second choice.
 
 ---
 
+## Gap closure backlog · what Kouhi builds itself
+
+Owner request (2026-12-24): with option A chosen, close its loopholes with Kouhi's own code (Apache-2.0 unless noted) instead of adding a GPL/AGPL dependency. This is the hand-off list; each item lands in the phase or task named in the last column.
+
+| Decision | What is lacking in A | Kouhi builds itself | Lands in |
+| --- | --- | --- | --- |
+| D1 A | Codecs, containers and subtitles listed in "What D1 A lacks" above | Hardware/software decoder selector and factory with fallback and named failure (FR-025, K-09); hardened AVI extractor; magic-byte container sniffing; optional libass (ISC) later for full ASS typesetting | Phase 3 |
+| D2 A | Two text paths (platform on API 35+, PdfBox below); PdfBox is from 2023, memory-heavy, imperfect reading order | One PDF text-extractor interface with platform and PdfBox backends, shared locator shape, size/time guard, progressive text fill, password path, plain "no searchable text" state (FR-014, K-09) | Phase 2 |
+| D3 A | Hilt 2.61 processor rejects Kotlin 2.5 metadata (Dagger #5415); slower clean builds; per-module wiring | Shared build convention applying Hilt + KSP; start on Kotlin 2.4.21 and verify the `kotlin-metadata-jvm:2.5.0` pin on CI; move to Kotlin 2.5 when Dagger supports it | T-006 |
+| D4 A | Long ID, tied to the GitHub identity; permanent after first install | Keep the `Kouhinata` GitHub account; revisit only if a `kouhi` domain is bought before the first install — no code needed | T-006 / T-007 |
+| D5 A | ≈6 MB raw APK size, OFL notice duty, variable font axes | Font subsetting pipeline (Latin first, scripts later), OFL notice shipped in the APK, Compose `FontVariation` loading for weights and italic with a fallback test | T-006 |
+| D6 A | Extra API 26 test lane; OEM decoder differences on Android 8–9 | API 26 CI and test lane; decoder capability probe with an honest reason per device (FR-025); shared PDF fallback path on 26–34 | T-006 / Phase 3 |
+
+---
+
 ## Licenses
 
-Owner rule (2026-12-24): no GPL/AGPL dependencies.
+Owner rule (2026-12-24): no GPL, no AGPL.
 
 | Component | License | Duty |
 | --- | --- | --- |
