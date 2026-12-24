@@ -257,6 +257,7 @@ Owner rule (2026-12-24): no GPL, no AGPL.
 | --- | --- | --- |
 | Media3, Room, Compose, Navigation 3, DataStore, WorkManager, Coil, Activity, Lifecycle, Hilt, Koin, PdfBox-Android, AndroidX | Apache-2.0 | Keep notices |
 | jsoup | MIT | Keep notice |
+| Bouncy Castle (pulled in by PdfBox-Android) | Bouncy Castle Licence (MIT style) | Keep notice |
 | QuickJS (MIT) and bindings (Apache-2.0 or MIT) | MIT / Apache-2.0 | Keep notices |
 | Noto Serif, Noto Serif Display (D5 A) | SIL OFL-1.1 | Ship the license with the fonts; do not sell the fonts alone |
 | FFmpeg, only if D1 = B and built by us | LGPL-2.1-or-later (no `--enable-gpl`, no GPL parts) | Notices, FFmpeg source and build scripts, keep the `.so` replaceable; weak copyleft, not GPL |
