@@ -65,7 +65,7 @@ private fun LibraryScreen(modifier: Modifier = Modifier) {
         KouhiEmptyState(
             title = stringResource(R.string.library_empty_title),
             body = stringResource(R.string.library_empty_body),
-            modifier = Modifier.padding(start = 20.dp, end = 20.dp, top = 22.dp),
+            modifier = Modifier.padding(start = 20.dp, end = 20.dp, top = 22.dp, bottom = 24.dp),
         )
     }
 }
