@@ -10,5 +10,8 @@ android {
 
 dependencies {
     api(platform(libs.compose.bom))
-    api(libs.compose.ui.text)
+    api(libs.compose.ui)
+    api(libs.compose.foundation)
+    api(libs.compose.layout)
+    api(libs.compose.text)
 }
