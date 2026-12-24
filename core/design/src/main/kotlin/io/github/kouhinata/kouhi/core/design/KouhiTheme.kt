@@ -17,6 +17,7 @@ import androidx.compose.ui.graphics.drawscope.scale
 fun KouhiTheme(darkTheme: Boolean = isSystemInDarkTheme(), content: @Composable () -> Unit) {
     CompositionLocalProvider(
         LocalKouhiColors provides if (darkTheme) KouhiDarkColors else KouhiLightColors,
+        LocalKouhiGradients provides if (darkTheme) KouhiDarkGradients else KouhiLightGradients,
         content = content,
     )
 }
@@ -26,9 +27,15 @@ object KouhiTheme {
         @Composable
         @ReadOnlyComposable
         get() = LocalKouhiColors.current
+
+    val gradients: KouhiGradients
+        @Composable
+        @ReadOnlyComposable
+        get() = LocalKouhiGradients.current
 }
 
 internal val LocalKouhiColors = staticCompositionLocalOf { KouhiDarkColors }
+internal val LocalKouhiGradients = staticCompositionLocalOf { KouhiDarkGradients }
 
 /** `--topground`: the screen ground with a soft elliptical wash at the top centre. */
 fun Modifier.kouhiTopGround(colors: KouhiColors): Modifier = drawBehind {

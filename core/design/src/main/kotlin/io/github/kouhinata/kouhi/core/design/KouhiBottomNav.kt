@@ -2,6 +2,7 @@ package io.github.kouhinata.kouhi.core.design
 
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -16,14 +17,19 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.selection.selectable
 import androidx.compose.foundation.selection.selectableGroup
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.drawBehind
+import androidx.compose.ui.draw.shadow
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Brush
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.ColorFilter
+import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
@@ -39,13 +45,14 @@ enum class KouhiTab(val labelRes: Int, val iconRes: Int) {
 }
 
 /**
- * 78dp bottom navigation over `--grad-nav`.
- * The centre Add seal is intentionally absent until importing exists (T-102, K-08).
+ * 78dp bottom navigation over `--grad-nav`, with the centre Add seal between
+ * Discover and History per the approved mockup.
  */
 @Composable
 fun KouhiBottomNav(
     selected: KouhiTab,
     onSelect: (KouhiTab) -> Unit,
+    onAddClick: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
     val colors = KouhiTheme.colors
@@ -74,12 +81,61 @@ fun KouhiBottomNav(
             .selectableGroup(),
         verticalAlignment = Alignment.Top,
     ) {
-        KouhiTab.entries.forEach { tab ->
+        KouhiTab.entries.forEachIndexed { index, tab ->
+            if (index == 2) {
+                KouhiNavAddButton(onClick = onAddClick)
+            }
             KouhiNavItem(
                 tab = tab,
                 selected = tab == selected,
                 onClick = { onSelect(tab) },
                 modifier = Modifier.weight(1f),
+            )
+        }
+    }
+}
+
+@Composable
+private fun KouhiNavAddButton(
+    onClick: () -> Unit,
+    modifier: Modifier = Modifier,
+) {
+    val colors = KouhiTheme.colors
+    val gradients = KouhiTheme.gradients
+    Box(
+        modifier = modifier
+            .width(64.dp)
+            .height(58.dp)
+            .clip(RoundedCornerShape(6.dp))
+            .clickable(role = Role.Button, onClick = onClick),
+        contentAlignment = Alignment.Center,
+    ) {
+        Box(
+            modifier = Modifier
+                .size(52.dp)
+                .shadow(
+                    elevation = 4.dp,
+                    shape = CircleShape,
+                    clip = false,
+                    ambientColor = Color.Black.copy(alpha = 0.42f),
+                    spotColor = Color.Black.copy(alpha = 0.42f),
+                )
+                .drawBehind {
+                    drawCircle(brush = sealBrush(gradients.seal, size))
+                    val ring = 2.dp.toPx()
+                    drawCircle(
+                        color = colors.sealInk.copy(alpha = 0.2f),
+                        radius = size.minDimension / 2f - ring / 2f,
+                        style = Stroke(width = ring),
+                    )
+                },
+            contentAlignment = Alignment.Center,
+        ) {
+            Image(
+                painter = painterResource(R.drawable.kouhi_ic_plus_bold),
+                contentDescription = stringResource(R.string.nav_add),
+                modifier = Modifier.size(26.dp),
+                colorFilter = ColorFilter.tint(colors.sealInk),
             )
         }
     }

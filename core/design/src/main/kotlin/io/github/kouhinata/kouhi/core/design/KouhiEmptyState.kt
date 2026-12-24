@@ -25,6 +25,7 @@ fun KouhiEmptyState(
     title: String,
     body: String,
     modifier: Modifier = Modifier,
+    action: (@Composable () -> Unit)? = null,
 ) {
     val colors = KouhiTheme.colors
     Column(
@@ -47,6 +48,10 @@ fun KouhiEmptyState(
             color = colors.muted,
             textAlign = TextAlign.Center,
         )
+        if (action != null) {
+            Spacer(Modifier.height(14.dp))
+            action()
+        }
     }
 }
 
