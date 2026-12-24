@@ -10,7 +10,7 @@ Read first: `docs/02-design/`, `docs/03-technical/ARCHITECTURE.md`, `docs/03-tec
 | [x] | T-004 | Technical decisions (2 options each) | docs/03-technical | Owner picks D1–D6 = A on 2026-12-24, alternatives kept open; `DECISIONS.md` |
 | [x] | T-005 | Data schema incl. Mitsuki separation | core/database | 24/24 tests pass (`python3 core/database/tests/test_schema.py`); `core/database/README.md` |
 | [x] | T-006 | Minimal project, logo, navigation | app, core/design | CI green (`d555d61`); APK installed and checked on Antigem |
-| [ ] | T-007 | Create and back up the signing key | outside repo | Owner confirms |
+| [x] | T-007 | Create and back up the signing key | outside repo | Owner confirms (2026-12-24); release signing wired and signed APK verified (run 51527086271) |
 | [ ] | T-090 | Audit by a second AI (`docs/05-work/AUDIT.md`), report only | - | Findings closed |
 
 Done when: Design approved and the CI APK opens.
