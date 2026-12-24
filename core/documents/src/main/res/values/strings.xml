@@ -8,4 +8,24 @@
     <string name="pdf_too_large">This PDF is too large to search. Its pages can still be read.</string>
     <string name="pdf_time_limit">Reading the text took too long, so search covers only part of this PDF.</string>
     <string name="pdf_page_detail">Page %1$d: %2$s</string>
+
+    <string name="import_failure_empty">This file is empty, so there is nothing to import.</string>
+    <string name="import_failure_unknown_no_extension">This file has no extension, so Kouhi cannot tell what kind of file it is.</string>
+    <string name="import_failure_unknown_extension">Kouhi does not support .%1$s files.</string>
+    <string name="import_failure_damaged">This %1$s file is damaged or not in the right format.</string>
+    <string name="import_failure_drm">This %1$s file is protected by DRM, so it cannot be imported.</string>
+    <string name="import_failure_empty_archive">This %1$s archive has no readable content in it.</string>
+    <string name="import_failure_archive">This is a %1$s archive, not a book or video. Unpack it first, then import the files inside.</string>
+    <string name="import_failure_container">This %1$s comic archive is not supported. Repack it as CBZ to import it.</string>
+    <string name="import_failure_copy_generic">Kouhi could not copy this file into its library.</string>
+    <string name="import_failure_copy">Kouhi could not copy this file into its library (%1$s).</string>
+    <string name="import_failure_permission">Kouhi does not have permission to read this file.</string>
+    <string name="import_failure_no_video">This %1$s file has no video track.</string>
+    <string name="import_failure_video_unreadable">This %1$s video could not be read.</string>
+    <string name="import_failure_not_text">This %1$s file contains binary data, not readable text.</string>
+    <string name="import_failure_out_of_memory">There was not enough memory to read this file.</string>
+    <string name="import_failure_too_large">This %1$s file contains a part that is too large to read safely.</string>
+    <string name="import_failure_unreadable_generic">This file could not be read.</string>
+    <string name="import_failure_unreadable">This file could not be read (%1$s).</string>
+    <string name="import_failure_library_save">This file was read but could not be saved to the library.</string>
 </resources>

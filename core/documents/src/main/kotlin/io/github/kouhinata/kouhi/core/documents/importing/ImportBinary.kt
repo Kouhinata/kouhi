@@ -1,0 +1,296 @@
+package io.github.kouhinata.kouhi.core.documents.importing
+
+import java.io.ByteArrayOutputStream
+import java.io.File
+import java.io.IOException
+import java.io.InputStream
+import java.io.RandomAccessFile
+import java.io.StringReader
+import java.util.Base64
+import java.util.Locale
+import java.util.zip.ZipEntry
+import java.util.zip.ZipFile
+import javax.xml.parsers.DocumentBuilderFactory
+import org.w3c.dom.Document
+import org.w3c.dom.Element
+import org.xml.sax.ErrorHandler
+import org.xml.sax.InputSource
+import org.xml.sax.SAXParseException
+
+internal const val MAX_XML_BYTES = 4 * 1024 * 1024
+internal const val MAX_COVER_BYTES = 12 * 1024 * 1024
+
+internal fun damaged(format: String): Nothing =
+    throw ImportProblemException(ImportFailure.Damaged(format))
+
+internal fun drm(format: String): Nothing =
+    throw ImportProblemException(ImportFailure.DrmProtected(format))
+
+internal fun tooLarge(format: String): Nothing =
+    throw ImportProblemException(ImportFailure.TooLarge(format))
+
+internal fun InputStream.readBounded(limit: Int): ByteArray? {
+    val out = ByteArrayOutputStream()
+    val buffer = ByteArray(16 * 1024)
+    while (true) {
+        val count = read(buffer)
+        if (count < 0) break
+        if (out.size() + count > limit) return null
+        out.write(buffer, 0, count)
+    }
+    return out.toByteArray()
+}
+
+internal fun InputStream.readUpTo(max: Int): ByteArray {
+    val out = ByteArrayOutputStream(minOf(max, 16 * 1024))
+    val buffer = ByteArray(minOf(8 * 1024, max))
+    var remaining = max
+    while (remaining > 0) {
+        val count = read(buffer, 0, minOf(buffer.size, remaining))
+        if (count < 0) break
+        out.write(buffer, 0, count)
+        remaining -= count
+    }
+    return out.toByteArray()
+}
+
+internal fun RandomAccessFile.readFullyAt(offset: Long, length: Int): ByteArray {
+    val bytes = ByteArray(length)
+    seek(offset)
+    readFully(bytes)
+    return bytes
+}
+
+internal fun unsignedShort(bytes: ByteArray, offset: Int): Int =
+    ((bytes[offset].toInt() and 0xFF) shl 8) or (bytes[offset + 1].toInt() and 0xFF)
+
+internal fun unsignedInt(bytes: ByteArray, offset: Int): Long =
+    ((bytes[offset].toLong() and 0xFF) shl 24) or
+        ((bytes[offset + 1].toLong() and 0xFF) shl 16) or
+        ((bytes[offset + 2].toLong() and 0xFF) shl 8) or
+        (bytes[offset + 3].toLong() and 0xFF)
+
+internal fun ascii(bytes: ByteArray, offset: Int, length: Int): String =
+    String(bytes, offset, length, Charsets.ISO_8859_1)
+
+internal fun decodeBase64(text: String): ByteArray? = try {
+    Base64.getMimeDecoder().decode(text)
+} catch (_: IllegalArgumentException) {
+    null
+}
+
+internal fun collapseWhitespace(text: String?): String? =
+    text?.replace(Regex("\\s+"), " ")?.trim()?.takeIf { it.isNotEmpty() }
+
+/** Identifies the image container from its first bytes; SVG and unknown data return null. */
+internal fun sniffImage(bytes: ByteArray): String? {
+    if (bytes.size < 4) return null
+    if (bytes.size >= 8 &&
+        bytes[0] == 0x89.toByte() && bytes[1] == 0x50.toByte() &&
+        bytes[2] == 0x4E.toByte() && bytes[3] == 0x47.toByte() &&
+        bytes[4] == 0x0D.toByte() && bytes[5] == 0x0A.toByte() &&
+        bytes[6] == 0x1A.toByte() && bytes[7] == 0x0A.toByte()
+    ) {
+        return "png"
+    }
+    if (bytes[0] == 0xFF.toByte() && bytes[1] == 0xD8.toByte() && bytes[2] == 0xFF.toByte()) return "jpg"
+    if (bytes[0] == 'G'.code.toByte() && bytes[1] == 'I'.code.toByte() && bytes[2] == 'F'.code.toByte() &&
+        bytes[3] == '8'.code.toByte() && bytes.size >= 6
+    ) {
+        return "gif"
+    }
+    if (bytes.size >= 12 &&
+        ascii(bytes, 0, 4) == "RIFF" && ascii(bytes, 8, 4) == "WEBP"
+    ) {
+        return "webp"
+    }
+    if (bytes[0] == 'B'.code.toByte() && bytes[1] == 'M'.code.toByte()) return "bmp"
+    return null
+}
+
+internal object SafeXml {
+    /**
+     * Parses container metadata without loading external entities or DTDs.
+     * A malformed document throws; callers turn that into a damaged-file failure.
+     */
+    fun parse(bytes: ByteArray): Document = SafeXml.parse(bytes.inputStream())
+
+    fun parse(file: File): Document = file.inputStream().buffered().use(::parse)
+
+    private fun parse(input: InputStream): Document {
+        val factory = DocumentBuilderFactory.newInstance()
+        factory.isNamespaceAware = true
+        factory.isExpandEntityReferences = false
+        feature(factory, "http://xml.org/sax/features/external-general-entities", false)
+        feature(factory, "http://xml.org/sax/features/external-parameter-entities", false)
+        feature(factory, "http://apache.org/xml/features/nonvalidating/load-external-dtd", false)
+        try {
+            factory.isXIncludeAware = false
+        } catch (_: UnsupportedOperationException) {
+        } catch (_: IllegalArgumentException) {
+        }
+        val builder = factory.newDocumentBuilder()
+        builder.setEntityResolver { _, _ -> InputSource(StringReader("")) }
+        builder.setErrorHandler(object : ErrorHandler {
+            override fun warning(exception: SAXParseException) = Unit
+            override fun error(exception: SAXParseException) = throw exception
+            override fun fatalError(exception: SAXParseException) = throw exception
+        })
+        return input.use(builder::parse)
+    }
+
+    private fun feature(factory: DocumentBuilderFactory, name: String, value: Boolean) {
+        try {
+            factory.setFeature(name, value)
+        } catch (_: Exception) {
+            // The platform parser may not know a feature; the entity resolver still blocks reads.
+        }
+    }
+}
+
+internal fun Element.localName(): String = localName ?: nodeName.substringAfter(':')
+
+internal fun Element.descendantsByLocalName(name: String): List<Element> {
+    val found = ArrayList<Element>()
+    val stack = ArrayDeque<Element>()
+    stack.addLast(this)
+    while (stack.isNotEmpty()) {
+        val element = stack.removeLast()
+        if (element !== this && element.localName() == name) found += element
+        var child = element.lastChild
+        while (child != null) {
+            if (child is Element) stack.addLast(child)
+            child = child.previousSibling
+        }
+    }
+    return found
+}
+
+internal fun Document.elementsByLocalName(name: String): List<Element> =
+    documentElement.descendantsByLocalName(name)
+
+internal fun Element.firstByLocalName(name: String): Element? =
+    descendantsByLocalName(name).firstOrNull()
+
+internal fun Element.textOfFirst(name: String): String? =
+    firstByLocalName(name)?.textContent?.trim()?.takeIf { it.isNotEmpty() }
+
+internal fun Element.attributeByLocalName(name: String): String? {
+    val attrs = attributes ?: return null
+    for (index in 0 until attrs.length) {
+        val attribute = attrs.item(index)
+        val local = attribute.localName ?: attribute.nodeName.substringAfter(':')
+        if (local == name) return attribute.nodeValue
+    }
+    return null
+}
+
+internal fun String.extensionLower(): String = substringAfterLast('.', "").lowercase(Locale.ROOT)
+
+internal val IMAGE_EXTENSIONS = setOf("jpg", "jpeg", "png", "webp", "gif", "bmp")
+
+internal fun naturalCompare(left: String, right: String): Int {
+    var i = 0
+    var j = 0
+    while (i < left.length && j < right.length) {
+        val a = left[i]
+        val b = right[j]
+        if (a.isDigit() && b.isDigit()) {
+            var ai = i
+            var bj = j
+            while (ai < left.length && left[ai].isDigit()) ai++
+            while (bj < right.length && right[bj].isDigit()) bj++
+            val aNumber = left.substring(i, ai).trimStart('0')
+            val bNumber = right.substring(j, bj).trimStart('0')
+            if (aNumber.length != bNumber.length) return aNumber.length - bNumber.length
+            val compared = aNumber.compareTo(bNumber)
+            if (compared != 0) return compared
+            val lengthCompared = (ai - i).compareTo(bj - j)
+            if (lengthCompared != 0) return lengthCompared
+            i = ai
+            j = bj
+        } else {
+            if (a != b) return a.lowercaseChar().compareTo(b.lowercaseChar())
+            i++
+            j++
+        }
+    }
+    return (left.length - i) - (right.length - j)
+}
+
+internal fun decodePercent(value: String): String {
+    val bytes = value.toByteArray(Charsets.UTF_8)
+    val out = ByteArrayOutputStream(bytes.size)
+    var index = 0
+    while (index < bytes.size) {
+        val byte = bytes[index]
+        if (byte == '%'.code.toByte() && index + 2 < bytes.size) {
+            val hi = Character.digit(bytes[index + 1].toInt().toChar(), 16)
+            val lo = Character.digit(bytes[index + 2].toInt().toChar(), 16)
+            if (hi >= 0 && lo >= 0) {
+                out.write((hi shl 4) or lo)
+                index += 3
+                continue
+            }
+        }
+        out.write(byte.toInt())
+        index++
+    }
+    return out.toString(Charsets.UTF_8)
+}
+
+internal fun normalizeZipPath(raw: String): String {
+    val parts = raw.replace('\\', '/').split('/')
+    val result = ArrayDeque<String>()
+    for (part in parts) {
+        when (part) {
+            "", "." -> Unit
+            ".." -> if (result.isNotEmpty()) {
+                result.removeAt(result.lastIndex)
+            }
+            else -> result.addLast(part)
+        }
+    }
+    return result.joinToString("/")
+}
+
+internal fun resolveZipPath(baseDir: String, href: String): String {
+    val clean = decodePercent(href.substringBefore('#').substringBefore('?')).replace('\\', '/')
+    val joined = if (clean.startsWith("/")) clean else if (baseDir.isEmpty()) clean else "$baseDir/$clean"
+    return normalizeZipPath(joined)
+}
+
+internal fun findZipEntry(zip: ZipFile, path: String): ZipEntry? {
+    val normalized = normalizeZipPath(path)
+    zip.getEntry(normalized)?.let { return it }
+    val decoded = decodePercent(normalized)
+    if (decoded != normalized) zip.getEntry(decoded)?.let { return it }
+    val lower = decoded.lowercase(Locale.ROOT)
+    zip.entries().asSequence().forEach { entry ->
+        val name = normalizeZipPath(entry.name).lowercase(Locale.ROOT)
+        if (name == lower || decodePercent(name).lowercase(Locale.ROOT) == lower) return entry
+    }
+    return null
+}
+
+/** Null when the entry grows past [limit]; required metadata turns that into TooLarge. */
+internal fun readZipEntry(zip: ZipFile, entry: ZipEntry, limit: Int): ByteArray? {
+    if (entry.size > limit) return null
+    return try {
+        zip.getInputStream(entry).use { it.readBounded(limit) }
+    } catch (_: IOException) {
+        null
+    }
+}
+
+internal fun openZipOrDamaged(file: File, format: String): ZipFile = try {
+    ZipFile(file)
+} catch (_: IOException) {
+    damaged(format)
+}
+
+internal fun parseXmlOrDamaged(bytes: ByteArray, format: String): Document = try {
+    SafeXml.parse(bytes)
+} catch (_: Exception) {
+    damaged(format)
+}
