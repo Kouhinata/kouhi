@@ -1,8 +1,8 @@
 # Status
 
-Phase: 0 — complete (T-001 to T-007 and T-090 done); Phase 1 not started
-Task: T-090 audit by a second AI — closed 2026-12-24; F-01 owner accepts keeping early `core/documents` + `core/player` (with their out-of-folder Phase 2/3 edits) in the app for now; F-02 fixed `0224f3b`; F-03 fixed `74f1cf3`; re-audit passed
-Last green commit: 74f1cf3 (CI run 51532916632: rules, build, device 26/34/35 green)
-APK: CI debug 22,647,956 bytes, sha256 6c4de073180f209b391272323c6d697335ddec5a7aba61a08c7880def63515db; not installed over the prior CI build because CI debug keys rotate per run (app UI code unchanged; prior APK ff87691a…dd07 opened and tested on the Antigem virtual screen)
+Phase: 1 — started; T-101 done, next T-102
+Task: T-101 database and first migration — done 2026-12-24. Room 3 databases (`KouhiDatabase`, `MitsukiDatabase`, `VaultDatabase`) over the canonical SQL schema in `core/database`, with schema-aware SQLite driver, migration runner, JVM migration/driver tests and Room schema JSON parity checks. Proof: 17/17 `:core:database:testDebugUnitTest` tests pass, 24/24 `test_schema.py`, 6/6 `test_room_schema.py`, rules + licence checks pass
+Last green commit: c958002 (CI run 51645371131: rules, build, device 26/34/35 green)
+APK: CI debug 22,647,956 bytes, sha256 09a2d7dd8cc80a6788758b45d1b2240eb89022e95930d84cbb9aeae6ebc40651; not installed over the prior CI build because CI debug keys rotate per run and the app module does not use `core:database` yet (UI unchanged)
 Release APK: signed v2 with CN=Kouhi, O=Kouhinata, C=ID, 18,336,228 bytes, sha256 413dd135b154612abd24b68d65c6fae66bb80bd16601bdb5639982cefca9e052 (run 51527086271)
-Next: Phase 1 (waiting on owner to start)
+Next: T-102 Import files (FR-001) — folders `core/documents`, `feature/library`

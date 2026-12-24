@@ -4,7 +4,7 @@ Read first: `docs/02-design/SCREENS.md` (Library), `docs/03-technical/DATA-AND-S
 
 | Done | ID | Task | Folders | Proof |
 | --- | --- | --- | --- | --- |
-| [ ] | T-101 | Database and first migration | core/database | Migration test |
+| [x] | T-101 | Database and first migration | core/database | Migration test (17 JVM tests, CI run 51645371131 green; 24 + 6 Python schema tests) |
 | [ ] | T-102 | Import files (FR-001) | core/documents, feature/library | Antigem |
 | [ ] | T-103 | Import folder (FR-002) | feature/library | Antigem |
 | [ ] | T-104 | Import pasted text (FR-003) | feature/library | Identical-text test |
