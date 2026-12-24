@@ -6,7 +6,7 @@ Read first: `docs/02-design/`, `docs/03-technical/ARCHITECTURE.md`, `docs/03-tec
 | --- | --- | --- | --- | --- |
 | [x] | T-001 | Answer the PRD open questions | docs | Owner's answers |
 | [x] | T-002 | 3 mockup directions: Library, Reading, Watching | docs/02-design | Owner picked D · Impression (2026-12-24) |
-| [ ] | T-003 | Design tokens and other screen mockups | docs/02-design | Approved |
+| [x] | T-003 | Design tokens and other screen mockups | docs/02-design | Owner approved (2026-12-24) |
 | [ ] | T-004 | Technical decisions (2 options each) | docs/03-technical | Owner picks |
 | [ ] | T-005 | Data schema incl. Mitsuki separation | core/database | Migration test |
 | [ ] | T-006 | Minimal project, logo, navigation | app, core/design | APK installed on Antigem |
