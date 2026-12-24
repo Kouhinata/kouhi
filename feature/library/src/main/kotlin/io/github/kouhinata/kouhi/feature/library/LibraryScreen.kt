@@ -11,7 +11,7 @@ import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalResources
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
@@ -38,7 +38,7 @@ fun LibraryScreen(
     modifier: Modifier = Modifier,
 ) {
     val colors = KouhiTheme.colors
-    val context = LocalContext.current
+    val resources = LocalResources.current
     val showStatus = state.isImporting || state.failures.isNotEmpty()
     val showEmpty = state.items.isEmpty() && !state.isImporting
     val topPadding = if (!showStatus && state.items.isNotEmpty()) 10.dp else 0.dp
@@ -72,10 +72,10 @@ fun LibraryScreen(
                     }
                     if (state.failures.isNotEmpty()) {
                         val lines = state.failures.map { item ->
-                            context.getString(
+                            resources.getString(
                                 R.string.library_import_failure_line,
                                 item.fileName,
-                                item.failure.message(context),
+                                item.failure.message(resources),
                             )
                         }
                         KouhiFailBox(
