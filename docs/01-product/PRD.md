@@ -8,7 +8,7 @@
 | Document version | 1.0 |
 | Date | 2026-12-24 |
 | Owner | Oundayou |
-| Status | Draft, awaiting approval |
+| Status | Approved by owner 2026-12-24 |
 | Platform | Android |
 
 ## 2. Background and problem
@@ -216,7 +216,7 @@ Assumptions: everything marked [Assumption].
 
 ## 15. Release plan
 
-Phases 0 to 8, see the roadmap. No target dates [To confirm: is there a deadline?].
+Phases 0 to 8, see the roadmap. No deadline.
 
 - Go: all acceptance criteria of the phase pass, CI is green, the owner tried it on the phone.
 - No-go: a crash, lost data, or a broken K rule.

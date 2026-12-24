@@ -2,7 +2,7 @@
 
 What **must exist**. Shape, colour and arrangement are decided through mockups.
 
-## Main navigation [proposal]
+## Main navigation
 
 Library, Discover, History, Settings. The add button is in Library.
 

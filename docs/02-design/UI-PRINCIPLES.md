@@ -1,6 +1,6 @@
 # UI principles
 
-Status: **proposal, approve first**.
+Status: **Approved by owner on 2026-12-24.**
 
 1. **Our own.** References teach function and ease, not shape.
 2. **Content first.** Controls hide while reading or watching.

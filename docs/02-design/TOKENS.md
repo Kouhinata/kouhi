@@ -1,6 +1,6 @@
 # Design tokens · Impression
 
-Status: **T-003 proposal for owner approval.** The direction is locked: Direction D · Impression, picked by the owner on 2026-12-24.
+Status: **Approved by owner on 2026-12-24.** The direction is locked: Direction D · Impression, picked by the owner on 2026-12-24.
 
 One visual language for every screen. Values live in [`tokens.css`](tokens.css); this page says what each token is for and how to change it. Mockups use the same values.
 
