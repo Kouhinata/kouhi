@@ -32,7 +32,7 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 
-/** One library row: cover if any, title, author, kind and format. */
+/** One library row: cover if any, title, author, optional group, kind and format. */
 @Composable
 fun KouhiLibraryRow(
     title: String,
@@ -40,6 +40,7 @@ fun KouhiLibraryRow(
     format: String,
     modifier: Modifier = Modifier,
     author: String? = null,
+    groupName: String? = null,
     cover: ImageBitmap? = null,
     showDivider: Boolean = true,
 ) {
@@ -115,6 +116,28 @@ fun KouhiLibraryRow(
                     maxLines = 1,
                     overflow = TextOverflow.Ellipsis,
                 )
+            }
+            if (!groupName.isNullOrBlank()) {
+                Spacer(Modifier.height(if (author.isNullOrBlank()) 1.dp else 2.dp))
+                Row(
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(4.dp),
+                ) {
+                    Image(
+                        painter = painterResource(R.drawable.kouhi_ic_folder),
+                        contentDescription = null,
+                        modifier = Modifier.size(12.dp),
+                        colorFilter = ColorFilter.tint(colors.gold),
+                    )
+                    KouhiText(
+                        text = groupName,
+                        style = KouhiType.caption.copy(fontWeight = FontWeight.Medium),
+                        color = colors.goldHi,
+                        modifier = Modifier.weight(1f, fill = false),
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis,
+                    )
+                }
             }
         }
         Column(horizontalAlignment = Alignment.End) {
