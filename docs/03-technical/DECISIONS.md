@@ -56,6 +56,21 @@ Each decision names what it affects, so the pick can be checked against the PRD.
 
 Pure Media3 is the best GPL-free fit for Kouhi's player: it is the Android-native playback surface the PRD describes, it covers all six listed containers, and Android's platform decoders cover the mainstream codecs while FR-025's contract ("plays or the reason shows") stays honest. Where the platform is lacking, we improve our own Apache-2.0 code: AVI extractor gaps, hardware↔software switching, decoder fallback and detailed errors. If Phase 3 format tests hit a painful codec wall (say, a pile of WMV files), Option B is the scoped upgrade — still without GPL.
 
+### What D1 A lacks · build ourselves or leave
+
+| Gap with D1 A | What happens | Verdict |
+| --- | --- | --- |
+| Video codecs Android has no decoder for (WMV/VC-1, RealVideo, MS MPEG-4 v2/v3, some DivX/Xvid files on some phones) | Platform cannot decode; no extractor work fixes it | **Leave.** Playback stops with a plain "no decoder for this codec on this device" message (K-09). Trigger for D1 B: real Phase 3 files that need it |
+| Audio codecs phones often lack (AC-3, E-AC-3, DTS/DTS-HD, TrueHD, ALAC, WMA) | Decoder exists only on some OEM builds; TrueHD almost nowhere; common in AVI and 5.1 HLS | **Leave** in D1 A. Cheapest upgrade is the official Media3 FFmpeg **audio** extension only (LGPL, no JNI renderer to write) |
+| AVI container gaps | `AviExtractor` is basic: some OpenDML/2 GB+ files, MP42 fourCC, VBR MP3, dropped tracks, bad indexes | **Build ourselves:** harden/wrap the extractor in Apache-2.0 code, guided by Phase 3 fixtures, patches offered upstream |
+| ASS/SSA typesetting | `SsaParser` does basic styles, colours, italics, margins and positioning; no karaoke, drawings, animations or embedded fonts | **Leave.** FR-022 (delay, size, position) works. libass (ISC, GPL-free) stays an optional later add-on if fansub files demand full typesetting |
+| Bitmap subtitles (PGS, VobSub, DVB) | Not parsed by Media3 text pipeline; not in `FORMATS.md` | **Leave** |
+| HDR, 10-bit, high-bitrate 4K, AV1 | Hardware-dependent; no tone mapping on SDR screens; software AV1 is slow on old phones | **Leave:** hardware first, platform software fallback, honest reason (FR-025) |
+| Hardware↔software decoder choice (FR-025) | Media3 provides hooks only | **Build ourselves:** `MediaCodecSelector`/`RenderersFactory` that labels hardware vs software, switches keeping position, falls back automatically, names the codec on failure |
+| Misnamed or broken files | Extractor may pick the wrong path or throw | **Build ourselves:** sniff the container by magic bytes, explain the failure (K-09) |
+
+No video decoder is written from scratch. Everything "built ourselves" is player wiring and a container extractor; the decoder set is whatever Android's `MediaCodec` offers.
+
 ---
 
 ## D2 · PDF render and text extraction
