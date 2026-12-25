@@ -107,6 +107,12 @@ fun detectedFailure(detected: DetectedFormat): ImportFailure? = when (detected) 
     is DetectedFormat.Unknown -> ImportFailure.UnsupportedFormat(detected.extension)
 }
 
+/** Why the Paste button could not insert clipboard text (FR-003). */
+enum class PasteClipboardProblem {
+    EMPTY,
+    UNREADABLE,
+}
+
 /** What the Importing folder sheet shows while reading the folder or importing its files (FR-002). */
 data class FolderProgressUi(
     val reading: Boolean = true,
@@ -133,11 +139,23 @@ data class LibraryUiState(
     val ungrouped: List<UngroupedItem> = emptyList(),
     val duplicates: List<DuplicateImportItem> = emptyList(),
     val showAddSheet: Boolean = false,
+    val showPasteSheet: Boolean = false,
+    val pasteTitle: String = "",
+    val pasteText: String = "",
+    val pasteDiscardOpen: Boolean = false,
+    val pasteImporting: Boolean = false,
+    val pasteClipboardProblem: PasteClipboardProblem? = null,
     val showFolderOptions: Boolean = false,
     val folderOptions: FolderImportOptions = FolderImportOptions(),
     val folderProgress: FolderProgressUi? = null,
     val skippedReport: FolderSkippedReport? = null,
 ) {
+    /** Import text stays disabled while the text holds nothing but whitespace (FR-003). */
+    val pasteImportEnabled: Boolean get() = pasteCanImport(pasteText)
+
+    /** Any character in Title or Text means closing asks before dropping the draft. */
+    val pasteDraftPresent: Boolean get() = pasteHasDraft(pasteTitle, pasteText)
+
     fun withItems(items: List<LibraryItemUi>): LibraryUiState = copy(items = items)
 
     fun showDuplicates(duplicates: List<DuplicateImportItem>): LibraryUiState =
@@ -169,6 +187,85 @@ data class LibraryUiState(
     fun openAddSheet(): LibraryUiState = copy(showAddSheet = true)
 
     fun closeAddSheet(): LibraryUiState = copy(showAddSheet = false)
+
+    /** Opens the Pasted text sheet from the Add sheet with both fields clean (FR-003). */
+    fun openPasteSheet(): LibraryUiState = copy(
+        showAddSheet = false,
+        showPasteSheet = true,
+        pasteTitle = "",
+        pasteText = "",
+        pasteDiscardOpen = false,
+        pasteImporting = false,
+        pasteClipboardProblem = null,
+        failures = emptyList(),
+    )
+
+    /** Keeps Title on one line; Text is never normalized so it saves byte-for-byte (K-04). */
+    fun withPasteTitle(title: String): LibraryUiState = copy(pasteTitle = pasteTitleInput(title))
+
+    fun withPasteText(text: String): LibraryUiState =
+        copy(pasteText = text, pasteClipboardProblem = null)
+
+    fun withPasteClipboardProblem(problem: PasteClipboardProblem): LibraryUiState =
+        copy(pasteClipboardProblem = problem)
+
+    fun dismissPasteClipboardProblem(): LibraryUiState = copy(pasteClipboardProblem = null)
+
+    /**
+     * Cancel, close, Back and scrim all use this check: an empty draft just closes,
+     * any character in Title or Text asks first, and an import in flight is left to finish.
+     */
+    fun requestClosePaste(): LibraryUiState = when {
+        !showPasteSheet || pasteImporting -> this
+        pasteDraftPresent -> copy(pasteDiscardOpen = true)
+        else -> closePasteSheet()
+    }
+
+    /** Closes the discard dialog and leaves the draft exactly as it was. */
+    fun keepEditingPaste(): LibraryUiState = copy(pasteDiscardOpen = false)
+
+    /** Discard clears the draft and closes the sheet. */
+    fun discardPaste(): LibraryUiState = closePasteSheet()
+
+    fun closePasteSheet(): LibraryUiState = copy(
+        showPasteSheet = false,
+        pasteTitle = "",
+        pasteText = "",
+        pasteDiscardOpen = false,
+        pasteImporting = false,
+        pasteClipboardProblem = null,
+    )
+
+    /** A paste import starts: no second tap while it runs and earlier failure notices clear. */
+    fun pasteImportStarted(): LibraryUiState = copy(
+        pasteImporting = true,
+        pasteClipboardProblem = null,
+        failures = emptyList(),
+    )
+
+    /** Import text succeeded: close the sheet, clear the draft and show no failure. */
+    fun pasteImportSucceeded(): LibraryUiState = copy(
+        showPasteSheet = false,
+        pasteTitle = "",
+        pasteText = "",
+        pasteDiscardOpen = false,
+        pasteImporting = false,
+        pasteClipboardProblem = null,
+        failures = emptyList(),
+    )
+
+    /** Skip on the duplicate prompt adds nothing and leaves the draft in the sheet. */
+    fun pasteImportSkipped(): LibraryUiState = copy(pasteImporting = false)
+
+    /** Import failed: the typed title and text stay put and the title + reason are shown. */
+    fun pasteImportFailed(failure: ImportFailureItem): LibraryUiState = copy(
+        pasteImporting = false,
+        failures = listOf(failure),
+    )
+
+    /** Shows the existing Skip/Update prompt over the Pasted text sheet without dropping it. */
+    fun showPasteDuplicates(duplicates: List<DuplicateImportItem>): LibraryUiState =
+        copy(duplicates = duplicates)
 
     /** Opens the Import folder sheet with the approved defaults and closes the Add sheet. */
     fun openFolderOptions(): LibraryUiState = copy(

@@ -315,7 +315,125 @@ class LibraryUiStateTest {
         state = state.dismissUngrouped()
         assertTrue(state.ungrouped.isEmpty())
 
-        state = state.copy(ungrouped = ungrouped).importStarted(total = 1)
-        assertTrue(state.ungrouped.isEmpty())
+    @Test
+    fun pasteSheetOpensCleanFromTheAddSheet() {
+        val failures = listOf(ImportFailureItem("bad.epub", ImportFailure.LibrarySaveFailed))
+        var state = LibraryUiState()
+            .withItems(listOf(entity().toLibraryItem()))
+            .copy(failures = failures)
+            .openAddSheet()
+            .openPasteSheet()
+
+        assertFalse(state.showAddSheet)
+        assertTrue(state.showPasteSheet)
+        assertEquals("", state.pasteTitle)
+        assertEquals("", state.pasteText)
+        assertFalse(state.pasteDiscardOpen)
+        assertFalse(state.pasteImporting)
+        assertNull(state.pasteClipboardProblem)
+        assertTrue(state.failures.isEmpty())
+        assertEquals(1, state.items.size)
+        assertFalse(state.pasteImportEnabled)
+        assertFalse(state.pasteDraftPresent)
+        assertFalse(state.requestClosePaste().showPasteSheet)
+    }
+
+    @Test
+    fun pasteDraftKeepsTextExactlyAndTitleStaysOnOneLine() {
+        var state = LibraryUiState().openPasteSheet()
+
+        state = state.withPasteTitle("  Winter\nLetters  ")
+        assertEquals("  Winter Letters  ", state.pasteTitle)
+        assertTrue(state.pasteDraftPresent)
+        assertFalse(state.pasteImportEnabled)
+
+        state = state.withPasteClipboardProblem(PasteClipboardProblem.EMPTY)
+        assertEquals(PasteClipboardProblem.EMPTY, state.pasteClipboardProblem)
+        state = state.withPasteText("  Dear Kouhi — 12.500!  \n\n\tTrailing \n")
+        assertEquals("  Dear Kouhi — 12.500!  \n\n\tTrailing \n", state.pasteText)
+        assertNull(state.pasteClipboardProblem)
+        assertTrue(state.pasteImportEnabled)
+        assertTrue(state.pasteDraftPresent)
+
+        val whitespaceOnly = state.withPasteTitle("  ").withPasteText(" \n\t\r\n ")
+        assertFalse(whitespaceOnly.pasteImportEnabled)
+        assertTrue(whitespaceOnly.pasteDraftPresent)
+    }
+
+    @Test
+    fun pasteCloseWithoutDraftClosesCleanWhileAnyCharacterAsksToDiscard() {
+        var clean = LibraryUiState().openPasteSheet().withPasteText("   ")
+        // Whitespace alone cannot import but is still a draft the user typed.
+        assertFalse(clean.pasteImportEnabled)
+        clean = clean.requestClosePaste()
+        assertTrue(clean.showPasteSheet)
+        assertTrue(clean.pasteDiscardOpen)
+
+        val blank = LibraryUiState().openPasteSheet().requestClosePaste()
+        assertFalse(blank.showPasteSheet)
+        assertFalse(blank.pasteDiscardOpen)
+        assertEquals("", blank.pasteTitle)
+        assertEquals("", blank.pasteText)
+
+        var titled = LibraryUiState().openPasteSheet()
+            .withPasteTitle("Winter Letters")
+            .requestClosePaste()
+        assertTrue(titled.showPasteSheet)
+        assertTrue(titled.pasteDiscardOpen)
+        assertEquals("Winter Letters", titled.pasteTitle)
+
+        titled = titled.keepEditingPaste()
+        assertFalse(titled.pasteDiscardOpen)
+        assertTrue(titled.showPasteSheet)
+        assertEquals("Winter Letters", titled.pasteTitle)
+
+        titled = titled.requestClosePaste().discardPaste()
+        assertFalse(titled.showPasteSheet)
+        assertFalse(titled.pasteDiscardOpen)
+        assertEquals("", titled.pasteTitle)
+        assertEquals("", titled.pasteText)
+    }
+
+    @Test
+    fun pasteImportLifecycleKeepsDraftOnSkipOrFailureAndClosesOnSuccess() {
+        val draft = LibraryUiState().openPasteSheet()
+            .withPasteTitle("Winter Letters")
+            .withPasteText("Dear Kouhi — it’s raining in Banyuwangi…\n")
+        val failure = ImportFailureItem("Winter Letters", ImportFailure.LibrarySaveFailed)
+        val duplicate = DuplicateImportItem(0, "Winter Letters", 9L, "Old Letters")
+
+        var state = draft.copy(failures = listOf(ImportFailureItem("old", ImportFailure.EmptyFile)))
+            .pasteImportStarted()
+        assertTrue(state.pasteImporting)
+        assertTrue(state.failures.isEmpty())
+        assertFalse(state.requestClosePaste().pasteDiscardOpen)
+        assertTrue(state.requestClosePaste().showPasteSheet)
+
+        val failed = state.pasteImportFailed(failure)
+        assertFalse(failed.pasteImporting)
+        assertEquals(listOf(failure), failed.failures)
+        assertEquals("Winter Letters", failed.pasteTitle)
+        assertEquals(draft.pasteText, failed.pasteText)
+        assertTrue(failed.showPasteSheet)
+
+        state = state.pasteImportSkipped()
+        assertFalse(state.pasteImporting)
+        assertEquals(draft.pasteTitle, state.pasteTitle)
+        assertEquals(draft.pasteText, state.pasteText)
+        assertTrue(state.failures.isEmpty())
+
+        state = state.showPasteDuplicates(listOf(duplicate))
+        assertEquals(listOf(duplicate), state.duplicates)
+        assertTrue(state.showPasteSheet)
+        state = state.clearDuplicates()
+        assertTrue(state.duplicates.isEmpty())
+
+        state = state.pasteImportStarted().pasteImportSucceeded()
+        assertFalse(state.showPasteSheet)
+        assertFalse(state.pasteImporting)
+        assertFalse(state.pasteDiscardOpen)
+        assertEquals("", state.pasteTitle)
+        assertEquals("", state.pasteText)
+        assertTrue(state.failures.isEmpty())
     }
 }

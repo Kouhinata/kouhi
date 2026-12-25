@@ -146,6 +146,114 @@ class LibraryViewModel @Inject constructor(
         _state.update { it.closeAddSheet() }
     }
 
+    /** Opens the clean Pasted text sheet from the Add sheet (FR-003). */
+    fun openPasteSheet() {
+        _state.update { it.openPasteSheet() }
+    }
+
+    fun updatePasteTitle(title: String) {
+        _state.update { it.withPasteTitle(title) }
+    }
+
+    fun updatePasteText(text: String) {
+        _state.update { it.withPasteText(text) }
+    }
+
+    fun reportPasteClipboardProblem(problem: PasteClipboardProblem) {
+        _state.update { it.withPasteClipboardProblem(problem) }
+    }
+
+    fun dismissPasteClipboardProblem() {
+        _state.update { it.dismissPasteClipboardProblem() }
+    }
+
+    /** Cancel, close button, Back and scrim all go through the draft check. */
+    fun requestClosePasteSheet() {
+        _state.update { it.requestClosePaste() }
+    }
+
+    fun keepEditingPaste() {
+        _state.update { it.keepEditingPaste() }
+    }
+
+    fun discardPaste() {
+        _state.update { it.discardPaste() }
+    }
+
+    /** Saves the pasted draft as a Book/TXT item; identical bytes offer Skip/Update (FR-003). */
+    fun importPastedText() {
+        val before = _state.value
+        if (before.pasteImporting || !before.pasteImportEnabled) return
+        viewModelScope.launch {
+            importQueue.withLock {
+                val draft = _state.value
+                if (!draft.showPasteSheet || draft.pasteImporting || !draft.pasteImportEnabled) {
+                    return@withLock
+                }
+                val text = draft.pasteText
+                val title = pasteTitleFromDraft(draft.pasteTitle, text)
+                if (title.isEmpty()) return@withLock
+                _state.update { it.pasteImportStarted() }
+                try {
+                    val duplicate = try {
+                        ensureActive()
+                        importer.findPastedTextDuplicate(title, text)
+                    } catch (error: CancellationException) {
+                        throw error
+                    } catch (_: Exception) {
+                        _state.update {
+                            it.pasteImportFailed(
+                                ImportFailureItem(title, ImportFailure.DuplicateCheckFailed),
+                            )
+                        }
+                        return@withLock
+                    }
+                    ensureActive()
+                    val updateId = if (duplicate != null) {
+                        when (awaitPasteDuplicateChoice(duplicate)) {
+                            DuplicateChoice.SKIP -> {
+                                _state.update { it.pasteImportSkipped() }
+                                return@withLock
+                            }
+                            DuplicateChoice.UPDATE -> duplicate.existingId
+                        }
+                    } else {
+                        null
+                    }
+                    ensureActive()
+                    try {
+                        importer.importPastedText(title, text, updateId)
+                        _state.update { it.pasteImportSucceeded() }
+                    } catch (error: CancellationException) {
+                        throw error
+                    } catch (error: OutOfMemoryError) {
+                        _state.update {
+                            it.pasteImportFailed(ImportFailureItem(title, ImportFailure.OutOfMemory))
+                        }
+                    } catch (error: Throwable) {
+                        _state.update {
+                            it.pasteImportFailed(ImportFailureItem(title, failureFor(error)))
+                        }
+                    }
+                } finally {
+                    _state.update { if (it.pasteImporting) it.pasteImportSkipped() else it }
+                }
+            }
+        }
+    }
+
+    private suspend fun awaitPasteDuplicateChoice(duplicate: DuplicateImportItem): DuplicateChoice {
+        val decision = CompletableDeferred<DuplicateChoice>()
+        pendingDuplicateChoice = decision
+        _state.update { it.showPasteDuplicates(listOf(duplicate)) }
+        return try {
+            decision.await()
+        } finally {
+            pendingDuplicateChoice = null
+            _state.update { it.clearDuplicates() }
+        }
+    }
+
     fun openFolderOptions() {
         _state.update { it.openFolderOptions() }
     }
