@@ -67,6 +67,7 @@ body{
   transition:background-color var(--dur-base) var(--ease),color var(--dur-base) var(--ease);
 }
 button{font:inherit;color:inherit}
+[hidden]{display:none !important}
 :focus-visible{outline:2px solid var(--focus);outline-offset:2px}
 .page{max-width:1320px;margin:0 auto}
 .kicker{display:flex;align-items:center;gap:9px;font:italic 400 13.5px var(--font-serif);color:var(--gold-hi);margin-bottom:8px}
@@ -92,7 +93,7 @@ h1{font:500 clamp(32px,5vw,48px)/1.02 var(--font-display);letter-spacing:var(--l
   transition:background-color var(--dur-base) var(--ease),color var(--dur-base) var(--ease);
 }
 .phone button:focus-visible{outline:2px solid var(--focus);outline-offset:2px}
-.status{height:var(--status-h);display:flex;align-items:center;justify-content:space-between;padding:6px 22px 0;font:600 12px var(--font-serif);position:relative;z-index:30;color:var(--text);flex:none}
+.status{box-sizing:border-box;height:var(--status-h);display:flex;align-items:center;justify-content:space-between;padding:6px 22px 0;font:600 12px var(--font-serif);position:relative;z-index:30;color:var(--text);flex:none}
 .status .st-icons{display:flex;gap:5px;align-items:center}
 .status svg{display:block;flex:none}
 .ic{display:block;width:var(--ic-m);height:var(--ic-m);stroke:currentColor;fill:none;stroke-width:var(--ic-stroke);stroke-linecap:round;stroke-linejoin:round;flex:none}
@@ -104,7 +105,7 @@ h1{font:500 clamp(32px,5vw,48px)/1.02 var(--font-display);letter-spacing:var(--l
 .brand{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:1px;height:48px;padding:0 7px;margin:0 -7px;color:var(--text)}
 .brand .kmark{width:29px;height:29px;filter:drop-shadow(0 2px 3px rgba(0,0,0,.5))}
 .brand strong{font:var(--fw-semibold) var(--fs-micro)/1 var(--font-display);letter-spacing:var(--ls-wordmark);color:var(--text)}
-.bgpage{position:absolute;inset:0;display:flex;flex-direction:column;background:radial-gradient(120% 38% at 50% 0%,var(--wash-strong),transparent 64%),var(--bg)}
+.bgpage{position:absolute;inset:var(--status-h) 0 0 0;display:flex;flex-direction:column;background:radial-gradient(120% 38% at 50% 0%,var(--wash-strong),transparent 64%),var(--bg)}
 .lrows{margin:0 16px}
 .lrow{display:flex;align-items:center;gap:11px;width:100%;min-height:54px;padding:5px 2px;border-bottom:1px solid var(--line-row);text-align:left}
 .lrow:last-child{border-bottom:0}
@@ -184,7 +185,7 @@ textarea.tfield{min-height:172px}
 .footrow .cta{flex:1.45}
 
 /* ===== Library ===== */
-.libpage{position:absolute;inset:0;display:flex;flex-direction:column;background:radial-gradient(120% 38% at 50% 0%,var(--wash-strong),transparent 64%),var(--bg)}
+.libpage{position:absolute;inset:var(--status-h) 0 0 0;display:flex;flex-direction:column;background:radial-gradient(120% 38% at 50% 0%,var(--wash-strong),transparent 64%),var(--bg)}
 .liblist{flex:1;min-height:0;overflow-y:auto;padding-top:8px;scrollbar-width:none}
 .liblist::-webkit-scrollbar{width:0;height:0}
 .bnav{display:flex;align-items:flex-start;flex:none;min-height:78px;padding:5px 4px 0;background:var(--grad-nav);border-top:1px solid var(--line)}
@@ -193,9 +194,25 @@ textarea.tfield{min-height:172px}
 .bn.on{color:var(--text)}
 .bn.on .ic{color:var(--gold-hi);opacity:1}
 .bn .lbl{display:flex;align-items:baseline;gap:4px}
-.bnadd{width:64px;height:58px;display:grid;place-items:center;flex:none}
+.bnadd{width:64px;height:58px;display:grid;place-items:center;flex:none;border:0;background:transparent;padding:0;cursor:pointer}
 .bnadd span{width:52px;height:52px;border-radius:50%;display:grid;place-items:center;background:var(--grad-gold);color:var(--gold-ink);box-shadow:var(--shadow-gold)}
 .bnadd .ic{width:22px;height:22px;stroke-width:var(--ic-stroke-bold)}
+
+/* ===== Discard confirmation dialog ===== */
+.dialoglayer{position:absolute;inset:0;z-index:80;display:flex;align-items:center;justify-content:center;padding:24px;background:var(--sheet-scrim)}
+.dialog{
+  width:100%;max-width:320px;box-sizing:border-box;border-radius:var(--r-l);border:1px solid var(--line);
+  background:var(--grad-panel);box-shadow:var(--shadow-sheet);padding:18px 18px 14px;
+}
+.dialog h4{font:500 21px/1.15 var(--font-display);letter-spacing:var(--ls-display);color:var(--text);margin:0 0 7px}
+.dialog p{font:italic 400 13px/1.5 var(--font-serif);color:var(--muted);margin:0}
+.dialog-actions{display:flex;justify-content:flex-end;gap:10px;margin-top:16px}
+.discard{
+  display:inline-flex;align-items:center;justify-content:center;min-height:48px;padding:0 16px;border:0;border-radius:var(--r-s);
+  background:var(--verm);color:var(--bg);font:600 var(--fs-ui-s) var(--font-serif);cursor:pointer;white-space:nowrap;
+}
+.discard:hover{filter:brightness(1.08)}
+.discard:active{transform:translateY(1px)}
 
 /* ===== Approval notes ===== */
 .notes{max-width:960px;margin:36px auto 0;padding:20px 22px 8px;border:1px solid var(--line-soft);border-radius:var(--r-m);background:var(--card);box-shadow:var(--shadow-panel)}
@@ -229,7 +246,7 @@ textarea.tfield{min-height:172px}
   <symbol id="ic-book" viewBox="0 0 24 24"><path d="M12 6.5C10 5 7.5 4.5 4 4.5v13c3.5 0 6 .5 8 2 2-1.5 4.5-2 8-2v-13c-3.5 0-6 .5-8 2zM12 6.5v13"/></symbol>
   <symbol id="ic-compass" viewBox="0 0 24 24"><circle cx="12" cy="12" r="8.5"/><path d="m15 9-1.8 4.2L9 15l1.8-4.2z"/></symbol>
   <symbol id="ic-history" viewBox="0 0 24 24"><path d="M4 12a8 8 0 1 0 2.3-5.6M4 4.5v4h4"/><path d="M12 8v4.2l2.8 1.8"/></symbol>
-  <symbol id="ic-gear" viewBox="0 0 24 24"><circle cx="12" cy="12" r="3"/><path d="M19 12a7 7 0 0 0-.1-1.2l2-1.6-2-3.4-2.4 1a7 7 0 0 0-2 1.2L14 3h-4l-.5 2.6a7 7 0 0 0-2 1.2l-2 1.6A7 7 0 0 0 5 12c0 .4 0 1 .2 1.6l-2 1.5 2.4 3.4 2-1.2c.5.4 1.1.8 1.8 1l.4 2.5h4.4l.4-2.5c.7-.2 1.3-.6 1.8-1l2 1.2 2.4-3.4-2-1.5c.2-.6.2-1.2.2-1.6z"/></symbol>
+  <symbol id="ic-gear" viewBox="0 0 24 24"><circle cx="12" cy="12" r="3"/><path d="M19 12a7 7 0 0 0-.1-1.2l2-1.6-2-3.4-2.4 1a7 7 0 0 0-2-1.2L14 3h-4l-.5 2.6a7 7 0 0 0-2 1.2l-2.4-1-2 3.4 2 1.6A7 7 0 0 0 5 12c0 .4 0 .8.1 1.2l-2 1.6 2 3.4 2.4-1a7 7 0 0 0 2 1.2L10 21h4l.5-2.6a7 7 0 0 0 2-1.2l2.4 1 2-3.4-2-1.6c.1-.4.1-.8.1-1.2z"/></symbol>
   <symbol id="ic-plus" viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></symbol>
   <symbol id="ic-moon" viewBox="0 0 24 24"><path d="M19 14.5A8 8 0 0 1 9.5 5a8 8 0 1 0 9.5 9.5z"/></symbol>
   <symbol id="ic-sun" viewBox="0 0 24 24"><circle cx="12" cy="12" r="4"/><path d="M12 3v2M12 19v2M3 12h2M19 12h2M5.6 5.6l1.4 1.4M17 17l1.4 1.4M18.4 5.6 17 7M7 17l-1.4 1.4"/></symbol>
@@ -351,44 +368,75 @@ textarea.tfield{min-height:172px}
           </div>
         </div>
       </div></div>
-      <p class="caption"><b>2 · Pasted text, empty.</b> Title above Text, both in the same card shape as the folder sheet. Import text stays disabled while the text is empty or only spaces, and says why. Cancel, the close button, back and the scrim all discard what was typed and reopen clean next time.</p>
+      <p class="caption"><b>2 · Pasted text, empty.</b> Title above Text, both in the same card shape as the folder sheet. Import text stays disabled while the text is empty or only spaces, and says why. With both fields empty, Cancel, the close button, Back and the scrim simply close the sheet and it reopens clean. Once Title or Text has any character, those same exits ask first — <b>Discard text?</b> (screen 5).</p>
     </section>
 
-    <!-- ===== 3 · Pasted text sheet, filled (live) ===== -->
+    <!-- ===== 3 · Pasted text sheet, filled (live prototype) ===== -->
     <section class="frame">
-      <div class="phone-wrap"><div class="phone" aria-label="Pasted text sheet filled">
+      <div class="phone-wrap"><div class="phone" id="livePhone" aria-label="Pasted text sheet live demo">
         <div class="status"><span>09:41</span><span class="st-icons">
           <svg width="14" height="12" viewBox="0 0 14 12" aria-hidden="true"><use href="#st-signal"/></svg>
           <svg width="15" height="12" viewBox="0 0 16 12" aria-hidden="true"><use href="#st-wifi"/></svg>
           <svg width="22" height="12" viewBox="0 0 24 12" aria-hidden="true"><use href="#st-batt"/></svg>
         </span></div>
-        <div class="bgpage" aria-hidden="true">
-          <div class="mast"><span class="brand"><svg class="kmark"><use href="#logo-mark"/></svg><strong>KOUHI</strong></span></div>
-          <div class="lrows" style="margin-top:10px">
-            <div class="lrow"><span class="cv"></span><span class="lb"><b>The Glass Orchard</b><span>Ilse Marchetti</span></span><span class="lp"><small>Book</small><b>EPUB</b></span></div>
-            <div class="lrow"><span class="cv"></span><span class="lb"><b>Salt &amp; Ember</b><span>Yara Benítez</span></span><span class="lp"><small>Book</small><b>EPUB</b></span></div>
+        <div class="libpage">
+          <div class="mast"><span class="brand"><svg class="kmark" aria-hidden="true"><use href="#logo-mark"/></svg><strong>KOUHI</strong></span></div>
+          <div class="liblist">
+            <div class="lrows" id="liveLibraryRows">
+              <div class="lrow"><span class="cv"></span><span class="lb"><b>The Glass Orchard</b><span>Ilse Marchetti</span><span class="grp"><svg class="ic" aria-hidden="true"><use href="#ic-folder"/></svg>Novels</span></span><span class="lp"><small>Book</small><b>EPUB</b></span></div>
+              <div class="lrow"><span class="cv"></span><span class="lb"><b>Salt &amp; Ember</b><span>Yara Benítez</span><span class="grp"><svg class="ic" aria-hidden="true"><use href="#ic-folder"/></svg>Novels</span></span><span class="lp"><small>Book</small><b>EPUB</b></span></div>
+              <div class="lrow"><span class="cv"></span><span class="lb"><b>Nine Tides of Sora</b><span>Rin Amagi</span><span class="grp"><svg class="ic" aria-hidden="true"><use href="#ic-folder"/></svg>Manga</span></span><span class="lp"><small>Comic</small><b>CBZ</b></span></div>
+            </div>
           </div>
+          <nav class="bnav" aria-label="Main navigation">
+            <span class="bn on"><svg class="ic" aria-hidden="true"><use href="#ic-book"/></svg><span class="lbl">Library</span></span>
+            <span class="bn"><svg class="ic" aria-hidden="true"><use href="#ic-compass"/></svg><span class="lbl">Discover</span></span>
+            <button class="bnadd" id="openAdd" type="button" aria-label="Add to Kouhi"><span><svg class="ic" aria-hidden="true"><use href="#ic-plus"/></svg></span></button>
+            <span class="bn"><svg class="ic" aria-hidden="true"><use href="#ic-history"/></svg><span class="lbl">History</span></span>
+            <span class="bn"><svg class="ic" aria-hidden="true"><use href="#ic-gear"/></svg><span class="lbl">Settings</span></span>
+          </nav>
         </div>
-        <div class="scrim"></div>
-        <div class="sheet" role="dialog" aria-modal="true" aria-labelledby="pasteTitle3">
+
+        <!-- Add sheet in the live prototype -->
+        <div class="scrim" id="addScrim" hidden></div>
+        <div class="sheet" id="addSheet" role="dialog" aria-modal="true" aria-labelledby="liveAddTitle" hidden>
           <span class="handle" aria-hidden="true"></span>
           <div class="sheet-head">
             <div class="sheet-title">
-              <h3 id="pasteTitle3">Pasted text</h3>
+              <h3 id="liveAddTitle">Add to Kouhi</h3>
+              <p>Pick files from this device. They land in your library.</p>
+            </div>
+            <button class="ibtn" id="closeAdd" type="button" aria-label="Close add sheet"><svg class="ic" aria-hidden="true"><use href="#ic-close"/></svg></button>
+          </div>
+          <div class="optlist">
+            <button class="optrow" type="button" data-preview="File"><span class="oic"><svg class="ic" aria-hidden="true"><use href="#ic-file"/></svg></span><span class="otext"><b>File</b><small>EPUB, PDF, MOBI, AZW, AZW3, PRC, FB2, TXT, MD, HTML, MHTML, RTF, DOCX, ODT, CBZ, CBT, MP4, MKV, WEBM, MOV, AVI or TS</small></span><svg class="ic chev" aria-hidden="true"><use href="#ic-chev"/></svg></button>
+            <button class="optrow" type="button" data-preview="Folder"><span class="oic"><svg class="ic" aria-hidden="true"><use href="#ic-folder"/></svg></span><span class="otext"><b>Folder</b><small>Import a folder; each first-level subfolder can become a group</small></span><svg class="ic chev" aria-hidden="true"><use href="#ic-chev"/></svg></button>
+            <button class="optrow" id="openPaste" type="button"><span class="oic"><svg class="ic" aria-hidden="true"><use href="#ic-paste"/></svg></span><span class="otext"><b>Pasted text</b><small>Type or paste text and save it in your library as a book</small></span><svg class="ic chev" aria-hidden="true"><use href="#ic-chev"/></svg></button>
+          </div>
+          <p class="addnote">Pick a way in. New titles arrive with their format noted.</p>
+        </div>
+
+        <!-- Pasted text sheet in the live prototype -->
+        <div class="scrim" id="pasteScrim"></div>
+        <div class="sheet" id="pasteSheet" role="dialog" aria-modal="true" aria-labelledby="livePasteTitle">
+          <span class="handle" aria-hidden="true"></span>
+          <div class="sheet-head">
+            <div class="sheet-title">
+              <h3 id="livePasteTitle">Pasted text</h3>
               <p>Type or paste text; it lands in your library as a TXT book.</p>
             </div>
-            <button class="ibtn" type="button" aria-label="Close pasted text sheet"><svg class="ic" aria-hidden="true"><use href="#ic-close"/></svg></button>
+            <button class="ibtn" id="closePaste" type="button" aria-label="Close pasted text sheet"><svg class="ic" aria-hidden="true"><use href="#ic-close"/></svg></button>
           </div>
           <div class="tscroll">
             <div class="tgroup">
               <div class="tgh"><b>Title</b><span>Optional</span></div>
               <div class="tfieldwrap">
-                <input class="tfield" id="pasteTitleInput" type="text" placeholder="Book title" aria-label="Title" value="Winter Letters">
+                <input class="tfield" id="pasteTitleInput" type="text" placeholder="Book title" aria-label="Title" autocomplete="off" value="Winter Letters">
                 <div class="tmeta"><span class="tnote">Leave blank and Kouhi uses the text’s first line.</span></div>
               </div>
             </div>
             <div class="tgroup">
-              <div class="tgh"><b>Text</b><button class="pastebtn" id="pasteSample" type="button" aria-label="Paste from clipboard"><svg class="ic" aria-hidden="true"><use href="#ic-paste"/></svg>Paste</button></div>
+              <div class="tgh"><b>Text</b><button class="pastebtn" id="pasteSample" type="button" aria-label="Paste from clipboard" title="Live mockup: inserts a sample sentence at the cursor"><svg class="ic" aria-hidden="true"><use href="#ic-paste"/></svg>Paste</button></div>
               <div class="tfieldwrap">
                 <textarea class="tfield" id="pasteText" placeholder="Paste or type the text…" aria-label="Text">Dear Kouhi — it’s raining in Banyuwangi…
 
@@ -403,13 +451,25 @@ textarea.tfield{min-height:172px}
           <div class="sheetfoot">
             <p class="footwhy" id="pasteWhy" hidden>Paste or type some text to continue.</p>
             <div class="footrow">
-              <button class="quiet" type="button">Cancel</button>
+              <button class="quiet" id="pasteCancel" type="button">Cancel</button>
               <button class="cta" id="pasteImport" type="button"><svg class="ic" aria-hidden="true"><use href="#ic-paste"/></svg>Import text</button>
             </div>
           </div>
         </div>
+
+        <!-- Discard confirmation for the live prototype -->
+        <div class="dialoglayer" id="discardLayer" hidden>
+          <div class="dialog" role="alertdialog" aria-modal="true" aria-labelledby="discardTitle" aria-describedby="discardBody">
+            <h4 id="discardTitle">Discard text?</h4>
+            <p id="discardBody">Your title and text will be lost.</p>
+            <div class="dialog-actions">
+              <button class="quiet" id="keepEditing" type="button">Keep editing</button>
+              <button class="discard" id="discardConfirm" type="button">Discard</button>
+            </div>
+          </div>
+        </div>
       </div></div>
-      <p class="caption" id="liveHint" aria-live="polite"><b>3 · Pasted text, filled.</b> Try it: clear the text, type, or tap Paste (in the app it reads the clipboard). Import text wakes as soon as there is real text, and the character count follows.</p>
+      <p class="caption" id="liveHint" aria-live="polite"><b>3 · Pasted text, filled (live).</b> Place the cursor in the text and tap Paste — it inserts a sample sentence at the cursor, never overwrites. Clear the text to see Import text disable; edit Title or Text, then tap Cancel, × or the scrim (or press Back / Escape) to see “Discard text?”.</p>
     </section>
 
     <!-- ===== 4 · Library after import ===== -->
@@ -457,6 +517,68 @@ textarea.tfield{min-height:172px}
       </div></div>
       <p class="caption"><b>4 · After import.</b> The pasted text appears at the top of the Library as a Book with format TXT, under the title that was typed. No author, group or cover is invented.</p>
     </section>
+
+    <!-- ===== 5 · Discard confirmation ===== -->
+    <section class="frame">
+      <div class="phone-wrap"><div class="phone" aria-label="Discard text confirmation">
+        <div class="status"><span>09:41</span><span class="st-icons">
+          <svg width="14" height="12" viewBox="0 0 14 12" aria-hidden="true"><use href="#st-signal"/></svg>
+          <svg width="15" height="12" viewBox="0 0 16 12" aria-hidden="true"><use href="#st-wifi"/></svg>
+          <svg width="22" height="12" viewBox="0 0 24 12" aria-hidden="true"><use href="#st-batt"/></svg>
+        </span></div>
+        <div class="bgpage" aria-hidden="true">
+          <div class="mast"><span class="brand"><svg class="kmark"><use href="#logo-mark"/></svg><strong>KOUHI</strong></span></div>
+        </div>
+        <div class="scrim"></div>
+        <div class="sheet" role="dialog" aria-modal="true" aria-labelledby="discardSheetTitle" aria-hidden="true">
+          <span class="handle" aria-hidden="true"></span>
+          <div class="sheet-head">
+            <div class="sheet-title">
+              <h3 id="discardSheetTitle">Pasted text</h3>
+              <p>Type or paste text; it lands in your library as a TXT book.</p>
+            </div>
+            <button class="ibtn" type="button" aria-label="Close pasted text sheet" disabled><svg class="ic" aria-hidden="true"><use href="#ic-close"/></svg></button>
+          </div>
+          <div class="tscroll">
+            <div class="tgroup">
+              <div class="tgh"><b>Title</b><span>Optional</span></div>
+              <div class="tfieldwrap">
+                <input class="tfield" type="text" placeholder="Book title" aria-label="Title" value="Winter Letters" disabled>
+                <div class="tmeta"><span class="tnote">Leave blank and Kouhi uses the text’s first line.</span></div>
+              </div>
+            </div>
+            <div class="tgroup">
+              <div class="tgh"><b>Text</b><button class="pastebtn" type="button" disabled><svg class="ic" aria-hidden="true"><use href="#ic-paste"/></svg>Paste</button></div>
+              <div class="tfieldwrap">
+                <textarea class="tfield" placeholder="Paste or type the text…" aria-label="Text" disabled>Dear Kouhi — it’s raining in Banyuwangi…
+
+“Don’t wait up,” she wrote. Café costs: 12.500 — paid, 03/01/2026!
+
+  Indented lines, trailing spaces, and blank lines stay exactly as typed.</textarea>
+                <div class="tmeta"><span class="tnote">Saved exactly as written.</span><span class="tcount"><b>—</b> characters</span></div>
+              </div>
+            </div>
+          </div>
+          <div class="sheetfoot">
+            <div class="footrow">
+              <button class="quiet" type="button" disabled>Cancel</button>
+              <button class="cta" type="button" disabled><svg class="ic" aria-hidden="true"><use href="#ic-paste"/></svg>Import text</button>
+            </div>
+          </div>
+        </div>
+        <div class="dialoglayer">
+          <div class="dialog" role="alertdialog" aria-modal="true" aria-labelledby="discardTitleStatic" aria-describedby="discardBodyStatic">
+            <h4 id="discardTitleStatic">Discard text?</h4>
+            <p id="discardBodyStatic">Your title and text will be lost.</p>
+            <div class="dialog-actions">
+              <button class="quiet" type="button" disabled>Keep editing</button>
+              <button class="discard" type="button" disabled>Discard</button>
+            </div>
+          </div>
+        </div>
+      </div></div>
+      <p class="caption"><b>5 · Discard text?</b> Asked when Title or Text has any character — Cancel, the × button, Back and a scrim tap all use this same check. <b>Keep editing</b> returns to the sheet untouched; <b>Discard</b> clears the draft and closes it. With both fields empty those exits close the sheet without asking.</p>
+    </section>
   </main>
 
   <section class="notes">
@@ -464,12 +586,12 @@ textarea.tfield{min-height:172px}
     <ul>
       <li><b>Entry.</b> The Add sheet gets a Pasted text row under Folder, with its own clipboard icon. Tapping it opens the Pasted text sheet; the symbol is a test of the new icon shape.</li>
       <li><b>Title (optional).</b> A single-line field. If it is left blank, Kouhi uses the first non-blank line of the text as the title (trimmed). The typed title is also trimmed.</li>
-      <li><b>Text.</b> A large multi-line field. <i>Paste</i> fills it from the clipboard in one tap; long pasting also works with the keyboard’s own paste. If the clipboard holds no text, the sheet says why instead of failing silently.</li>
+      <li><b>Text.</b> A large multi-line field. <i>Paste</i> inserts the clipboard’s text at the cursor, replacing any selected text — it never overwrites what is already in the field, whether the field is empty or full. Long pasting also works with the keyboard’s own paste. If the clipboard holds no text, the sheet says why instead of failing silently. In the live mockup, Paste inserts a built-in sample sentence at the cursor to demonstrate this.</li>
       <li><b>Import text.</b> Disabled while the text is empty — spaces and blank lines alone count as empty — with the reason shown above the buttons, the same pattern as the folder sheet. A live character count under the field shows what will be saved.</li>
       <li><b>Nothing edited (K-04).</b> The text is saved byte for byte as typed or pasted: punctuation, capitals, diacritics, spacing, blank lines and trailing spaces all stay. Cleanup, if ever offered, is a reading display option, off by default.</li>
       <li><b>Stored as TXT.</b> The text is written to Kouhi’s own imports storage as a <i>.txt</i> file and added as a Book/TXT item with the given title — the same kind the File import already creates for .txt files. No author, group or cover is invented.</li>
       <li><b>Duplicates.</b> If the exact same text is already in the library, the existing Skip/Update sheet appears, as for files. Skip adds nothing; Update replaces that item’s saved text and title.</li>
-      <li><b>Cancel and close.</b> Cancel, the close button, Back and tapping the scrim all discard the typed text with no confirmation — the clipboard still holds it — and the sheet reopens empty, like the folder sheet resets its defaults.</li>
+      <li><b>Cancel, close, Back and scrim.</b> If Title and Text are both empty, Cancel, the close button, Back and tapping the scrim close the sheet and it reopens clean. If Title or Text has any character, each of them asks <b>Discard text?</b> with <b>Keep editing</b> (back to the sheet, draft untouched) and <b>Discard</b> (clears the draft and closes it). The clipboard still holds its text.</li>
       <li><b>Failures.</b> If the text cannot be saved, the existing failure notice shows the title and the plain reason; the typed text stays in the sheet so nothing is lost.</li>
       <li><b>Keyboard.</b> The sheet scrolls between its head and its pinned footer, so the keyboard never covers Cancel or Import text.</li>
     </ul>
@@ -481,6 +603,7 @@ textarea.tfield{min-height:172px}
 (function(){
   'use strict';
   var root = document.documentElement;
+  function $(id){ return document.getElementById(id); }
   function applyTheme(theme){
     root.setAttribute('data-theme', theme);
     document.querySelectorAll('[data-set-theme]').forEach(function(b){
@@ -495,35 +618,221 @@ textarea.tfield{min-height:172px}
       var cw = w.clientWidth; if (!cw) return;
       var s = Math.min(1, cw / 390);
       w.style.height = (844 * s) + 'px';
-      w.firstElementChild.style.transform = 'scale(' + s) + ')';
+      w.firstElementChild.style.transform = 'scale(' + s + ')';
     });
   }
   window.addEventListener('resize', fit);
 
-  var text = document.getElementById('pasteText');
-  var count = document.getElementById('pasteCount');
-  var why = document.getElementById('pasteWhy');
-  var imp = document.getElementById('pasteImport');
-  var hint = document.getElementById('liveHint');
-  var sample = text.value;
+  var addScrim = $('addScrim'), addSheet = $('addSheet'), openAdd = $('openAdd'), closeAdd = $('closeAdd');
+  var pasteScrim = $('pasteScrim'), pasteSheet = $('pasteSheet');
+  var titleInput = $('pasteTitleInput'), text = $('pasteText');
+  var count = $('pasteCount'), why = $('pasteWhy'), imp = $('pasteImport'), err = $('pasteError');
+  var hint = $('liveHint');
+  var discardLayer = $('discardLayer'), keepEditing = $('keepEditing'), discardConfirm = $('discardConfirm');
+  var pasteOpen = true, discardOpen = false, histOwned = false, suppressPop = false;
+  var lastFocus = null;
 
+  /* Sample clipboard text for the live mockup: in the app, Paste reads the real clipboard. */
+  var CLIP_SAMPLE = ' And one more thing — the kettle is on.';
+
+  /* ---------- Back guard ---------- */
+  function pushSheetHistory(){
+    if (histOwned) return;
+    try { history.pushState({ kouhiPasteSheet: true }, ''); histOwned = true; } catch (e) {}
+  }
+  function dropSheetHistory(){
+    if (!histOwned) return;
+    histOwned = false;
+    suppressPop = true;
+    try { history.back(); } catch (e) { suppressPop = false; }
+  }
+  window.addEventListener('popstate', function(){
+    if (suppressPop) { suppressPop = false; return; }
+    histOwned = false;
+    if (!pasteOpen) return;
+    if (discardOpen) { keepEditingDraft(); return; }
+    requestClosePaste();
+  });
+
+  /* ---------- Pasted text sheet state ---------- */
+  function hasDraft(){
+    return titleInput.value.length > 0 || text.value.length > 0;
+  }
   function refresh(){
     var n = text.value.length;
     count.innerHTML = '<b>' + n.toLocaleString('en-US') + '</b> ' + (n === 1 ? 'character' : 'characters');
     var empty = text.value.trim().length === 0;
     imp.disabled = empty;
     why.hidden = !empty;
-    hint.innerHTML = '<b>3 · Pasted text, filled.</b> ' + (empty
-      ? 'Text is empty: Import text is disabled and says why.'
-      : n.toLocaleString('en-US') + ' characters ready — Import text is enabled. Clear the field to see the empty state.');
+    if (pasteOpen) {
+      hint.innerHTML = '<b>3 · Pasted text, filled (live).</b> ' + (empty
+        ? 'Text is empty: Import text is disabled and says why.'
+        : 'Place the cursor in the text and tap Paste — it inserts at the cursor (the live mockup uses a sample sentence), never overwrites. Clear the text to see Import text disable; edit Title or Text, then tap Cancel, × or the scrim (or press Back / Escape) to see “Discard text?”.');
+    }
   }
-  text.addEventListener('input', refresh);
-  document.getElementById('pasteSample').addEventListener('click', function(){
-    text.value = sample;
+  function resetDraft(){
+    titleInput.value = '';
+    text.value = '';
+    err.hidden = true;
+    err.textContent = '';
     refresh();
+  }
+  function showPaste(){
+    pasteOpen = true;
+    pasteScrim.hidden = false;
+    pasteSheet.hidden = false;
+    pasteSheet.removeAttribute('aria-hidden');
+    refresh();
+    pushSheetHistory();
+  }
+  function hidePaste(){
+    pasteOpen = false;
+    pasteScrim.hidden = true;
+    pasteSheet.hidden = true;
+    pasteSheet.setAttribute('aria-hidden', 'true');
+    dropSheetHistory();
+    openAdd.focus();
+  }
+  function requestClosePaste(){
+    if (!pasteOpen || discardOpen) return;
+    if (hasDraft()) { openDiscard(); return; }
+    hidePaste();
+    hint.innerHTML = '<b>3 · Pasted text (live).</b> The sheet was empty, so it closed without asking. Tap + → Pasted text to open a clean sheet.';
+  }
+
+  /* ---------- Discard confirmation ---------- */
+  function openDiscard(){
+    if (discardOpen) return;
+    lastFocus = document.activeElement;
+    discardOpen = true;
+    discardLayer.hidden = false;
+    pasteSheet.setAttribute('aria-hidden', 'true');
+    pasteSheet.inert = true;
+    pasteScrim.inert = true;
+    keepEditing.focus();
+    /* Back with a draft already consumed the sheet's history entry; guard the dialog too,
+       so a second Back keeps editing instead of leaving the page. */
+    if (!histOwned) pushSheetHistory();
+  }
+  function closeDiscard(){
+    if (!discardOpen) return;
+    discardOpen = false;
+    discardLayer.hidden = true;
+    pasteSheet.removeAttribute('aria-hidden');
+    pasteSheet.inert = false;
+    pasteScrim.inert = false;
+  }
+  function keepEditingDraft(){
+    closeDiscard();
+    pushSheetHistory();
+    var target = (lastFocus && lastFocus !== document.body && typeof lastFocus.focus === 'function') ? lastFocus : text;
+    target.focus();
+  }
+  keepEditing.addEventListener('click', keepEditingDraft);
+  discardLayer.addEventListener('click', function(e){ if (e.target === discardLayer) keepEditingDraft(); });
+  discardConfirm.addEventListener('click', function(){
+    closeDiscard();
+    resetDraft();
+    hidePaste();
+    hint.innerHTML = '<b>3 · Pasted text (live).</b> Draft discarded — the sheet is closed. Tap + → Pasted text to open a clean sheet.';
+  });
+
+  /* ---------- Cancel, close, scrim, Back / Escape ---------- */
+  text.addEventListener('input', refresh);
+  $('pasteCancel').addEventListener('click', requestClosePaste);
+  $('closePaste').addEventListener('click', requestClosePaste);
+  pasteScrim.addEventListener('click', requestClosePaste);
+  document.addEventListener('keydown', function(e){
+    if (e.key !== 'Escape') return;
+    if (discardOpen) { keepEditingDraft(); return; }
+    if (pasteOpen) { requestClosePaste(); return; }
+    if (!addSheet.hidden) { closeAddSheet(); return; }
+  });
+
+  /* ---------- Add sheet in the live prototype ---------- */
+  function closeAddSheet(){
+    addScrim.hidden = true;
+    addSheet.hidden = true;
+    addSheet.setAttribute('aria-hidden', 'true');
+    openAdd.focus();
+  }
+  openAdd.addEventListener('click', function(){
+    addScrim.hidden = false;
+    addSheet.hidden = false;
+    addSheet.removeAttribute('aria-hidden');
+    closeAdd.focus();
+  });
+  closeAdd.addEventListener('click', closeAddSheet);
+  addScrim.addEventListener('click', closeAddSheet);
+  $('openPaste').addEventListener('click', function(){
+    closeAddSheet();
+    resetDraft();
+    showPaste();
     text.focus();
   });
+  addSheet.querySelectorAll('[data-preview]').forEach(function(btn){
+    btn.addEventListener('click', function(){
+      hint.innerHTML = '<b>3 · Add sheet (live).</b> ' + btn.dataset.preview + ' import has its own mockup and task — this live demo continues through <b>Pasted text</b>. Tap Pasted text, or × to go back.';
+    });
+  });
+
+  /* ---------- Paste at cursor ---------- */
+  $('pasteSample').addEventListener('click', function(){
+    var start = text.selectionStart, end = text.selectionEnd;
+    if (typeof start !== 'number' || typeof end !== 'number') { start = text.value.length; end = start; }
+    if (start > end) { var swap = start; start = end; end = swap; }
+    var before = text.value.slice(0, start);
+    var after = text.value.slice(end);
+    text.value = before + CLIP_SAMPLE + after;
+    var pos = before.length + CLIP_SAMPLE.length;
+    text.focus();
+    try { text.setSelectionRange(pos, pos); } catch (e) {}
+    refresh();
+    hint.innerHTML = '<b>3 · Pasted text (live).</b> Paste inserted the sample at the cursor — the existing text was not overwritten. ' + text.value.length.toLocaleString('en-US') + ' characters ready.';
+  });
+
+  /* ---------- Import text into the live library ---------- */
+  function escapeHtml(s){
+    return s.replace(/[&<>"']/g, function(c){
+      return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c];
+    });
+  }
+  function titleFromDraft(){
+    var typed = titleInput.value.trim();
+    if (typed.length) return typed;
+    var lines = text.value.split(/\r\n|\n|\r/);
+    for (var i = 0; i < lines.length; i++) {
+      var line = lines[i].trim();
+      if (line.length) return line;
+    }
+    return 'Untitled';
+  }
+  function addLibraryRow(title){
+    var rows = $('liveLibraryRows');
+    var row = document.createElement('div'); row.className = 'lrow';
+    var cv = document.createElement('span'); cv.className = 'cv';
+    var lb = document.createElement('span'); lb.className = 'lb';
+    var b = document.createElement('b'); b.textContent = title;
+    lb.appendChild(b);
+    var lp = document.createElement('span'); lp.className = 'lp';
+    var small = document.createElement('small'); small.textContent = 'Book';
+    var fmt = document.createElement('b'); fmt.textContent = 'TXT';
+    lp.appendChild(small); lp.appendChild(fmt);
+    row.appendChild(cv); row.appendChild(lb); row.appendChild(lp);
+    rows.insertBefore(row, rows.firstChild);
+  }
+  imp.addEventListener('click', function(){
+    if (text.value.trim().length === 0) return;
+    var title = titleFromDraft();
+    addLibraryRow(title);
+    resetDraft();
+    hidePaste();
+    hint.innerHTML = '<b>3 · Pasted text (live).</b> Imported “' + escapeHtml(title) + '” as Book/TXT at the top of the library. Tap + → Pasted text to try again.';
+  });
+
+  fit();
   refresh();
+  pushSheetHistory();
 })();
 </script>
 </body>
