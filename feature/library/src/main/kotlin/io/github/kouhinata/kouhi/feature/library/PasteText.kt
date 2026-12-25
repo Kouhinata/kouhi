@@ -1,5 +1,8 @@
 package io.github.kouhinata.kouhi.feature.library
 
+import io.github.kouhinata.kouhi.core.database.entities.ItemEntity
+import io.github.kouhinata.kouhi.core.documents.importing.ImportFormat
+import io.github.kouhinata.kouhi.core.documents.importing.ImportType
 import io.github.kouhinata.kouhi.core.documents.importing.StreamFingerprint
 import io.github.kouhinata.kouhi.core.documents.importing.sha256Hex
 import java.io.File
@@ -65,6 +68,35 @@ internal fun pastedTextFingerprint(text: String): StreamFingerprint {
     val bytes = text.toByteArray(Charsets.UTF_8)
     return StreamFingerprint(bytes.size.toLong(), sha256Hex(bytes.inputStream()))
 }
+
+/** Duplicate candidate for pasted text: its identity is the UTF-8 bytes it will be saved as. */
+internal fun pastedTextCandidate(title: String, text: String): DuplicateCandidate {
+    val fingerprint = pastedTextFingerprint(text)
+    return DuplicateCandidate(
+        pickedIndex = 0,
+        fileName = title,
+        knownSize = fingerprint.size,
+        readFingerprint = { fingerprint },
+    )
+}
+
+/** The Book/TXT row pasted text becomes: no author, group or cover is invented (FR-003). */
+internal fun pastedTextItem(title: String, file: File, now: Long): ItemEntity = ItemEntity(
+    id = 0L,
+    title = title,
+    author = null,
+    otherTitles = null,
+    type = ImportType.BOOK.value,
+    format = ImportFormat.TXT.code,
+    sourceId = null,
+    location = file.absolutePath,
+    coverPath = null,
+    sizeBytes = file.length(),
+    synopsis = null,
+    statusId = null,
+    addedAt = now,
+    updatedAt = now,
+)
 
 /**
  * Writes pasted text as a `.txt` file inside [directory] via a `.part` file and a rename,

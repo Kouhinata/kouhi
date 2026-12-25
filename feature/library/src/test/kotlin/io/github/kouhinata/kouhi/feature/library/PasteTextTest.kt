@@ -1,6 +1,10 @@
 package io.github.kouhinata.kouhi.feature.library
 
+import io.github.kouhinata.kouhi.core.database.entities.ItemEntity
+import io.github.kouhinata.kouhi.core.documents.importing.ImportFormat
+import io.github.kouhinata.kouhi.core.documents.importing.ImportType
 import io.github.kouhinata.kouhi.core.documents.importing.fingerprintStream
+import io.github.kouhinata.kouhi.core.documents.importing.sha256Hex
 import java.io.File
 import java.io.IOException
 import java.nio.file.Files
@@ -8,6 +12,7 @@ import org.junit.After
 import org.junit.Assert.assertArrayEquals
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
+import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Assert.fail
 import org.junit.Test
@@ -183,6 +188,145 @@ class PasteTextTest {
         assertTrue(second.name.endsWith(".txt"))
         assertTrue(first != second)
         assertEquals(setOf(first, second), directory.listFiles()!!.toSet())
+    }
+
+    private val fileLocator = object : StoredContentLocator {
+        override fun size(location: String): Long? = File(location).takeIf { it.isFile }?.length()
+
+        override fun sha256(location: String): String? = try {
+            File(location).takeIf { it.isFile }?.inputStream()?.buffered()?.use { input ->
+                sha256Hex(input)
+            }
+        } catch (_: Exception) {
+            null
+        }
+    }
+
+    private fun savedTextItem(id: Long, title: String, file: File) = ItemEntity(
+        id = id,
+        title = title,
+        author = null,
+        otherTitles = null,
+        type = "book",
+        format = "txt",
+        sourceId = null,
+        location = file.absolutePath,
+        coverPath = null,
+        sizeBytes = file.length(),
+        synopsis = null,
+        statusId = null,
+        addedAt = 1L,
+        updatedAt = 1L,
+    )
+
+    @Test
+    fun identicalPastedTextMatchesTheItemAlreadyInTheLibrary() {
+        val text = "Dear Kouhi — it’s raining in Banyuwangi…\n\n  Café costs: 12.500 — paid!\n"
+        val saved = writePastedTextFile(File(root, "imports"), text.toByteArray(Charsets.UTF_8), "saved")
+        val existing = listOf(savedTextItem(7L, "Winter Letters", saved))
+
+        val identical = findDuplicateMatches(
+            existing,
+            listOf(pastedTextCandidate("A New Title", text)),
+            fileLocator,
+        )
+
+        assertEquals(
+            listOf(DuplicateImportItem(0, "A New Title", 7L, "Winter Letters")),
+            identical,
+        )
+    }
+
+    @Test
+    fun pastedTextMustMatchEveryByteToCountAsADuplicate() {
+        val text = "Winter Letters\nline one\nline two"
+        val saved = writePastedTextFile(File(root, "imports"), text.toByteArray(Charsets.UTF_8), "saved")
+        val existing = listOf(savedTextItem(7L, "Winter Letters", saved))
+        val sameLengthDifferent = "Winter Letters\nline one\nline twO"
+        assertEquals(text.toByteArray().size, sameLengthDifferent.toByteArray().size)
+        val windowsBreaks = text.replace("\n", "\r\n")
+
+        assertTrue(
+            findDuplicateMatches(
+                existing,
+                listOf(pastedTextCandidate("Same", sameLengthDifferent)),
+                fileLocator,
+            ).isEmpty(),
+        )
+        assertTrue(
+            findDuplicateMatches(
+                existing,
+                listOf(pastedTextCandidate("Breaks", windowsBreaks)),
+                fileLocator,
+            ).isEmpty(),
+        )
+        assertTrue(
+            findDuplicateMatches(
+                existing,
+                listOf(pastedTextCandidate("Extra space", "$text ")),
+                fileLocator,
+            ).isEmpty(),
+        )
+    }
+
+    @Test
+    fun duplicateMatchingReadsOnlyItemsWithTheSameByteSize() {
+        val text = "one two three"
+        val saved = writePastedTextFile(File(root, "imports"), text.toByteArray(Charsets.UTF_8), "saved")
+        var hashedSaved = false
+        val countingLocator = object : StoredContentLocator {
+            override fun size(location: String): Long? = saved.length()
+
+            override fun sha256(location: String): String {
+                hashedSaved = true
+                return sha256Hex(saved.inputStream())
+            }
+        }
+        val existing = listOf(savedTextItem(1L, "Saved", saved))
+
+        assertTrue(
+            findDuplicateMatches(
+                existing,
+                listOf(pastedTextCandidate("Shorter", "one two")),
+                countingLocator,
+            ).isEmpty(),
+        )
+        assertFalse(hashedSaved)
+
+        assertEquals(
+            1L,
+            findDuplicateMatches(
+                existing,
+                listOf(pastedTextCandidate("Same", text)),
+                countingLocator,
+            ).single().existingId,
+        )
+        assertTrue(hashedSaved)
+    }
+
+    @Test
+    fun pastedTextItemIsABookTxtWithNoInventedAuthorOrCover() {
+        val directory = File(root, "imports")
+        val text = "Café — 12.500…\r\n  indented  \n"
+        val saved = writePastedTextFile(directory, text.toByteArray(Charsets.UTF_8), "book")
+
+        val item = pastedTextItem(title = "Winter Letters", file = saved, now = 555L)
+
+        assertEquals(0L, item.id)
+        assertEquals("Winter Letters", item.title)
+        assertNull(item.author)
+        assertNull(item.otherTitles)
+        assertEquals(ImportType.BOOK.value, item.type)
+        assertEquals(ImportFormat.TXT.code, item.format)
+        assertNull(item.sourceId)
+        assertEquals(saved.absolutePath, item.location)
+        assertNull(item.coverPath)
+        assertEquals(text.toByteArray(Charsets.UTF_8).size.toLong(), item.sizeBytes)
+        assertNull(item.synopsis)
+        assertNull(item.statusId)
+        assertEquals(555L, item.addedAt)
+        assertEquals(555L, item.updatedAt)
+        assertTrue(saved.name.endsWith(".txt"))
     }
 
     @Test

@@ -31,6 +31,7 @@ import io.github.kouhinata.kouhi.core.documents.pdf.PdfOpenException
 import io.github.kouhinata.kouhi.core.documents.pdf.PdfPages
 import io.github.kouhinata.kouhi.core.documents.pdf.PdfProblem
 import java.io.File
+import java.io.IOException
 import javax.inject.Inject
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
@@ -215,6 +216,90 @@ class LibraryImporter @Inject constructor(
             }
             findDuplicateMatches(existingItems, candidates, storedLocator)
         }
+
+    /**
+     * Finds an item already in the library whose bytes are exactly the UTF-8 bytes [text] will
+     * be saved as (FR-003). Only items whose size matches are read in full to compare hashes.
+     */
+    suspend fun findPastedTextDuplicate(title: String, text: String): DuplicateImportItem? =
+        withContext(Dispatchers.IO) {
+            val existingItems = itemDao.getAll()
+            if (existingItems.isEmpty()) return@withContext null
+            findDuplicateMatches(
+                existingItems,
+                listOf(pastedTextCandidate(title, text)),
+                storedLocator,
+            ).firstOrNull()
+        }
+
+    /**
+     * Saves [text] byte-for-byte as UTF-8 in Kouhi's imports storage and adds it as a Book/TXT
+     * item, or replaces the item [updateId] when the user chose Update for identical text
+     * (FR-003). Replaced Kouhi-owned files and covers are cleaned up; originals are never touched.
+     */
+    suspend fun importPastedText(
+        title: String,
+        text: String,
+        updateId: Long? = null,
+    ): Long = withContext(Dispatchers.IO) {
+        val bytes = text.toByteArray(Charsets.UTF_8)
+        if (bytes.isEmpty()) throw ImportProblemException(ImportFailure.EmptyFile)
+        val saved = savePastedFile(bytes)
+        try {
+            ensureActive()
+            withContext(NonCancellable) {
+                persistPastedText(title, saved, updateId)
+            }
+        } catch (error: Throwable) {
+            saved.deleteQuietly()
+            throw error
+        }
+    }
+
+    private fun savePastedFile(bytes: ByteArray): File = try {
+        writePastedTextFile(ownedImportsDir, bytes)
+    } catch (error: SecurityException) {
+        throw ImportProblemException(ImportFailure.PermissionDenied)
+    } catch (error: IOException) {
+        throw ImportProblemException(ImportFailure.CopyFailed(error.message))
+    } catch (error: RuntimeException) {
+        throw ImportProblemException(ImportFailure.CopyFailed(error.message))
+    }
+
+    private suspend fun persistPastedText(title: String, saved: File, updateId: Long?): Long {
+        val now = System.currentTimeMillis()
+        val existing = if (updateId != null) itemDao.findById(updateId) else null
+        if (existing == null) {
+            return try {
+                itemDao.insert(pastedTextItem(title, saved, now))
+            } catch (error: CancellationException) {
+                throw error
+            } catch (_: Exception) {
+                throw ImportProblemException(ImportFailure.LibrarySaveFailed)
+            }
+        }
+        val updated = try {
+            itemDao.updateImported(
+                id = existing.id,
+                title = title,
+                author = null,
+                type = ImportType.BOOK.value,
+                format = ImportFormat.TXT.code,
+                location = saved.absolutePath,
+                coverPath = null,
+                sizeBytes = saved.length(),
+                updatedAt = now,
+            )
+        } catch (error: CancellationException) {
+            throw error
+        } catch (_: Exception) {
+            throw ImportProblemException(ImportFailure.LibrarySaveFailed)
+        }
+        if (updated <= 0) throw ImportProblemException(ImportFailure.LibrarySaveFailed)
+        deleteReplacedKouhiFile(existing.location, saved.absolutePath, ownedImportsDir)
+        deleteReplacedKouhiFile(existing.coverPath, null, ownedCoversDir)
+        return existing.id
+    }
 
     /**
      * Imports one planned folder file. Read-in-place files keep their original location and are
