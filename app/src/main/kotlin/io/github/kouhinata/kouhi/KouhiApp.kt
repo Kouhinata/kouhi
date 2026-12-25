@@ -36,6 +36,7 @@ import io.github.kouhinata.kouhi.feature.library.FolderOptionsSheet
 import io.github.kouhinata.kouhi.feature.library.FolderProgressSheet
 import io.github.kouhinata.kouhi.feature.library.LibraryScreen
 import io.github.kouhinata.kouhi.feature.library.LibraryViewModel
+import io.github.kouhinata.kouhi.feature.library.PasteTextSheet
 import io.github.kouhinata.kouhi.feature.library.SkippedFilesSheet
 
 /** App shell: masthead, the four destinations, the bottom navigation and the import sheets. */
@@ -110,7 +111,21 @@ fun KouhiApp(
                     picker.launch(arrayOf("*/*"))
                 },
                 onPickFolder = libraryViewModel::openFolderOptions,
+                onPasteText = libraryViewModel::openPasteSheet,
                 onDismiss = libraryViewModel::closeAddSheet,
+            )
+        }
+        if (libraryState.showPasteSheet) {
+            PasteTextSheet(
+                state = libraryState,
+                onTitleChange = libraryViewModel::updatePasteTitle,
+                onTextChange = libraryViewModel::updatePasteText,
+                onClipboardProblem = libraryViewModel::reportPasteClipboardProblem,
+                onImport = libraryViewModel::importPastedText,
+                onCancel = libraryViewModel::requestClosePasteSheet,
+                onKeepEditing = libraryViewModel::keepEditingPaste,
+                onDiscard = libraryViewModel::discardPaste,
+                onDismissFailures = libraryViewModel::dismissFailures,
             )
         }
         if (libraryState.showFolderOptions) {

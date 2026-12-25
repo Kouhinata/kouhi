@@ -16,13 +16,14 @@ import io.github.kouhinata.kouhi.core.design.KouhiSheetOptionRow
 import io.github.kouhinata.kouhi.core.design.R as DesignR
 
 /**
- * The Add sheet with the working File and Folder entries (FR-001, FR-002, K-02, K-08).
- * Pasted text, browser and catalog entries arrive with their own tasks.
+ * The Add sheet with the working File, Folder and Pasted text entries (FR-001, FR-002, FR-003,
+ * K-02, K-08). Browser, web novel, feed and catalog entries arrive with their own tasks.
  */
 @Composable
 fun AddSheet(
     onPickFiles: () -> Unit,
     onPickFolder: () -> Unit,
+    onPasteText: () -> Unit,
     onDismiss: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
@@ -50,6 +51,12 @@ fun AddSheet(
                 subtitle = stringResource(R.string.add_sheet_folder_subtitle),
                 iconRes = DesignR.drawable.kouhi_ic_folder,
                 onClick = onPickFolder,
+            )
+            KouhiSheetOptionRow(
+                title = stringResource(R.string.add_sheet_paste_title),
+                subtitle = stringResource(R.string.add_sheet_paste_subtitle),
+                iconRes = R.drawable.kouhi_ic_paste,
+                onClick = onPasteText,
             )
         }
         KouhiSheetNote(text = stringResource(R.string.add_sheet_note))

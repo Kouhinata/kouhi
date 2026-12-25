@@ -314,6 +314,7 @@ class LibraryUiStateTest {
 
         state = state.dismissUngrouped()
         assertTrue(state.ungrouped.isEmpty())
+    }
 
     @Test
     fun pasteSheetOpensCleanFromTheAddSheet() {

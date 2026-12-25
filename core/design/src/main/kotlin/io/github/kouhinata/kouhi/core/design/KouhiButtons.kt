@@ -22,6 +22,8 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.ColorFilter
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
@@ -81,16 +83,21 @@ fun KouhiQuietButton(
     onClick: () -> Unit,
     modifier: Modifier = Modifier,
     iconRes: Int? = null,
+    enabled: Boolean = true,
+    contentDescription: String? = null,
 ) {
     val colors = KouhiTheme.colors
     val gradients = KouhiTheme.gradients
     val shape = RoundedCornerShape(4.dp)
+    val description = contentDescription
     Row(
         modifier = modifier
+            .alpha(if (enabled) 1f else 0.55f)
             .clip(shape)
             .background(gradients.field.toVerticalBrush(), shape)
             .border(1.dp, colors.lineSoft, shape)
-            .clickable(role = Role.Button, onClick = onClick)
+            .clickable(enabled = enabled, role = Role.Button, onClick = onClick)
+            .semantics { if (description != null) this.contentDescription = description }
             .heightIn(min = 48.dp)
             .padding(horizontal = 12.dp, vertical = 8.dp),
         verticalAlignment = Alignment.CenterVertically,

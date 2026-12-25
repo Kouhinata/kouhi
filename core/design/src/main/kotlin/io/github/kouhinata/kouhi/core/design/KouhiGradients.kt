@@ -13,6 +13,7 @@ data class KouhiGradients(
     val seal: List<Pair<Float, Color>>,
     val sheet: List<Pair<Float, Color>>,
     val field: List<Pair<Float, Color>>,
+    val panel: List<Pair<Float, Color>>,
 )
 
 private val goldStops = listOf(
@@ -40,6 +41,11 @@ val KouhiDarkGradients = KouhiGradients(
         0f to Color(0xFF133529),
         1f to Color(0xFF0E2A22),
     ),
+    panel = listOf(
+        0f to Color(0xFF163D31),
+        0.58f to Color(0xFF0F2C24),
+        1f to Color(0xFF0B231C),
+    ),
 )
 
 /** Paper day gradients. */
@@ -54,6 +60,11 @@ val KouhiLightGradients = KouhiGradients(
     field = listOf(
         0f to Color(0xFFFFFBF1),
         1f to Color(0xFFF5EEDC),
+    ),
+    panel = listOf(
+        0f to Color(0xFFFFF9ED),
+        0.58f to Color(0xFFF6EFDF),
+        1f to Color(0xFFEEE5D0),
     ),
 )
 

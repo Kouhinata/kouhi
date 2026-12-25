@@ -112,12 +112,14 @@ class KouhiDesignTokensTest {
         assertEquals(listOf(0f to Color(0xFFFF6B49), 0.62f to Color(0xFFF24A27), 1f to Color(0xFFD63C1B)), dark.seal)
         assertEquals(listOf(0f to Color(0xFF1A4638), 0.46f to Color(0xFF0F2C24), 1f to Color(0xFF081C16)), dark.sheet)
         assertEquals(listOf(0f to Color(0xFF133529), 1f to Color(0xFF0E2A22)), dark.field)
+        assertEquals(listOf(0f to Color(0xFF163D31), 0.58f to Color(0xFF0F2C24), 1f to Color(0xFF0B231C)), dark.panel)
 
         val light = KouhiLightGradients
         assertEquals(dark.gold, light.gold)
         assertEquals(dark.seal, light.seal)
         assertEquals(listOf(0f to Color(0xFFFFF9ED), 0.46f to Color(0xFFF4ECDA), 1f to Color(0xFFEDE3CC)), light.sheet)
         assertEquals(listOf(0f to Color(0xFFFFFBF1), 1f to Color(0xFFF5EEDC)), light.field)
+        assertEquals(listOf(0f to Color(0xFFFFF9ED), 0.58f to Color(0xFFF6EFDF), 1f to Color(0xFFEEE5D0)), light.panel)
     }
 
     @Test
