@@ -7,6 +7,7 @@ import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.ExperimentalLayoutApi
 import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
@@ -59,6 +60,7 @@ internal fun libraryRowTags(tags: List<String>, max: Int = 2): LibraryRowTags {
  * group label, status and up to two tag chips with +N, and the right column with kind plus
  * progress percent and bar when progress exists, otherwise the format.
  */
+@OptIn(ExperimentalLayoutApi::class)
 @Composable
 fun KouhiLibraryRow(
     title: String,
