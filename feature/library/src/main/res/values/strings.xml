@@ -32,8 +32,34 @@
     <string name="add_sheet_file_subtitle">EPUB, PDF, MOBI, AZW, AZW3, PRC, FB2, TXT, MD, HTML, MHTML, RTF, DOCX, ODT, CBZ, CBT, MP4, MKV, WEBM, MOV, AVI or TS</string>
     <string name="add_sheet_folder_title">Folder</string>
     <string name="add_sheet_folder_subtitle">Import a folder; each first-level subfolder can become a group</string>
+    <string name="add_sheet_paste_title">Pasted text</string>
+    <string name="add_sheet_paste_subtitle">Type or paste text and save it in your library as a book</string>
     <string name="add_sheet_note">Pick a way in. New titles arrive with their format noted.</string>
     <string name="add_sheet_close">Close add sheet</string>
+
+    <string name="paste_sheet_title">Pasted text</string>
+    <string name="paste_sheet_subtitle">Type or paste text; it lands in your library as a TXT book.</string>
+    <string name="paste_sheet_close">Close pasted text sheet</string>
+    <string name="paste_title_header">Title</string>
+    <string name="paste_title_optional">Optional</string>
+    <string name="paste_title_placeholder">Book title</string>
+    <string name="paste_title_note">Leave blank and Kouhi uses the text’s first line.</string>
+    <string name="paste_text_header">Text</string>
+    <string name="paste_paste">Paste</string>
+    <string name="paste_from_clipboard">Paste from clipboard</string>
+    <string name="paste_text_placeholder">Paste or type the text…</string>
+    <string name="paste_text_note">Saved exactly as written.</string>
+    <string name="paste_count_character">character</string>
+    <string name="paste_count_characters">characters</string>
+    <string name="paste_clipboard_empty">Your clipboard has no text to paste.</string>
+    <string name="paste_clipboard_unreadable">Kouhi could not read the clipboard.</string>
+    <string name="paste_empty_reason">Paste or type some text to continue.</string>
+    <string name="paste_cancel">Cancel</string>
+    <string name="paste_import_text">Import text</string>
+    <string name="paste_discard_title">Discard text?</string>
+    <string name="paste_discard_body">Your title and text will be lost.</string>
+    <string name="paste_keep_editing">Keep editing</string>
+    <string name="paste_discard_confirm">Discard</string>
 
     <string name="folder_options_title">Import folder</string>
     <string name="folder_options_subtitle">Choose what to bring in, then pick the folder.</string>
