@@ -1,0 +1,689 @@
+<!doctype html>
+<html lang="en" data-theme="dark">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Kouhi · Import folder sheet (T-103 mockup)</title>
+<style>
+/* ===== Tokens: copied from docs/02-design/tokens.css (Direction D · Impression, approved) ===== */
+:root,[data-theme="dark"]{
+  --bg:#06140F;--bg-deep:#030C08;--card:#103028;--card-2:#153A2F;--card-3:#0C241D;--field:#0E2A22;--field-2:#0C261F;
+  --text:#F2ECD9;--muted:#A89F80;--faint:#9A9078;--ink:#0F2A22;
+  --gold:#C89B4A;--gold-hi:#E4BD6E;--gold-lo:#BF8F3D;--gold-ink:#1B1204;--gold-bright:#C89B4A;
+  --verm:#FF5A36;--verm-bright:#FF5A36;--lime:#D9FF5C;--focus:#E4BD6E;
+  --line:rgba(200,155,74,.36);--line-soft:rgba(200,155,74,.18);--line-row:rgba(200,155,74,.13);--line-row-soft:rgba(200,155,74,.11);
+  --wash:rgba(200,155,74,.08);--wash-strong:rgba(200,155,74,.12);--wash-press:rgba(200,155,74,.2);
+  --bar-track:rgba(242,236,217,.16);--bar-track-strong:rgba(242,236,217,.28);
+  --scrim:rgba(2,10,7,.74);--sheet-scrim:rgba(2,10,7,.68);
+  --grad-panel:linear-gradient(180deg,#163D31 0%,#0F2C24 58%,#0B231C 100%);
+  --grad-panel-hi:linear-gradient(180deg,#1A4638 0%,#12342A 58%,#0C251E 100%);
+  --grad-nav:linear-gradient(180deg,#103127 0%,#0A1F19 58%,#081812 100%);
+  --grad-field:linear-gradient(180deg,#133529 0%,#0E2A22 100%);
+  --grad-sheet:linear-gradient(180deg,#1A4638 0%,#0F2C24 46%,#081C16 100%);
+  --grad-gold:linear-gradient(180deg,#E6BE72 0%,#C89B4A 56%,#B08036 100%);
+  --shadow-panel:inset 0 1px 0 rgba(242,236,217,.09),0 16px 30px -18px rgba(0,0,0,.92);
+  --shadow-sheet:0 -18px 44px -14px rgba(0,0,0,.95),inset 0 1px 0 rgba(242,236,217,.1);
+  --shadow-gold:inset 0 1px 0 rgba(255,255,255,.38),inset 0 -1px 0 rgba(0,0,0,.28),0 6px 12px -6px rgba(0,0,0,.85);
+  --shadow-cover:0 4px 8px -3px rgba(0,0,0,.85),0 0 0 1px rgba(200,155,74,.4);
+  --shadow-phone:0 0 0 5px #0B221B,0 0 0 6px rgba(200,155,74,.5),0 0 0 11px #04100B,0 36px 70px -24px rgba(0,0,0,.95);
+  --font-serif:"Iowan Old Style","Palatino Linotype","Palatino","Book Antiqua","Noto Serif","Droid Serif",Georgia,serif;
+  --font-display:"Bodoni 72","Didot","Bodoni MT","Iowan Old Style","Palatino Linotype","Noto Serif",Georgia,serif;
+  --fs-title:20px;--fs-heading:15.5px;--fs-body:15px;--fs-ui:13.5px;--fs-label:13px;--fs-ui-s:12.5px;--fs-caption:11.5px;--fs-micro:10.5px;
+  --lh-tight:1.1;--fw-medium:500;--fw-semibold:600;--fw-bold:700;--ls-display:-.005em;--ls-wordmark:.13em;
+  --r-xs:2px;--r-s:4px;--r-m:6px;--r-l:10px;--r-sheet:14px;--r-shell:36px;--r-full:999px;
+  --ic-m:20px;--ic-stroke:1.6;--ic-stroke-bold:2;
+  --status-h:34px;--gutter:16px;
+  --dur-fast:120ms;--dur-base:200ms;--ease:cubic-bezier(.2,.7,.2,1);
+}
+[data-theme="light"]{
+  --bg:#F2ECD9;--bg-deep:#E6DDC4;--card:#FAF4E4;--card-2:#FFF9ED;--card-3:#EDE4CE;--field:#F0E8D6;--field-2:#EAE0CA;
+  --text:#0F2A22;--muted:#5A5948;--faint:#6B6552;--ink:#0F2A22;
+  --gold:#7A5A1E;--gold-hi:#5E4414;--gold-lo:#6B4E16;--gold-ink:#1B1204;--gold-bright:#C89B4A;
+  --verm:#B43620;--verm-bright:#FF5A36;--lime:#4F6B00;--focus:#5E4414;
+  --line:rgba(122,90,30,.42);--line-soft:rgba(122,90,30,.20);--line-row:rgba(122,90,30,.16);--line-row-soft:rgba(122,90,30,.12);
+  --wash:rgba(122,90,30,.07);--wash-strong:rgba(122,90,30,.11);--wash-press:rgba(122,90,30,.18);
+  --bar-track:rgba(15,42,34,.16);--bar-track-strong:rgba(15,42,34,.26);
+  --scrim:rgba(15,42,34,.45);--sheet-scrim:rgba(15,42,34,.42);
+  --grad-panel:linear-gradient(180deg,#FFF9ED 0%,#F6EFDF 58%,#EEE5D0 100%);
+  --grad-panel-hi:linear-gradient(180deg,#FFFBF2 0%,#F8F1E2 58%,#F0E7D3 100%);
+  --grad-nav:linear-gradient(180deg,#FBF5E7 0%,#F3EBD9 58%,#EDE3CC 100%);
+  --grad-field:linear-gradient(180deg,#FFFBF1 0%,#F5EEDC 100%);
+  --grad-sheet:linear-gradient(180deg,#FFF9ED 0%,#F4ECDA 46%,#EDE3CC 100%);
+  --shadow-panel:inset 0 1px 0 rgba(255,255,255,.85),0 12px 24px -16px rgba(63,47,17,.35);
+  --shadow-sheet:0 -18px 40px -18px rgba(40,30,8,.45),inset 0 1px 0 rgba(255,255,255,.9);
+  --shadow-cover:0 4px 8px -3px rgba(48,35,10,.35),0 0 0 1px rgba(122,90,30,.45);
+  --shadow-gold:inset 0 1px 0 rgba(255,255,255,.38),inset 0 -1px 0 rgba(0,0,0,.28),0 6px 12px -6px rgba(60,42,10,.45);
+  --shadow-phone:0 0 0 5px #E6DCC2,0 0 0 6px rgba(122,90,30,.55),0 0 0 11px #D9CEB3,0 36px 70px -24px rgba(56,42,12,.55);
+}
+
+/* ===== Preview page ===== */
+html,body{margin:0}
+html{background:var(--bg-deep)}
+body{
+  min-height:100vh;background-color:var(--bg-deep);color:var(--text);font-family:var(--font-serif);-webkit-font-smoothing:antialiased;
+  padding:24px 14px 56px;
+  background-image:radial-gradient(70% 36% at 84% 0%,var(--wash),transparent 70%),radial-gradient(48% 28% at 6% 3%,var(--wash),transparent 72%);
+  background-repeat:no-repeat;background-attachment:fixed;
+  transition:background-color var(--dur-base) var(--ease),color var(--dur-base) var(--ease);
+}
+button{font:inherit;color:inherit}
+:focus-visible{outline:2px solid var(--focus);outline-offset:2px}
+.page{max-width:1320px;margin:0 auto}
+.kicker{display:flex;align-items:center;gap:9px;font:italic 400 13.5px var(--font-serif);color:var(--gold-hi);margin-bottom:8px}
+.kmark{display:block;flex:none;width:24px;height:24px}
+.head{display:flex;flex-wrap:wrap;gap:18px 28px;align-items:flex-end;justify-content:space-between;max-width:960px;margin:0 auto 22px}
+h1{font:500 clamp(32px,5vw,48px)/1.02 var(--font-display);letter-spacing:var(--ls-display);margin:0 0 10px;color:var(--text)}
+.tagline{font:400 15.5px/1.56 var(--font-serif);color:var(--muted);margin:0;max-width:600px}
+.headside{display:flex;flex-direction:column;align-items:flex-end;gap:8px}
+.themeswitch{display:flex;gap:6px;align-items:center}
+.themebtn{display:inline-flex;align-items:center;gap:7px;height:48px;padding:0 14px;border-radius:var(--r-s);border:1px solid var(--line-soft);background:var(--field);color:var(--muted);font:500 var(--fs-ui) var(--font-serif);cursor:pointer}
+.themebtn .ic{width:16px;height:16px}
+.themebtn:hover{color:var(--text);border-color:var(--line)}
+.themebtn[aria-pressed="true"]{background:var(--grad-panel-hi);color:var(--text);border-color:var(--gold);box-shadow:var(--shadow-panel)}
+.meta-line{font:italic 400 12px/1.4 var(--font-serif);color:var(--faint);text-align:right;margin:0}
+
+.stage{display:flex;flex-wrap:wrap;gap:34px 30px;justify-content:center;align-items:flex-start}
+.frame{width:100%;max-width:390px;display:flex;flex-direction:column;align-items:stretch}
+.phone-wrap{width:100%;max-width:390px;position:relative}
+.phone{
+  width:390px;height:844px;transform-origin:top left;position:relative;overflow:hidden;
+  border-radius:var(--r-shell);background:var(--bg);color:var(--text);font-family:var(--font-serif);
+  box-shadow:var(--shadow-phone);
+  transition:background-color var(--dur-base) var(--ease),color var(--dur-base) var(--ease);
+}
+.phone button:focus-visible{outline:2px solid var(--focus);outline-offset:2px}
+.status{height:var(--status-h);display:flex;align-items:center;justify-content:space-between;padding:6px 22px 0;font:600 12px var(--font-serif);position:relative;z-index:30;color:var(--text);flex:none}
+.status .st-icons{display:flex;gap:5px;align-items:center}
+.status svg{display:block;flex:none}
+.ic{display:block;width:var(--ic-m);height:var(--ic-m);stroke:currentColor;fill:none;stroke-width:var(--ic-stroke);stroke-linecap:round;stroke-linejoin:round;flex:none}
+.caption{font:italic 400 12.5px/1.5 var(--font-serif);color:var(--muted);text-align:center;margin:12px auto 0;max-width:340px}
+.caption b{font-style:normal;font-weight:600;color:var(--gold-hi)}
+
+/* ===== Phone chrome shared with the app ===== */
+.mast{display:flex;align-items:center;justify-content:space-between;padding:0 6px 0 16px;height:48px;flex:none;position:relative;z-index:4}
+.brand{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:1px;height:48px;padding:0 7px;margin:0 -7px;color:var(--text)}
+.brand .kmark{width:29px;height:29px;filter:drop-shadow(0 2px 3px rgba(0,0,0,.5))}
+.brand strong{font:var(--fw-semibold) var(--fs-micro)/1 var(--font-display);letter-spacing:var(--ls-wordmark);color:var(--text)}
+.bgpage{position:absolute;inset:0;display:flex;flex-direction:column;background:radial-gradient(120% 38% at 50% 0%,var(--wash-strong),transparent 64%),var(--bg)}
+.lrows{margin:0 16px}
+.lrow{display:flex;align-items:center;gap:11px;width:100%;min-height:54px;padding:5px 2px;border-bottom:1px solid var(--line-row);text-align:left}
+.lrow:last-child{border-bottom:0}
+.lrow .cv{position:relative;width:32px;height:44px;flex:none;border-radius:var(--r-xs);overflow:hidden;box-shadow:var(--shadow-cover);background:linear-gradient(160deg,#1D4A3C,#0C241D 55%,#103028)}
+.lrow .cv::before{content:"";position:absolute;left:4px;top:0;bottom:0;width:1px;background:rgba(242,236,217,.25)}
+.lrow .cv::after{content:"";position:absolute;left:9px;right:6px;top:11px;height:2px;background:rgba(228,189,110,.55);box-shadow:0 6px 0 -1px rgba(242,236,217,.22),0 12px 0 -1px rgba(242,236,217,.14)}
+[data-theme="light"] .lrow .cv{background:linear-gradient(160deg,#2C6B56,#143B30 55%,#1B4638)}
+.lrow .lb{flex:1;min-width:0}
+.lrow .lb b{display:block;font:600 var(--fs-ui-s)/1.25 var(--font-serif);color:var(--text);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.lrow .lb span{display:block;font:400 var(--fs-caption)/1.3 var(--font-serif);color:var(--muted);margin-top:1px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.lrow .lb .grp{display:flex;align-items:center;gap:4px;margin-top:3px;font:500 var(--fs-caption)/1.3 var(--font-serif);color:var(--gold-hi);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.lrow .lb .grp .ic{width:12px;height:12px;color:var(--gold);stroke-width:1.7}
+.lrow .lp{flex:none;text-align:right}
+.lrow .lp small{display:block;font:italic 400 var(--fs-caption)/1.2 var(--font-serif);color:var(--muted)}
+.lrow .lp b{display:block;font:700 var(--fs-caption)/1.2 var(--font-serif);color:var(--gold-hi);letter-spacing:.02em;margin-top:2px}
+
+/* ===== Scrim, sheet, buttons ===== */
+.scrim{position:absolute;inset:0;background:var(--sheet-scrim);z-index:50}
+.sheet{position:absolute;left:0;right:0;bottom:0;z-index:60;border-radius:var(--r-sheet) var(--r-sheet) 0 0;background:var(--grad-sheet);border:1px solid var(--line);border-bottom:0;box-shadow:var(--shadow-sheet);padding:8px 0 0;display:flex;flex-direction:column;max-height:calc(100% - 46px)}
+.handle{display:block;width:38px;height:4px;border-radius:var(--r-s);background:var(--line);margin:0 auto 8px;flex:none}
+.sheet-head{display:flex;align-items:center;gap:10px;padding:0 8px 8px 20px;flex:none}
+.sheet-title{flex:1;min-width:0}
+.sheet-title h3{font:500 var(--fs-title)/1.15 var(--font-display);margin:0;color:var(--text)}
+.sheet-title p{font:italic 400 var(--fs-caption)/1.4 var(--font-serif);color:var(--muted);margin:3px 0 0}
+.ibtn{width:48px;height:48px;border-radius:var(--r-full);border:0;background:transparent;color:var(--gold-hi);display:grid;place-items:center;cursor:pointer;padding:0;flex:none}
+.ibtn:hover{background:var(--wash)}
+.ibtn:active{background:var(--wash-press)}
+.ibtn .ic{width:21px;height:21px}
+.quiet{display:inline-flex;align-items:center;justify-content:center;gap:6px;min-height:48px;padding:0 12px;border-radius:var(--r-s);border:1px solid var(--line-soft);background:var(--grad-field);color:var(--gold-hi);font:500 var(--fs-ui-s) var(--font-serif);cursor:pointer;white-space:nowrap}
+.quiet:hover{border-color:var(--line)}
+.cta{display:inline-flex;align-items:center;justify-content:center;gap:8px;height:48px;padding:0 16px;border:0;border-radius:var(--r-s);white-space:nowrap;background:var(--grad-gold);color:var(--gold-ink);font:var(--fw-bold) var(--fs-label) var(--font-serif);letter-spacing:.015em;cursor:pointer;box-shadow:var(--shadow-gold)}
+.cta:hover{filter:brightness(1.05)}
+.cta:active{transform:translateY(1px)}
+.cta .ic{width:17px;height:17px;stroke-width:var(--ic-stroke-bold)}
+.cta:disabled{filter:saturate(.15) brightness(.72);box-shadow:none;opacity:.55;cursor:not-allowed;transform:none}
+
+/* ===== Add sheet (existing shape, new Folder row) ===== */
+.optlist{padding:2px 8px 0}
+.optrow{display:flex;align-items:center;gap:12px;width:100%;min-height:58px;padding:7px 12px;border:0;border-radius:var(--r-m);background:transparent;text-align:left;cursor:pointer;color:var(--text)}
+.optrow:hover{background:var(--wash)}
+.optrow .oic{display:grid;place-items:center;width:40px;height:40px;border-radius:var(--r-m);border:1px solid var(--line-soft);background:var(--grad-field);color:var(--gold-hi);flex:none}
+.optrow .oic .ic{width:20px;height:20px}
+.optrow .otext{flex:1;min-width:0}
+.optrow .otext b{display:block;font:600 var(--fs-body)/1.25 var(--font-serif);color:var(--text)}
+.optrow .otext small{display:block;font:400 var(--fs-caption)/1.4 var(--font-serif);color:var(--muted);margin-top:2px}
+.optrow .chev{width:17px;height:17px;color:var(--gold);opacity:.8}
+.addnote{margin:8px 20px 0;padding-bottom:26px;min-height:38px;font:italic 400 var(--fs-ui-s)/1.4 var(--font-serif);color:var(--muted);text-align:center}
+
+/* ===== Import folder sheet ===== */
+.fscroll{flex:1;min-height:0;overflow-y:auto;overflow-x:hidden;padding:2px 0 12px;scrollbar-width:none}
+.fscroll::-webkit-scrollbar{width:0;height:0}
+.fgroup{margin:0 16px 12px;border:1px solid var(--line-soft);border-radius:var(--r-m);background:var(--card);box-shadow:var(--shadow-panel);overflow:hidden}
+.fgh{display:flex;align-items:baseline;justify-content:space-between;gap:8px;padding:9px 13px 7px}
+.fgh b{font:600 var(--fs-label)/1.25 var(--font-serif);color:var(--gold-hi)}
+.fgh span{font:italic 400 var(--fs-caption)/1.25 var(--font-serif);color:var(--muted);text-align:right}
+.frow{display:flex;align-items:center;gap:11px;width:100%;min-height:52px;padding:8px 13px;border:0;border-top:1px solid var(--line-row);background:transparent;text-align:left;cursor:pointer;color:var(--text)}
+.frow:hover{background:var(--wash)}
+.frow:active{background:var(--wash-strong)}
+.ctext{flex:1;min-width:0}
+.ctext b{display:block;font:600 var(--fs-ui-s)/1.3 var(--font-serif);color:var(--text)}
+.ctext small{display:block;font:400 var(--fs-caption)/1.4 var(--font-serif);color:var(--muted);margin-top:2px}
+.cbox{width:22px;height:22px;flex:none;border-radius:var(--r-s);border:1.5px solid var(--gold-lo);background:var(--grad-field);display:grid;place-items:center;color:transparent;transition:background var(--dur-fast) var(--ease),color var(--dur-fast) var(--ease),border-color var(--dur-fast) var(--ease)}
+.cbox .ic{width:15px;height:15px;stroke-width:2.6}
+.frow[aria-pressed="true"] .cbox{background:var(--grad-gold);border-color:var(--gold);color:var(--gold-ink);box-shadow:var(--shadow-gold)}
+.rbox{width:22px;height:22px;flex:none;border-radius:50%;border:1.5px solid var(--gold-lo);background:var(--grad-field);display:grid;place-items:center;transition:border-color var(--dur-fast) var(--ease),background var(--dur-fast) var(--ease)}
+.rbox i{width:10px;height:10px;border-radius:50%;background:transparent;transition:background var(--dur-fast) var(--ease)}
+.frow[aria-checked="true"] .rbox{border-color:var(--gold);background:var(--wash-strong)}
+.frow[aria-checked="true"] .rbox i{background:var(--gold-hi)}
+.srow{display:flex;align-items:center;gap:10px;min-height:60px;padding:6px 10px 6px 13px;border-top:1px solid var(--line-row)}
+.stepper{display:flex;align-items:center;gap:2px;flex:none;border:1px solid var(--line-soft);border-radius:var(--r-s);background:var(--field);padding:1px}
+.stepbtn{width:48px;height:48px;border:0;background:transparent;color:var(--gold-hi);display:grid;place-items:center;cursor:pointer;border-radius:var(--r-xs);font:500 22px/1 var(--font-serif)}
+.stepbtn:hover:not(:disabled){background:var(--wash)}
+.stepbtn:disabled{color:var(--faint);opacity:.4;cursor:default}
+.stepval{min-width:64px;text-align:center;font:600 var(--fs-ui-s)/1.2 var(--font-serif);color:var(--text);font-variant-numeric:tabular-nums;padding:0 2px}
+.sheetfoot{flex:none;padding:10px 16px 26px;border-top:1px solid var(--line-soft)}
+.footwhy{margin:0 2px 8px;font:italic 400 var(--fs-caption)/1.35 var(--font-serif);color:var(--verm)}
+.footrow{display:flex;gap:10px}
+.footrow .quiet{flex:1}
+.footrow .cta{flex:1.45}
+
+/* ===== Library with groups ===== */
+.libpage{position:absolute;inset:0;display:flex;flex-direction:column;background:radial-gradient(120% 38% at 50% 0%,var(--wash-strong),transparent 64%),var(--bg)}
+.liblist{flex:1;min-height:0;overflow-y:auto;padding-top:8px;scrollbar-width:none}
+.liblist::-webkit-scrollbar{width:0;height:0}
+.bnav{display:flex;align-items:flex-start;flex:none;min-height:78px;padding:5px 4px 0;background:var(--grad-nav);border-top:1px solid var(--line)}
+.bn{flex:1;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px;color:var(--muted);font:500 11px/1.1 var(--font-serif);padding-top:4px}
+.bn .ic{width:20px;height:20px;color:var(--gold);opacity:.78}
+.bn.on{color:var(--text)}
+.bn.on .ic{color:var(--gold-hi);opacity:1}
+.bn .lbl{display:flex;align-items:baseline;gap:4px}
+.bnadd{width:64px;height:58px;display:grid;place-items:center;flex:none}
+.bnadd span{width:52px;height:52px;border-radius:50%;display:grid;place-items:center;background:var(--grad-gold);color:var(--gold-ink);box-shadow:var(--shadow-gold)}
+.bnadd .ic{width:22px;height:22px;stroke-width:var(--ic-stroke-bold)}
+
+/* ===== 4 · Importing progress sheet ===== */
+.progwrap{padding:4px 20px 0}
+.progcount{display:flex;align-items:baseline;justify-content:space-between;gap:10px;margin-bottom:8px}
+.progcount b{font:600 var(--fs-heading)/1.25 var(--font-serif);color:var(--text);font-variant-numeric:tabular-nums}
+.progcount span{font:italic 400 var(--fs-caption)/1.2 var(--font-serif);color:var(--muted);font-variant-numeric:tabular-nums}
+.progbar{height:8px;border-radius:var(--r-full);background:var(--bar-track);border:1px solid var(--line-soft);overflow:hidden}
+.progfill{height:100%;border-radius:inherit;background:var(--grad-gold);box-shadow:0 0 10px rgba(200,155,74,.35)}
+.progfile{margin:9px 0 0;font:italic 400 var(--fs-caption)/1.4 var(--font-serif);color:var(--gold-hi);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.prognote{margin:16px 0 14px;font:italic 400 var(--fs-caption)/1.5 var(--font-serif);color:var(--muted)}
+.progfoot{flex:none;padding:10px 16px 26px;border-top:1px solid var(--line-soft)}
+.progfoot .quiet{width:100%}
+
+/* ===== 5 · Skipped files sheet ===== */
+.skipscroll{flex:1;min-height:0;overflow-y:auto;overflow-x:hidden;padding:2px 0 12px;scrollbar-width:none}
+.skipscroll::-webkit-scrollbar{width:0;height:0}
+.skipgroup{margin:0 16px 12px;border:1px solid var(--line-soft);border-radius:var(--r-m);background:var(--card);box-shadow:var(--shadow-panel);overflow:hidden}
+.skgh{display:flex;align-items:baseline;justify-content:space-between;gap:8px;padding:10px 13px 8px}
+.skgh b{font:600 var(--fs-label)/1.25 var(--font-serif);color:var(--gold-hi)}
+.skgh span{font:italic 400 var(--fs-caption)/1.25 var(--font-serif);color:var(--muted);text-align:right}
+.skiprow{display:flex;align-items:center;gap:9px;min-height:38px;padding:6px 13px;border-top:1px solid var(--line-row)}
+.skiprow .ic{width:15px;height:15px;color:var(--gold);opacity:.85;flex:none}
+.skiprow span{font:500 var(--fs-ui-s)/1.35 var(--font-serif);color:var(--text);min-width:0;overflow-wrap:anywhere}
+.skipfoot{flex:none;padding:10px 16px 26px;border-top:1px solid var(--line-soft)}
+.skipfoot .cta{width:100%}
+
+/* ===== Approval notes ===== */
+.notes{max-width:960px;margin:36px auto 0;padding:20px 22px 8px;border:1px solid var(--line-soft);border-radius:var(--r-m);background:var(--card);box-shadow:var(--shadow-panel)}
+.notes h2{font:500 22px/1.15 var(--font-display);margin:0 0 10px;color:var(--text)}
+.notes ul{margin:0;padding:0 0 0 18px}
+.notes li{font:400 14px/1.55 var(--font-serif);color:var(--text);margin-bottom:8px}
+.notes li b{color:var(--gold-hi);font-weight:600}
+.notes .ask{margin:12px 0 8px;font:italic 400 13px/1.5 var(--font-serif);color:var(--muted)}
+@media (max-width:420px){body{padding:18px 10px 40px}}
+</style>
+</head>
+<body>
+<svg width="0" height="0" style="position:absolute;overflow:hidden" aria-hidden="true" focusable="false">
+  <symbol id="logo-mark" viewBox="0 0 64 64">
+    <rect x="9" y="11" width="48" height="48" rx="14" fill="#FF5A36"/>
+    <rect x="5" y="5" width="48" height="48" rx="14" fill="#0D3A31" stroke="#C89B4A" stroke-width="3"/>
+    <circle cx="44" cy="14" r="4" fill="#FF5A36"/>
+    <mask id="km-logo"><rect x="5" y="5" width="48" height="48" fill="#fff"/><circle cx="36" cy="24" r="13.5" fill="#000"/></mask>
+    <circle cx="27" cy="31" r="14" fill="#C89B4A" mask="url(#km-logo)"/>
+    <text x="28.5" y="38" text-anchor="middle" font-family="'Noto Serif CJK SC','Noto Serif CJK JP','Songti SC','STSong','Source Han Serif SC',serif" font-size="24" font-weight="700" fill="#F2ECD9">妃</text>
+  </symbol>
+  <symbol id="st-signal" viewBox="0 0 14 12"><path d="M1 11h2V8H1zM4.5 11h2V6h-2zM8 11h2V3.5H8zM11.5 11h2V1h-2z" fill="currentColor"/></symbol>
+  <symbol id="st-wifi" viewBox="0 0 16 12" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M1 4.3a10 10 0 0 1 14 0M3.4 6.8a6.6 6.6 0 0 1 9.2 0M5.8 9.3a3.2 3.2 0 0 1 4.4 0"/><circle cx="8" cy="11" r=".8" fill="currentColor"/></symbol>
+  <symbol id="st-batt" viewBox="0 0 24 12"><rect x="1" y="1.5" width="18" height="9" rx="2.4" fill="none" stroke="currentColor" stroke-width="1.2"/><rect x="3" y="3.5" width="12" height="5" rx="1" fill="currentColor"/><rect x="20.4" y="4.2" width="1.8" height="3.6" rx=".9" fill="currentColor"/></symbol>
+  <symbol id="ic-folder" viewBox="0 0 24 24"><path d="M3.5 7.5h6l2 2h9v10h-17z"/></symbol>
+  <symbol id="ic-file" viewBox="0 0 24 24"><path d="M7 3.5h7l4 4V20H7zM14 3.5V8h4"/></symbol>
+  <symbol id="ic-chev" viewBox="0 0 24 24"><path d="m9 5 7 7-7 7"/></symbol>
+  <symbol id="ic-close" viewBox="0 0 24 24"><path d="M6 6l12 12M18 6 6 18"/></symbol>
+  <symbol id="ic-check" viewBox="0 0 24 24"><path d="m5 12.5 4.5 4.5L19 7"/></symbol>
+  <symbol id="ic-book" viewBox="0 0 24 24"><path d="M12 6.5C10 5 7.5 4.5 4 4.5v13c3.5 0 6 .5 8 2 2-1.5 4.5-2 8-2v-13c-3.5 0-6 .5-8 2zM12 6.5v13"/></symbol>
+  <symbol id="ic-compass" viewBox="0 0 24 24"><circle cx="12" cy="12" r="8.5"/><path d="m15 9-1.8 4.2L9 15l1.8-4.2z"/></symbol>
+  <symbol id="ic-history" viewBox="0 0 24 24"><path d="M4 12a8 8 0 1 0 2.3-5.6M4 4.5v4h4"/><path d="M12 8v4.2l2.8 1.8"/></symbol>
+  <symbol id="ic-gear" viewBox="0 0 24 24"><circle cx="12" cy="12" r="3"/><path d="M19 12a7 7 0 0 0-.1-1.2l2-1.6-2-3.4-2.4 1a7 7 0 0 0-2-1.2L14 3h-4l-.5 2.6a7 7 0 0 0-2 1.2l-2.4-1-2 3.4 2 1.6A7 7 0 0 0 5 12c0 .4 0 .8.1 1.2l-2 1.6 2 3.4 2.4-1a7 7 0 0 0 2 1.2L10 21h4l.5-2.6a7 7 0 0 0 2-1.2l2.4 1 2-3.4-2-1.6c.1-.4.1-.8.1-1.2z"/></symbol>
+  <symbol id="ic-plus" viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></symbol>
+  <symbol id="ic-moon" viewBox="0 0 24 24"><path d="M19 14.5A8 8 0 0 1 9.5 5a8 8 0 1 0 9.5 9.5z"/></symbol>
+  <symbol id="ic-sun" viewBox="0 0 24 24"><circle cx="12" cy="12" r="4"/><path d="M12 3v2M12 19v2M3 12h2M19 12h2M5.6 5.6l1.4 1.4M17 17l1.4 1.4M18.4 5.6 17 7M7 17l-1.4 1.4"/></symbol>
+</svg>
+
+<div class="page">
+  <header class="head">
+    <div>
+      <div class="kicker"><svg class="kmark" aria-hidden="true"><use href="#logo-mark"/></svg>Kouhi · T-103 mockup for approval</div>
+      <h1>Import folder</h1>
+      <p class="tagline">The Folder entry in the Add sheet, the folder options sheet, the import progress and skipped-files sheets, and how an imported group shows in the Library. The controls on the second screen are live; switch the theme to check both sides.</p>
+    </div>
+    <div class="headside">
+      <div class="themeswitch" role="group" aria-label="Preview theme">
+        <button class="themebtn" type="button" data-set-theme="dark" aria-pressed="true"><svg class="ic" aria-hidden="true"><use href="#ic-moon"/></svg>Lacquer</button>
+        <button class="themebtn" type="button" data-set-theme="light" aria-pressed="false"><svg class="ic" aria-hidden="true"><use href="#ic-sun"/></svg>Paper</button>
+      </div>
+      <p class="meta-line">Direction D · Impression · 390 × 844</p>
+    </div>
+  </header>
+
+  <main class="stage">
+    <!-- ===== 1 · Add sheet with the Folder row ===== -->
+    <section class="frame">
+      <div class="phone-wrap"><div class="phone" aria-label="Add sheet with Folder row">
+        <div class="status"><span>09:41</span><span class="st-icons">
+          <svg width="14" height="12" viewBox="0 0 14 12" aria-hidden="true"><use href="#st-signal"/></svg>
+          <svg width="15" height="12" viewBox="0 0 16 12" aria-hidden="true"><use href="#st-wifi"/></svg>
+          <svg width="22" height="12" viewBox="0 0 24 12" aria-hidden="true"><use href="#st-batt"/></svg>
+        </span></div>
+        <div class="bgpage" aria-hidden="true">
+          <div class="mast"><span class="brand"><svg class="kmark"><use href="#logo-mark"/></svg><strong>KOUHI</strong></span></div>
+          <div class="lrows" style="margin-top:10px">
+            <div class="lrow"><span class="cv"></span><span class="lb"><b>The Glass Orchard</b><span>Ilse Marchetti</span></span><span class="lp"><small>Book</small><b>EPUB</b></span></div>
+            <div class="lrow"><span class="cv"></span><span class="lb"><b>Salt &amp; Ember</b><span>Yara Benítez</span></span><span class="lp"><small>Book</small><b>EPUB</b></span></div>
+            <div class="lrow"><span class="cv"></span><span class="lb"><b>Nine Tides of Sora</b><span>Rin Amagi</span></span><span class="lp"><small>Comic</small><b>CBZ</b></span></div>
+          </div>
+        </div>
+        <div class="scrim"></div>
+        <div class="sheet" role="dialog" aria-modal="true" aria-labelledby="addTitle">
+          <span class="handle" aria-hidden="true"></span>
+          <div class="sheet-head">
+            <div class="sheet-title">
+              <h3 id="addTitle">Add to Kouhi</h3>
+              <p>Pick files from this device. They land in your library.</p>
+            </div>
+            <button class="ibtn" type="button" aria-label="Close add sheet"><svg class="ic" aria-hidden="true"><use href="#ic-close"/></svg></button>
+          </div>
+          <div class="optlist">
+            <button class="optrow" type="button">
+              <span class="oic"><svg class="ic" aria-hidden="true"><use href="#ic-file"/></svg></span>
+              <span class="otext"><b>File</b><small>EPUB, PDF, MOBI, AZW, AZW3, PRC, FB2, TXT, MD, HTML, MHTML, RTF, DOCX, ODT, CBZ, CBT, MP4, MKV, WEBM, MOV, AVI or TS</small></span>
+              <svg class="ic chev" aria-hidden="true"><use href="#ic-chev"/></svg>
+            </button>
+            <button class="optrow" type="button">
+              <span class="oic"><svg class="ic" aria-hidden="true"><use href="#ic-folder"/></svg></span>
+              <span class="otext"><b>Folder</b><small>Import a folder; each first-level subfolder can become a group</small></span>
+              <svg class="ic chev" aria-hidden="true"><use href="#ic-chev"/></svg>
+            </button>
+          </div>
+          <p class="addnote">Pick a way in. New titles arrive with their source and format noted.</p>
+        </div>
+      </div></div>
+      <p class="caption"><b>1 · Add sheet.</b> The Folder row sits under File with the same tile, title, caption and chevron. Pasted text and the other ways in still arrive with their own tasks.</p>
+    </section>
+
+    <!-- ===== 2 · Import folder sheet ===== -->
+    <section class="frame">
+      <div class="phone-wrap"><div class="phone" aria-label="Import folder options sheet">
+        <div class="status"><span>09:41</span><span class="st-icons">
+          <svg width="14" height="12" viewBox="0 0 14 12" aria-hidden="true"><use href="#st-signal"/></svg>
+          <svg width="15" height="12" viewBox="0 0 16 12" aria-hidden="true"><use href="#st-wifi"/></svg>
+          <svg width="22" height="12" viewBox="0 0 24 12" aria-hidden="true"><use href="#st-batt"/></svg>
+        </span></div>
+        <div class="bgpage" aria-hidden="true">
+          <div class="mast"><span class="brand"><svg class="kmark"><use href="#logo-mark"/></svg><strong>KOUHI</strong></span></div>
+          <div class="lrows" style="margin-top:10px">
+            <div class="lrow"><span class="cv"></span><span class="lb"><b>The Glass Orchard</b><span>Ilse Marchetti</span></span><span class="lp"><small>Book</small><b>EPUB</b></span></div>
+            <div class="lrow"><span class="cv"></span><span class="lb"><b>Salt &amp; Ember</b><span>Yara Benítez</span></span><span class="lp"><small>Book</small><b>EPUB</b></span></div>
+            <div class="lrow"><span class="cv"></span><span class="lb"><b>Nine Tides of Sora</b><span>Rin Amagi</span></span><span class="lp"><small>Comic</small><b>CBZ</b></span></div>
+          </div>
+        </div>
+        <div class="scrim"></div>
+        <div class="sheet" role="dialog" aria-modal="true" aria-labelledby="folderTitle">
+          <span class="handle" aria-hidden="true"></span>
+          <div class="sheet-head">
+            <div class="sheet-title">
+              <h3 id="folderTitle">Import folder</h3>
+              <p>Choose what to bring in, then pick the folder.</p>
+            </div>
+            <button class="ibtn" type="button" aria-label="Close import folder sheet"><svg class="ic" aria-hidden="true"><use href="#ic-close"/></svg></button>
+          </div>
+          <div class="fscroll">
+            <div class="fgroup">
+              <div class="fgh"><b>File formats</b><span>Ticked kinds come in</span></div>
+              <button class="frow fmt" type="button" data-kind="Books" aria-pressed="true">
+                <span class="cbox"><svg class="ic" aria-hidden="true"><use href="#ic-check"/></svg></span>
+                <span class="ctext"><b>Books</b><small>EPUB, PDF, MOBI, AZW, AZW3, PRC, FB2, TXT, MD, HTML, MHTML, RTF, DOCX, ODT</small></span>
+              </button>
+              <button class="frow fmt" type="button" data-kind="Comics" aria-pressed="true">
+                <span class="cbox"><svg class="ic" aria-hidden="true"><use href="#ic-check"/></svg></span>
+                <span class="ctext"><b>Comics</b><small>CBZ, CBT</small></span>
+              </button>
+              <button class="frow fmt" type="button" data-kind="Video" aria-pressed="true">
+                <span class="cbox"><svg class="ic" aria-hidden="true"><use href="#ic-check"/></svg></span>
+                <span class="ctext"><b>Video</b><small>MP4, MKV, WEBM, MOV, AVI, TS</small></span>
+              </button>
+            </div>
+
+            <div class="fgroup">
+              <div class="fgh"><b>Minimum file size</b><span>Smaller files are skipped</span></div>
+              <div class="srow">
+                <span class="ctext"><b>Smallest file</b></span>
+                <div class="stepper" role="group" aria-label="Minimum file size">
+                  <button class="stepbtn" id="minMinus" type="button" aria-label="Smaller minimum">−</button>
+                  <output class="stepval" id="minVal" aria-live="polite">20 KB</output>
+                  <button class="stepbtn" id="minPlus" type="button" aria-label="Larger minimum">+</button>
+                </div>
+              </div>
+            </div>
+
+            <div class="fgroup">
+              <div class="fgh"><b>Where files live</b><span>Copy or read in place</span></div>
+              <button class="frow" id="inPlace" type="button" aria-pressed="true">
+                <span class="cbox"><svg class="ic" aria-hidden="true"><use href="#ic-check"/></svg></span>
+                <span class="ctext"><b>Read in place</b><small id="inPlaceHint">Keep files in their folder; nothing is copied into Kouhi. Moving or deleting an original can stop it opening.</small></span>
+              </button>
+            </div>
+
+            <div class="fgroup">
+              <div class="fgh"><b>Subfolders</b><span>How they land in the library</span></div>
+              <button class="frow struct" type="button" role="radio" aria-checked="true" data-struct="groups">
+                <span class="rbox"><i></i></span>
+                <span class="ctext"><b>Groups from subfolders</b><small>Each first-level subfolder becomes a group in your library.</small></span>
+              </button>
+              <button class="frow struct" type="button" role="radio" aria-checked="false" data-struct="flat">
+                <span class="rbox"><i></i></span>
+                <span class="ctext"><b>One flat list</b><small>Add every matching file straight to the library.</small></span>
+              </button>
+            </div>
+          </div>
+          <div class="sheetfoot">
+            <p class="footwhy" id="why" hidden>Pick at least one kind of file to continue.</p>
+            <div class="footrow">
+              <button class="quiet" type="button">Cancel</button>
+              <button class="cta" id="chooseFolder" type="button"><svg class="ic" aria-hidden="true"><use href="#ic-folder"/></svg>Choose folder</button>
+            </div>
+          </div>
+        </div>
+      </div></div>
+      <p class="caption" id="liveHint" aria-live="polite"><b>2 · Import folder.</b> Preview: Books, Comics, Video · 20 KB minimum · read in place · groups from subfolders.</p>
+    </section>
+
+    <!-- ===== 3 · Library rows with group names ===== -->
+    <section class="frame">
+      <div class="phone-wrap"><div class="phone" aria-label="Library after folder import with groups">
+        <div class="status"><span>09:41</span><span class="st-icons">
+          <svg width="14" height="12" viewBox="0 0 14 12" aria-hidden="true"><use href="#st-signal"/></svg>
+          <svg width="15" height="12" viewBox="0 0 16 12" aria-hidden="true"><use href="#st-wifi"/></svg>
+          <svg width="22" height="12" viewBox="0 0 24 12" aria-hidden="true"><use href="#st-batt"/></svg>
+        </span></div>
+        <div class="libpage">
+          <div class="mast"><span class="brand"><svg class="kmark" aria-hidden="true"><use href="#logo-mark"/></svg><strong>KOUHI</strong></span></div>
+          <div class="liblist">
+            <div class="lrows">
+              <div class="lrow">
+                <span class="cv"></span>
+                <span class="lb"><b>The Glass Orchard</b><span>Ilse Marchetti</span><span class="grp"><svg class="ic" aria-hidden="true"><use href="#ic-folder"/></svg>Novels</span></span>
+                <span class="lp"><small>Book</small><b>EPUB</b></span>
+              </div>
+              <div class="lrow">
+                <span class="cv"></span>
+                <span class="lb"><b>Salt &amp; Ember</b><span>Yara Benítez</span><span class="grp"><svg class="ic" aria-hidden="true"><use href="#ic-folder"/></svg>Novels</span></span>
+                <span class="lp"><small>Book</small><b>EPUB</b></span>
+              </div>
+              <div class="lrow">
+                <span class="cv"></span>
+                <span class="lb"><b>Nine Tides of Sora</b><span>Rin Amagi</span><span class="grp"><svg class="ic" aria-hidden="true"><use href="#ic-folder"/></svg>Manga</span></span>
+                <span class="lp"><small>Comic</small><b>CBZ</b></span>
+              </div>
+              <div class="lrow">
+                <span class="cv"></span>
+                <span class="lb"><b>Paper Lanterns</b><span>Studio Kagerou</span><span class="grp"><svg class="ic" aria-hidden="true"><use href="#ic-folder"/></svg>Anime</span></span>
+                <span class="lp"><small>Video</small><b>MKV</b></span>
+              </div>
+              <div class="lrow">
+                <span class="cv"></span>
+                <span class="lb"><b>Field Notes</b><span>Mara Holt</span></span>
+                <span class="lp"><small>Book</small><b>TXT</b></span>
+              </div>
+            </div>
+          </div>
+          <nav class="bnav" aria-label="Main navigation">
+            <span class="bn on"><svg class="ic" aria-hidden="true"><use href="#ic-book"/></svg><span class="lbl">Library</span></span>
+            <span class="bn"><svg class="ic" aria-hidden="true"><use href="#ic-compass"/></svg><span class="lbl">Discover</span></span>
+            <span class="bnadd"><span><svg class="ic" aria-hidden="true"><use href="#ic-plus"/></svg></span></span>
+            <span class="bn"><svg class="ic" aria-hidden="true"><use href="#ic-history"/></svg><span class="lbl">History</span></span>
+            <span class="bn"><svg class="ic" aria-hidden="true"><use href="#ic-gear"/></svg><span class="lbl">Settings</span></span>
+          </nav>
+        </div>
+      </div></div>
+      <p class="caption"><b>3 · After import, groups mode.</b> Items from a first-level subfolder name their group under the author. Loose files in the chosen folder stay ungrouped. Full group browsing and filters come with T-105.</p>
+    </section>
+
+    <!-- ===== 4 · Importing folder progress ===== -->
+    <section class="frame">
+      <div class="phone-wrap"><div class="phone" aria-label="Folder import progress sheet">
+        <div class="status"><span>09:41</span><span class="st-icons">
+          <svg width="14" height="12" viewBox="0 0 14 12" aria-hidden="true"><use href="#st-signal"/></svg>
+          <svg width="15" height="12" viewBox="0 0 16 12" aria-hidden="true"><use href="#st-wifi"/></svg>
+          <svg width="22" height="12" viewBox="0 0 24 12" aria-hidden="true"><use href="#st-batt"/></svg>
+        </span></div>
+        <div class="libpage" aria-hidden="true">
+          <div class="mast"><span class="brand"><svg class="kmark"><use href="#logo-mark"/></svg><strong>KOUHI</strong></span></div>
+          <div class="liblist">
+            <div class="lrows">
+              <div class="lrow"><span class="cv"></span><span class="lb"><b>The Glass Orchard</b><span>Ilse Marchetti</span><span class="grp"><svg class="ic"><use href="#ic-folder"/></svg>Novels</span></span><span class="lp"><small>Book</small><b>EPUB</b></span></div>
+              <div class="lrow"><span class="cv"></span><span class="lb"><b>Salt &amp; Ember</b><span>Yara Benítez</span><span class="grp"><svg class="ic"><use href="#ic-folder"/></svg>Novels</span></span><span class="lp"><small>Book</small><b>EPUB</b></span></div>
+              <div class="lrow"><span class="cv"></span><span class="lb"><b>Nine Tides of Sora</b><span>Rin Amagi</span><span class="grp"><svg class="ic"><use href="#ic-folder"/></svg>Manga</span></span><span class="lp"><small>Comic</small><b>CBZ</b></span></div>
+            </div>
+          </div>
+          <nav class="bnav" aria-label="Main navigation">
+            <span class="bn on"><svg class="ic"><use href="#ic-book"/></svg><span class="lbl">Library</span></span>
+            <span class="bn"><svg class="ic"><use href="#ic-compass"/></svg><span class="lbl">Discover</span></span>
+            <span class="bnadd"><span><svg class="ic"><use href="#ic-plus"/></svg></span></span>
+            <span class="bn"><svg class="ic"><use href="#ic-history"/></svg><span class="lbl">History</span></span>
+            <span class="bn"><svg class="ic"><use href="#ic-gear"/></svg><span class="lbl">Settings</span></span>
+          </nav>
+        </div>
+        <div class="scrim"></div>
+        <div class="sheet" role="dialog" aria-modal="true" aria-labelledby="progressTitle">
+          <span class="handle" aria-hidden="true"></span>
+          <div class="sheet-head">
+            <div class="sheet-title">
+              <h3 id="progressTitle">Importing folder</h3>
+              <p>Files appear in your library as they are added.</p>
+            </div>
+          </div>
+          <div class="progwrap">
+            <div class="progcount"><b>3 of 5 files</b><span>60%</span></div>
+            <div class="progbar" role="progressbar" aria-label="Folder import progress" aria-valuemin="0" aria-valuemax="5" aria-valuenow="3"><div class="progfill" style="width:60%"></div></div>
+            <p class="progfile">Reading “Winter Letters.epub”…</p>
+            <p class="prognote">Cancel stops the rest of the folder. Files already added stay in your library.</p>
+          </div>
+          <div class="progfoot">
+            <button class="quiet" type="button">Cancel import</button>
+          </div>
+        </div>
+      </div></div>
+      <p class="caption"><b>4 · Importing folder.</b> Progress shows done / total with a bar and the file being read. The example folder held 12 files; 5 passed the format and size checks (<b>3 of 5</b> shown), the other 7 appear on screen 5. Cancel is always at thumb height. While the folder is first read, the same sheet says “Reading folder…” with an indeterminate bar and the same Cancel.</p>
+    </section>
+
+    <!-- ===== 5 · Files skipped sheet ===== -->
+    <section class="frame">
+      <div class="phone-wrap"><div class="phone" aria-label="Files skipped after folder import">
+        <div class="status"><span>09:41</span><span class="st-icons">
+          <svg width="14" height="12" viewBox="0 0 14 12" aria-hidden="true"><use href="#st-signal"/></svg>
+          <svg width="15" height="12" viewBox="0 0 16 12" aria-hidden="true"><use href="#st-wifi"/></svg>
+          <svg width="22" height="12" viewBox="0 0 24 12" aria-hidden="true"><use href="#st-batt"/></svg>
+        </span></div>
+        <div class="libpage" aria-hidden="true">
+          <div class="mast"><span class="brand"><svg class="kmark"><use href="#logo-mark"/></svg><strong>KOUHI</strong></span></div>
+          <div class="liblist">
+            <div class="lrows">
+              <div class="lrow"><span class="cv"></span><span class="lb"><b>The Glass Orchard</b><span>Ilse Marchetti</span><span class="grp"><svg class="ic"><use href="#ic-folder"/></svg>Novels</span></span><span class="lp"><small>Book</small><b>EPUB</b></span></div>
+              <div class="lrow"><span class="cv"></span><span class="lb"><b>Salt &amp; Ember</b><span>Yara Benítez</span><span class="grp"><svg class="ic"><use href="#ic-folder"/></svg>Novels</span></span><span class="lp"><small>Book</small><b>EPUB</b></span></div>
+              <div class="lrow"><span class="cv"></span><span class="lb"><b>Nine Tides of Sora</b><span>Rin Amagi</span><span class="grp"><svg class="ic"><use href="#ic-folder"/></svg>Manga</span></span><span class="lp"><small>Comic</small><b>CBZ</b></span></div>
+            </div>
+          </div>
+          <nav class="bnav" aria-label="Main navigation">
+            <span class="bn on"><svg class="ic"><use href="#ic-book"/></svg><span class="lbl">Library</span></span>
+            <span class="bn"><svg class="ic"><use href="#ic-compass"/></svg><span class="lbl">Discover</span></span>
+            <span class="bnadd"><span><svg class="ic"><use href="#ic-plus"/></svg></span></span>
+            <span class="bn"><svg class="ic"><use href="#ic-history"/></svg><span class="lbl">History</span></span>
+            <span class="bn"><svg class="ic"><use href="#ic-gear"/></svg><span class="lbl">Settings</span></span>
+          </nav>
+        </div>
+        <div class="scrim"></div>
+        <div class="sheet" role="dialog" aria-modal="true" aria-labelledby="skippedTitle">
+          <span class="handle" aria-hidden="true"></span>
+          <div class="sheet-head">
+            <div class="sheet-title">
+              <h3 id="skippedTitle">Files skipped</h3>
+              <p>7 files were skipped and are not in your library.</p>
+            </div>
+            <button class="ibtn" type="button" aria-label="Close skipped files sheet"><svg class="ic" aria-hidden="true"><use href="#ic-close"/></svg></button>
+          </div>
+          <div class="skipscroll">
+            <div class="skipgroup">
+              <div class="skgh"><b>Too small</b><span>3 files · under 20 KB</span></div>
+              <div class="skiprow"><svg class="ic" aria-hidden="true"><use href="#ic-file"/></svg><span>preface.txt</span></div>
+              <div class="skiprow"><svg class="ic" aria-hidden="true"><use href="#ic-file"/></svg><span>reading-list.md</span></div>
+              <div class="skiprow"><svg class="ic" aria-hidden="true"><use href="#ic-file"/></svg><span>short-poem.txt</span></div>
+            </div>
+            <div class="skipgroup">
+              <div class="skgh"><b>Format not ticked</b><span>2 files</span></div>
+              <div class="skiprow"><svg class="ic" aria-hidden="true"><use href="#ic-file"/></svg><span>night-train.mp4</span></div>
+              <div class="skiprow"><svg class="ic" aria-hidden="true"><use href="#ic-file"/></svg><span>snowline.mkv</span></div>
+            </div>
+            <div class="skipgroup">
+              <div class="skgh"><b>Unsupported format</b><span>2 files</span></div>
+              <div class="skiprow"><svg class="ic" aria-hidden="true"><use href="#ic-file"/></svg><span>cover-art.png</span></div>
+              <div class="skiprow"><svg class="ic" aria-hidden="true"><use href="#ic-file"/></svg><span>old-notes.doc</span></div>
+            </div>
+          </div>
+          <div class="skipfoot">
+            <button class="cta" type="button">Done</button>
+          </div>
+        </div>
+      </div></div>
+      <p class="caption"><b>5 · Files skipped.</b> After import, every skipped file is grouped by reason with its count and file name. Example: Books and Comics ticked, Video not ticked, 20 KB minimum. Long lists scroll inside the sheet while Done stays in reach; nothing is skipped silently.</p>
+    </section>
+  </main>
+
+  <section class="notes">
+    <h2>For your approval</h2>
+    <ul>
+      <li><b>Entry.</b> The Add sheet gets a Folder row under File. Tapping it opens the Import folder sheet.</li>
+      <li><b>File formats.</b> Ticked by kind — Books, Comics, Video — with the exact formats listed under each. At least one kind stays ticked; otherwise Choose folder is disabled and says why.</li>
+      <li><b>Minimum file size.</b> Stepped presets from No minimum up to 10 MB, starting at 20 KB. Files under the minimum are skipped and listed by name after import.</li>
+      <li><b>Read in place (on by default).</b> Files stay in their folder and Kouhi remembers where they are; originals are never copied, deleted or modified. Switched off, files are copied into Kouhi's own storage, the same as File import.</li>
+      <li><b>Subfolders.</b> <i>Groups from subfolders</i> (default): each first-level subfolder becomes a group; deeper folders join that first-level group; loose files in the chosen folder stay ungrouped. <i>One flat list</i>: every matching file goes straight to the library.</li>
+      <li><b>Groups on screen.</b> Rows from a group show the group name under the author, as on screen 3.</li>
+      <li><b>Progress and cancel.</b> After Choose folder and the system picker, the progress sheet shows done / total, a bar, the file being read and <i>Cancel import</i> at thumb height. Cancel stops the rest; files already added stay in the library. Cancel also works while the folder is first being read.</li>
+      <li><b>Skipped files.</b> Nothing is skipped silently. After import, the Files skipped sheet shows how many were skipped and why — <i>Too small</i>, <i>Format not ticked</i>, <i>Unsupported format</i> — with every file name. Long lists scroll; Done closes.</li>
+      <li><b>Duplicates and Update.</b> Duplicate detection compares bytes for copied items and read-in-place items alike. On Update, Kouhi only replaces its own copies and covers; the user's original files are never deleted or modified. The Skip/Update prompt wording says “files” so it fits folder import too.</li>
+      <li><b>After Choose folder.</b> The system folder picker opens. Files that fail to import show their reason in the existing failure notice.</li>
+    </ul>
+    <p class="ask">Ask: approve the two new states — 4 · Importing folder and 5 · Files skipped — as drawn, or say what to change. Code starts after your OK.</p>
+  </section>
+</div>
+
+<script>
+(function(){
+  'use strict';
+  /* theme switch + fit phones */
+  var root = document.documentElement;
+  function applyTheme(theme){
+    root.setAttribute('data-theme', theme);
+    document.querySelectorAll('[data-set-theme]').forEach(function(b){
+      b.setAttribute('aria-pressed', b.dataset.setTheme === theme ? 'true' : 'false');
+    });
+  }
+  document.querySelectorAll('[data-set-theme]').forEach(function(b){
+    b.addEventListener('click', function(){ applyTheme(b.dataset.setTheme); });
+  });
+  function fit(){
+    document.querySelectorAll('.phone-wrap').forEach(function(w){
+      var cw = w.clientWidth; if (!cw) return;
+      var s = Math.min(1, cw / 390);
+      w.style.height = (844 * s) + 'px';
+      w.firstElementChild.style.transform = 'scale(' + s + ')';
+    });
+  }
+  window.addEventListener('resize', fit);
+
+  /* folder sheet state */
+  var sizes = [
+    {bytes:0,label:'No minimum'},
+    {bytes:10240,label:'10 KB'},
+    {bytes:20480,label:'20 KB'},
+    {bytes:51200,label:'50 KB'},
+    {bytes:102400,label:'100 KB'},
+    {bytes:256000,label:'250 KB'},
+    {bytes:512000,label:'500 KB'},
+    {bytes:1048576,label:'1 MB'},
+    {bytes:2097152,label:'2 MB'},
+    {bytes:5242880,label:'5 MB'},
+    {bytes:10485760,label:'10 MB'}
+  ];
+  var sizeIndex = 2;
+  var selectedKinds = {Books:true, Comics:true, Video:true};
+  var inPlace = true;
+  var structure = 'groups';
+
+  var minVal = document.getElementById('minVal');
+  var minMinus = document.getElementById('minMinus');
+  var minPlus = document.getElementById('minPlus');
+  var choose = document.getElementById('chooseFolder');
+  var why = document.getElementById('why');
+  var hint = document.getElementById('liveHint');
+
+  function refresh(){
+    minVal.textContent = sizes[sizeIndex].label;
+    minMinus.disabled = sizeIndex === 0;
+    minPlus.disabled = sizeIndex === sizes.length - 1;
+    var kinds = Object.keys(selectedKinds).filter(function(k){ return selectedKinds[k]; });
+    var none = kinds.length === 0;
+    choose.disabled = none;
+    why.hidden = !none;
+    var parts = [];
+    parts.push(none ? 'no formats ticked' : kinds.join(', '));
+    parts.push(sizeIndex === 0 ? 'no minimum size' : sizes[sizeIndex].label + ' minimum');
+    parts.push(inPlace ? 'read in place' : 'copied into Kouhi');
+    parts.push(structure === 'groups' ? 'groups from subfolders' : 'one flat list');
+    hint.innerHTML = '<b>2 · Import folder.</b> Preview: ' + parts.join(' · ') + '.';
+  }
+  document.querySelectorAll('.fmt').forEach(function(row){
+    row.addEventListener('click', function(){
+      var k = row.dataset.kind;
+      selectedKinds[k] = !selectedKinds[k];
+      row.setAttribute('aria-pressed', selectedKinds[k] ? 'true' : 'false');
+      refresh();
+    });
+  });
+  minMinus.addEventListener('click', function(){ if (sizeIndex > 0) { sizeIndex--; refresh(); } });
+  minPlus.addEventListener('click', function(){ if (sizeIndex < sizes.length - 1) { sizeIndex++; refresh(); } });
+  var placeRow = document.getElementById('inPlace');
+  var inPlaceHint = document.getElementById('inPlaceHint');
+  placeRow.addEventListener('click', function(){
+    inPlace = !inPlace;
+    placeRow.setAttribute('aria-pressed', inPlace ? 'true' : 'false');
+    inPlaceHint.textContent = inPlace
+      ? 'Keep files in their folder; nothing is copied into Kouhi. Moving or deleting an original can stop it opening.'
+      : 'Files are copied into Kouhi\'s own storage; the originals stay untouched, the same as File import.';
+    refresh();
+  });
+  document.querySelectorAll('.struct').forEach(function(row){
+    row.addEventListener('click', function(){
+      structure = row.dataset.struct;
+      document.querySelectorAll('.struct').forEach(function(r){
+        r.setAttribute('aria-checked', r.dataset.struct === structure ? 'true' : 'false');
+      });
+      refresh();
+    });
+  });
+  fit(); refresh();
+})();
+</script>
+</body>
+</html>
