@@ -21,6 +21,8 @@ sealed interface ImportFailure {
     data class TooLarge(val format: String) : ImportFailure
     data class Unreadable(val detail: String?) : ImportFailure
     data object LibrarySaveFailed : ImportFailure
+    data class SameAsPicked(val otherName: String) : ImportFailure
+    data object DuplicateCheckFailed : ImportFailure
 }
 
 class ImportProblemException(val failure: ImportFailure) : Exception(failure.toString())

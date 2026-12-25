@@ -27,7 +27,7 @@
     <string name="add_sheet_file_subtitle">EPUB, PDF, MOBI, AZW, AZW3, PRC, FB2, TXT, MD, HTML, MHTML, RTF, DOCX, ODT, CBZ, CBT, MP4, MKV, WEBM, MOV, AVI or TS</string>
     <string name="add_sheet_folder_title">Folder</string>
     <string name="add_sheet_folder_subtitle">Import a folder; each first-level subfolder can become a group</string>
-    <string name="add_sheet_note">Pick a way in. New titles arrive with their source and format noted.</string>
+    <string name="add_sheet_note">Pick a way in. New titles arrive with their format noted.</string>
     <string name="add_sheet_close">Close add sheet</string>
 
     <string name="folder_options_title">Import folder</string>
@@ -54,7 +54,7 @@
     <string name="folder_where_header">Where files live</string>
     <string name="folder_where_caption">Copy or read in place</string>
     <string name="folder_read_in_place_title">Read in place</string>
-    <string name="folder_read_in_place_on_hint">Keep files in their folder; nothing is copied into Kouhi. Moving or deleting an original can stop it opening.</string>
+    <string name="folder_read_in_place_on_hint">Files stay in their folder and Kouhi keeps no copy; books and comics are copied briefly while being read. Moving or deleting an original can stop it opening.</string>
     <string name="folder_read_in_place_off_hint">Files are copied into Kouhi\'s own storage; the originals stay untouched, the same as File import.</string>
     <string name="folder_subfolders_header">Subfolders</string>
     <string name="folder_subfolders_caption">How they land in the library</string>

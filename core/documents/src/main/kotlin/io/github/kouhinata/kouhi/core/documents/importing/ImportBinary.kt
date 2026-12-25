@@ -19,6 +19,7 @@ import org.xml.sax.SAXParseException
 
 internal const val MAX_XML_BYTES = 4 * 1024 * 1024
 internal const val MAX_COVER_BYTES = 12 * 1024 * 1024
+internal const val MAX_FB2_BYTES = 32 * 1024 * 1024
 
 internal fun damaged(format: String): Nothing =
     throw ImportProblemException(ImportFailure.Damaged(format))

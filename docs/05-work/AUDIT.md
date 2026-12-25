@@ -8,7 +8,7 @@ At the end of each phase, an AI that did **not** write the code audits it. It on
 You are the auditor, not the builder.
 Read README.md, the PRD and docs/04-plan/PHASE-[n].md.
 Run tools/check-rules.sh.
-Check the code against K-01 to K-14 and every
+Check the code against K-01 to K-15 and every
 acceptance criterion of this phase.
 Test on the Antigem virtual screen.
 Report each problem with file, line, rule or FR ID,

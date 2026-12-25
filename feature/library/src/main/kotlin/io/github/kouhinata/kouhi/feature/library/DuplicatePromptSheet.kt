@@ -68,6 +68,7 @@ fun DuplicatePromptSheet(
             duplicates.size,
         ),
         onDismiss = onSkip,
+        dismissOnScrim = false,
         closeContentDescription = stringResource(R.string.library_duplicates_close),
         modifier = modifier,
     ) {

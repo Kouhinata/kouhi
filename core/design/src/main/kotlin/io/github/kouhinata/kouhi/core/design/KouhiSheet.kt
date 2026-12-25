@@ -55,6 +55,7 @@ fun KouhiSheet(
     closeContentDescription: String,
     modifier: Modifier = Modifier,
     showClose: Boolean = true,
+    dismissOnScrim: Boolean = true,
     footer: (@Composable ColumnScope.() -> Unit)? = null,
     content: @Composable ColumnScope.() -> Unit,
 ) {
@@ -69,8 +70,8 @@ fun KouhiSheet(
                 .clickable(
                     interactionSource = remember { MutableInteractionSource() },
                     indication = null,
-                    onClickLabel = closeContentDescription,
-                    onClick = onDismiss,
+                    onClickLabel = closeContentDescription.takeIf { dismissOnScrim },
+                    onClick = { if (dismissOnScrim) onDismiss() },
                 ),
         )
         Column(

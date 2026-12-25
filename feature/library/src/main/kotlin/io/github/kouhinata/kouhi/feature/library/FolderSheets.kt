@@ -214,6 +214,7 @@ fun FolderProgressSheet(
         closeContentDescription = stringResource(R.string.folder_cancel_import),
         modifier = modifier,
         showClose = false,
+        dismissOnScrim = false,
         footer = {
             KouhiQuietButton(
                 text = stringResource(R.string.folder_cancel_import),

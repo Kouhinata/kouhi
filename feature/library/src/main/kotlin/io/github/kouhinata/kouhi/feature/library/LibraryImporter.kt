@@ -21,7 +21,10 @@ import io.github.kouhinata.kouhi.core.documents.importing.ImportFormat
 import io.github.kouhinata.kouhi.core.documents.importing.ImportMetadata
 import io.github.kouhinata.kouhi.core.documents.importing.ImportOutcome
 import io.github.kouhinata.kouhi.core.documents.importing.ImportProblemException
+import io.github.kouhinata.kouhi.core.documents.importing.ImportType
+import io.github.kouhinata.kouhi.core.documents.importing.RepeatTracker
 import io.github.kouhinata.kouhi.core.documents.importing.StreamFingerprint
+import io.github.kouhinata.kouhi.core.documents.importing.failureFor
 import io.github.kouhinata.kouhi.core.documents.importing.fingerprintStream
 import io.github.kouhinata.kouhi.core.documents.importing.sha256Hex
 import io.github.kouhinata.kouhi.core.documents.pdf.PdfOpenException
@@ -41,6 +44,12 @@ sealed interface FolderFileImportResult {
     data class Imported(val itemId: Long) : FolderFileImportResult
     data class TooSmall(val skipped: FolderSkippedFile) : FolderFileImportResult
 }
+
+/** Files found in a chosen folder, and the subfolders that could not be read. */
+data class FolderScan(
+    val entries: List<FolderEntry>,
+    val unreadable: List<ImportFailureItem>,
+)
 
 /**
  * Copies or links picked documents, validates them, reads title, author and a
@@ -90,82 +99,102 @@ class LibraryImporter @Inject constructor(
         onProgress: (done: Int, total: Int) -> Unit = { _, _ -> },
     ): List<ImportOutcome<Long>> = withContext(Dispatchers.IO) {
         val picked = uris.map(::resolve)
+        val repeats = RepeatTracker(picked.map { it.size })
         ImportBatchRunner { index, displayName ->
-            importOne(picked[index], displayName, updates[index])
+            val item = picked[index]
+            val fingerprint = repeats.fingerprint(item.size) { fingerprintUri(item.uri) }
+            repeats.earlierName(fingerprint)?.let {
+                throw ImportProblemException(ImportFailure.SameAsPicked(it))
+            }
+            importOne(item, displayName, updates[index])
+                .also { repeats.record(fingerprint, displayName) }
         }.run(picked.map { it.displayName }, onProgress)
+    }
+
+    suspend fun displayNames(uris: List<Uri>): List<String> = withContext(Dispatchers.IO) {
+        uris.map { resolve(it).displayName }
     }
 
     /**
      * Lists every file under the chosen folder tree, remembering the first-level subfolder
      * of each file so groups mode can group them later (FR-002).
      */
-    suspend fun scanFolder(treeUri: Uri): List<FolderEntry> = withContext(Dispatchers.IO) {
+    suspend fun scanFolder(treeUri: Uri): FolderScan = withContext(Dispatchers.IO) {
         val rootId = DocumentsContract.getTreeDocumentId(treeUri)
-        val pending = ArrayDeque<Pair<String, String?>>()
-        pending.add(rootId to null)
+        val pending = ArrayDeque<Triple<String, String?, String>>()
+        pending.add(Triple(rootId, null, ""))
         val visited = HashSet<String>()
         visited.add(rootId)
         val entries = ArrayList<FolderEntry>()
+        val unreadable = ArrayList<ImportFailureItem>()
         while (pending.isNotEmpty()) {
             ensureActive()
-            val (parentId, firstLevelFolder) = pending.removeFirst()
-            val childrenUri = DocumentsContract.buildChildDocumentsUriUsingTree(treeUri, parentId)
-            val cursor = try {
-                context.contentResolver.query(childrenUri, FOLDER_PROJECTION, null, null, null)
-            } catch (_: SecurityException) {
-                throw ImportProblemException(ImportFailure.PermissionDenied)
-            } catch (error: Exception) {
-                throw ImportProblemException(ImportFailure.Unreadable(error.message))
-            }
-            if (cursor == null) throw ImportProblemException(ImportFailure.Unreadable(null))
-            cursor.use { rows ->
-                val idColumn = rows.getColumnIndex(DocumentsContract.Document.COLUMN_DOCUMENT_ID)
-                val nameColumn = rows.getColumnIndex(DocumentsContract.Document.COLUMN_DISPLAY_NAME)
-                val mimeColumn = rows.getColumnIndex(DocumentsContract.Document.COLUMN_MIME_TYPE)
-                val sizeColumn = rows.getColumnIndex(DocumentsContract.Document.COLUMN_SIZE)
-                if (idColumn < 0) throw ImportProblemException(ImportFailure.Unreadable(null))
-                while (rows.moveToNext()) {
-                    ensureActive()
-                    if (rows.isNull(idColumn)) continue
-                    val docId = rows.getString(idColumn)?.takeIf { it.isNotEmpty() } ?: continue
-                    val listedName = if (nameColumn >= 0 && !rows.isNull(nameColumn)) {
-                        rows.getString(nameColumn)?.trim().orEmpty()
-                    } else {
-                        ""
-                    }
-                    val mime = if (mimeColumn >= 0 && !rows.isNull(mimeColumn)) {
-                        rows.getString(mimeColumn)
-                    } else {
-                        null
-                    }
-                    if (mime == DocumentsContract.Document.MIME_TYPE_DIR) {
-                        if (visited.add(docId)) {
-                            val childFirst = firstLevelFolder ?: listedName.takeIf { it.isNotEmpty() }
-                            pending.add(docId to childFirst)
-                        }
-                        continue
-                    }
-                    val fallbackName = docId.substringAfterLast('/').substringAfterLast(':').trim()
-                        .ifEmpty { docId }
-                    val displayName = listedName.ifEmpty { fallbackName }
-                    val size = if (sizeColumn >= 0 && !rows.isNull(sizeColumn)) {
-                        rows.getLong(sizeColumn).takeIf { it >= 0L }
-                    } else {
-                        null
-                    }
-                    entries.add(
-                        FolderEntry(
-                            location = DocumentsContract.buildDocumentUriUsingTree(treeUri, docId).toString(),
-                            displayName = displayName,
-                            mimeType = mime,
-                            sizeBytes = size,
-                            firstLevelFolder = firstLevelFolder,
-                        )
-                    )
+            val (parentId, firstLevelFolder, parentName) = pending.removeFirst()
+            try {
+                val childrenUri = DocumentsContract.buildChildDocumentsUriUsingTree(treeUri, parentId)
+                val cursor = try {
+                    context.contentResolver.query(childrenUri, FOLDER_PROJECTION, null, null, null)
+                } catch (_: SecurityException) {
+                    throw ImportProblemException(ImportFailure.PermissionDenied)
+                } catch (error: Exception) {
+                    throw ImportProblemException(ImportFailure.Unreadable(error.message))
                 }
+                if (cursor == null) throw ImportProblemException(ImportFailure.Unreadable(null))
+                cursor.use { rows ->
+                    val idColumn = rows.getColumnIndex(DocumentsContract.Document.COLUMN_DOCUMENT_ID)
+                    val nameColumn = rows.getColumnIndex(DocumentsContract.Document.COLUMN_DISPLAY_NAME)
+                    val mimeColumn = rows.getColumnIndex(DocumentsContract.Document.COLUMN_MIME_TYPE)
+                    val sizeColumn = rows.getColumnIndex(DocumentsContract.Document.COLUMN_SIZE)
+                    if (idColumn < 0) throw ImportProblemException(ImportFailure.Unreadable(null))
+                    while (rows.moveToNext()) {
+                        ensureActive()
+                        if (rows.isNull(idColumn)) continue
+                        val docId = rows.getString(idColumn)?.takeIf { it.isNotEmpty() } ?: continue
+                        val listedName = if (nameColumn >= 0 && !rows.isNull(nameColumn)) {
+                            rows.getString(nameColumn)?.trim().orEmpty()
+                        } else {
+                            ""
+                        }
+                        val mime = if (mimeColumn >= 0 && !rows.isNull(mimeColumn)) {
+                            rows.getString(mimeColumn)
+                        } else {
+                            null
+                        }
+                        if (mime == DocumentsContract.Document.MIME_TYPE_DIR) {
+                            if (visited.add(docId)) {
+                                val childFirst = firstLevelFolder ?: listedName.takeIf { it.isNotEmpty() }
+                                pending.add(Triple(docId, childFirst, listedName.ifEmpty { docId }))
+                            }
+                            continue
+                        }
+                        val fallbackName = docId.substringAfterLast('/').substringAfterLast(':').trim()
+                            .ifEmpty { docId }
+                        val displayName = listedName.ifEmpty { fallbackName }
+                        val size = if (sizeColumn >= 0 && !rows.isNull(sizeColumn)) {
+                            rows.getLong(sizeColumn).takeIf { it >= 0L }
+                        } else {
+                            null
+                        }
+                        entries.add(
+                            FolderEntry(
+                                location = DocumentsContract.buildDocumentUriUsingTree(treeUri, docId).toString(),
+                                displayName = displayName,
+                                mimeType = mime,
+                                sizeBytes = size,
+                                firstLevelFolder = firstLevelFolder,
+                            )
+                        )
+                    }
+                }
+            } catch (error: CancellationException) {
+                throw error
+            } catch (error: Exception) {
+                // Only the chosen folder itself stops the import; a bad subfolder is reported.
+                if (parentId == rootId) throw error
+                unreadable.add(ImportFailureItem(parentName, failureFor(error)))
             }
         }
-        entries
+        FolderScan(entries, unreadable)
     }
 
     /** Finds planned folder files whose bytes match items already in the library (FR-001, FR-002). */
@@ -195,9 +224,38 @@ class LibraryImporter @Inject constructor(
         file: FolderPlannedFile,
         updateId: Long?,
         options: FolderImportOptions,
+        repeats: RepeatTracker,
     ): FolderFileImportResult = withContext(Dispatchers.IO) {
         val entry = file.entry
         val uri = Uri.parse(entry.location)
+        val fingerprint = repeats.fingerprint(entry.sizeBytes) { fingerprintUri(uri) }
+        repeats.earlierName(fingerprint)?.let {
+            throw ImportProblemException(ImportFailure.SameAsPicked(it))
+        }
+        val format = (FormatDetector.detect(entry.displayName, entry.mimeType) as? DetectedFormat.Supported)?.format
+        val listedSize = entry.sizeBytes ?: querySize(uri)
+        // A video is read straight from its folder, so read in place never copies it.
+        if (options.readInPlace && format?.type == ImportType.VIDEO && listedSize != null && listedSize > 0L) {
+            if (options.minimumBytes > 0L && listedSize < options.minimumBytes) {
+                return@withContext FolderFileImportResult.TooSmall(
+                    FolderSkippedFile(entry.displayName, FolderSkipReason.TOO_SMALL, options.minimumBytes),
+                )
+            }
+            val inspected = inspectVideo(format) { it.setDataSource(context, uri) }
+            val prepared = prepared(format, entry.displayName, inspected, listedSize, entry.location)
+            val itemId = try {
+                ensureActive()
+                withContext(NonCancellable) {
+                    val now = System.currentTimeMillis()
+                    persistPrepared(prepared, updateId, now, resolveGroupId(file.groupName, now))
+                }
+            } catch (error: Throwable) {
+                prepared.cover?.deleteQuietly()
+                throw error
+            }
+            repeats.record(fingerprint, entry.displayName)
+            return@withContext FolderFileImportResult.Imported(itemId)
+        }
         val temp = if (options.readInPlace) files.copyToTemp(uri, entry.displayName) else null
         val copied = if (options.readInPlace) null else files.copyFrom(uri, entry.displayName)
         val source = temp ?: copied
@@ -224,6 +282,7 @@ class LibraryImporter @Inject constructor(
                 persistPrepared(prepared, updateId, now, groupId)
             }
             keptCopy = null
+            repeats.record(fingerprint, entry.displayName)
             FolderFileImportResult.Imported(itemId)
         } catch (error: Throwable) {
             keptCopy?.deleteQuietly()
@@ -356,6 +415,16 @@ class LibraryImporter @Inject constructor(
             )
         }
         val inspected = inspect(source, displayName, mimeType, format)
+        return prepared(format, displayName, inspected, source.length(), location)
+    }
+
+    private fun prepared(
+        format: ImportFormat,
+        displayName: String,
+        inspected: Inspected,
+        sizeBytes: Long,
+        location: String,
+    ): PreparedDocument {
         val title = inspected.title?.trim()?.takeIf { it.isNotEmpty() }
             ?: FormatDetector.titleFromName(displayName)
         val author = inspected.author?.trim()?.takeIf { it.isNotEmpty() }
@@ -369,7 +438,7 @@ class LibraryImporter @Inject constructor(
             title = title,
             author = author,
             cover = cover,
-            sizeBytes = source.length(),
+            sizeBytes = sizeBytes,
             location = location,
         )
     }
@@ -498,7 +567,7 @@ class LibraryImporter @Inject constructor(
         ImportFormat.MOV,
         ImportFormat.AVI,
         ImportFormat.TS,
-        -> inspectVideo(file, format)
+        -> inspectVideo(format) { it.setDataSource(file.absolutePath) }
         else -> {
             val metadata: ImportMetadata = FormatInspector.inspect(file, displayName, mimeType)
             Inspected(
@@ -528,14 +597,14 @@ class LibraryImporter @Inject constructor(
         }
     }
 
-    private fun inspectVideo(file: File, format: ImportFormat): Inspected {
+    private fun inspectVideo(format: ImportFormat, open: (MediaMetadataRetriever) -> Unit): Inspected {
         val retriever = MediaMetadataRetriever()
         try {
             var hasVideo = false
             var title: String? = null
             var artist: String? = null
             try {
-                retriever.setDataSource(file.absolutePath)
+                open(retriever)
                 val flag = retriever.extractMetadata(MediaMetadataRetriever.METADATA_KEY_HAS_VIDEO)
                 val width = retriever.extractMetadata(MediaMetadataRetriever.METADATA_KEY_VIDEO_WIDTH)
                     ?.toIntOrNull() ?: 0

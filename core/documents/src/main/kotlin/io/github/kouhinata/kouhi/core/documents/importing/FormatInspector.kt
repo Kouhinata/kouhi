@@ -217,7 +217,8 @@ object FormatInspector {
         val rawHref = href?.trim()?.takeIf { it.isNotEmpty() } ?: return null
         val entry = findZipEntry(zip, resolveZipPath(baseDir, rawHref)) ?: return null
         if (entry.isDirectory) return null
-        val bytes = readEntry(zip, entry, MAX_COVER_BYTES, "EPUB")
+        if (entry.size > MAX_COVER_BYTES) return null
+        val bytes = readOptionalEntry(zip, entry, MAX_COVER_BYTES) ?: return null
         val kind = sniffImage(bytes) ?: return null
         return bytes to imageMime(kind)
     }
@@ -262,6 +263,7 @@ object FormatInspector {
             }
             var cover: Pair<ByteArray, String?>? = null
             for (entry in sorted) {
+                if (entry.size > MAX_COVER_BYTES) continue
                 val bytes = readEntry(zip, entry, MAX_COVER_BYTES, format)
                 val kind = sniffImage(bytes)
                 if (kind != null) {
@@ -294,6 +296,7 @@ object FormatInspector {
         var comicBytes: ByteArray? = null
         RandomAccessFile(file, "r").use { raf ->
             for (entry in sorted) {
+                if (entry.size > MAX_COVER_BYTES) continue
                 val bytes = readTarEntry(raf, entry, MAX_COVER_BYTES.toLong(), format)
                 val kind = sniffImage(bytes)
                 if (kind != null) {
@@ -465,8 +468,7 @@ object FormatInspector {
                     val start = offsets[index]
                     val end = if (index + 1 < recordCount) offsets[index + 1] else length
                     val size = end - start
-                    if (size > MAX_COVER_BYTES.toLong()) tooLarge(name)
-                    if (size > 0L) {
+                    if (size > 0L && size <= MAX_COVER_BYTES.toLong()) {
                         val bytes = raf.readFullyAt(start, size.toInt())
                         val kind = sniffImage(bytes)
                         if (kind != null) cover = bytes to imageMime(kind)
@@ -513,7 +515,7 @@ object FormatInspector {
 
     private fun readFb2(file: File): ImportMetadata {
         val format = "FB2"
-        val bytes = readFileBytes(file, MAX_XML_BYTES, format)
+        val bytes = readFileBytes(file, MAX_FB2_BYTES, format)
         val document = parseXmlOrDamaged(bytes, format)
         val titleInfo = document.documentElement.firstByLocalName("title-info")
         val title = titleInfo?.firstByLocalName("book-title")?.textContent?.let { collapseWhitespace(it) }
@@ -535,7 +537,7 @@ object FormatInspector {
                 val binary = document.elementsByLocalName("binary")
                     .firstOrNull { it.attributeByLocalName("id")?.trim() == id } ?: continue
                 val decoded = decodeBase64(binary.textContent ?: "") ?: continue
-                if (decoded.size > MAX_COVER_BYTES) tooLarge(format)
+                if (decoded.size > MAX_COVER_BYTES) continue
                 val kind = sniffImage(decoded) ?: continue
                 cover = decoded to imageMime(kind)
                 break
@@ -571,7 +573,7 @@ object FormatInspector {
     private fun readHtml(file: File): ImportMetadata {
         ensureText(file, "HTML")
         val sample = readSample(file, 256 * 1024)
-        return ImportMetadata(title = extractHtmlTitle(sample))
+        return ImportMetadata(title = extractHtmlTitle(sample, null))
     }
 
     private fun readMhtml(file: File): ImportMetadata {
@@ -579,7 +581,57 @@ object FormatInspector {
         val sample = readSample(file, 256 * 1024)
         val head = String(sample, Charsets.ISO_8859_1).take(16 * 1024)
         if (!MIME_HEADER.containsMatchIn(head)) damaged("MHTML")
-        return ImportMetadata(title = extractHtmlTitle(sample))
+        return ImportMetadata(title = extractMhtmlTitle(sample))
+    }
+
+    /** Decodes the HTML part (transfer encoding and charset) before reading its title (K-04). */
+    private fun extractMhtmlTitle(sample: ByteArray): String? {
+        val text = String(sample, Charsets.ISO_8859_1)
+        val type = MHTML_HTML_TYPE.find(text) ?: return extractHtmlTitle(sample, null)
+        val blanks = BLANK_LINE.findAll(text).toList()
+        val headerStart = blanks.lastOrNull { it.range.last < type.range.first }?.range?.last?.plus(1) ?: 0
+        val headerEnd = blanks.firstOrNull { it.range.first >= type.range.first } ?: return null
+        val headers = text.substring(headerStart, headerEnd.range.first)
+        val bodyStart = headerEnd.range.last + 1
+        val boundary = text.indexOf("\n--", bodyStart).let { if (it < 0) text.length else it }
+        val body = text.substring(bodyStart, boundary)
+        val encoding = TRANSFER_ENCODING.find(headers)?.groupValues?.get(1)?.lowercase()
+        val bytes = when (encoding) {
+            "quoted-printable" -> decodeQuotedPrintable(body)
+            "base64" -> {
+                val clean = body.filterNot { it.isWhitespace() }
+                decodeBase64(clean.take(clean.length - clean.length % 4)) ?: return null
+            }
+            else -> body.toByteArray(Charsets.ISO_8859_1)
+        }
+        return extractHtmlTitle(bytes, CHARSET.find(headers)?.groupValues?.get(1))
+    }
+
+    private fun decodeQuotedPrintable(text: String): ByteArray {
+        val joined = SOFT_BREAK.replace(text, "")
+        val out = java.io.ByteArrayOutputStream(joined.length)
+        var index = 0
+        while (index < joined.length) {
+            val hex = if (joined[index] == '=' && index + 2 < joined.length) {
+                joined.substring(index + 1, index + 3).toIntOrNull(16)
+            } else {
+                null
+            }
+            if (hex != null) {
+                out.write(hex)
+                index += 3
+            } else {
+                out.write(joined[index].code)
+                index++
+            }
+        }
+        return out.toByteArray()
+    }
+
+    private fun charsetNamed(name: String?): Charset? = try {
+        name?.let { Charset.forName(it) }
+    } catch (_: Exception) {
+        null
     }
 
     private fun readRtf(file: File): ImportMetadata {
@@ -600,10 +652,24 @@ object FormatInspector {
     private val MIME_HEADER = Regex("(?im)^(mime-version|content-type|from|subject):")
     private val HTML_TITLE = Regex("(?is)<title[^>]*>(.*?)</title>")
     private val HTML_TAG = Regex("<[^>]*>")
+    private val MHTML_HTML_TYPE = Regex("(?im)^content-type:[ \t]*text/html")
+    private val BLANK_LINE = Regex("\r?\n\r?\n")
+    private val TRANSFER_ENCODING = Regex("(?im)^content-transfer-encoding:[ \t]*([A-Za-z0-9-]+)")
+    private val CHARSET = Regex("(?i)charset\\s*=\\s*[\"']?([A-Za-z0-9_.:-]+)")
+    private val SOFT_BREAK = Regex("=\r?\n")
     private val NUMERIC_ENTITY = Regex("&#(x?)([0-9a-fA-F]{1,6});")
 
-    private fun extractHtmlTitle(bytes: ByteArray): String? {
-        val match = HTML_TITLE.find(String(bytes, Charsets.UTF_8)) ?: return null
+    private fun extractHtmlTitle(bytes: ByteArray, declared: String?): String? {
+        val first = bytes.getOrNull(0)?.toInt()?.and(0xFF)
+        val second = bytes.getOrNull(1)?.toInt()?.and(0xFF)
+        val charset = if ((first == 0xFF && second == 0xFE) || (first == 0xFE && second == 0xFF)) {
+            Charsets.UTF_16
+        } else {
+            charsetNamed(declared)
+                ?: charsetNamed(CHARSET.find(String(bytes, Charsets.ISO_8859_1))?.groupValues?.get(1))
+                ?: Charsets.UTF_8
+        }
+        val match = HTML_TITLE.find(String(bytes, charset)) ?: return null
         val text = HTML_TAG.replace(match.groupValues[1], "")
         return collapseWhitespace(decodeHtmlEntities(text))
     }

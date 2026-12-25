@@ -58,15 +58,17 @@ fun KouhiApp(
     }
     val folderPicker = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocumentTree()) { uri ->
         if (uri != null) {
-            try {
+            val accessKept = try {
                 context.contentResolver.takePersistableUriPermission(
                     uri,
                     Intent.FLAG_GRANT_READ_URI_PERMISSION,
                 )
+                true
             } catch (_: SecurityException) {
+                false
             }
             onSelectTab(KouhiTab.Library)
-            libraryViewModel.startFolderImport(uri)
+            libraryViewModel.startFolderImport(uri, accessKept)
         }
     }
     Box(modifier = modifier.fillMaxSize()) {

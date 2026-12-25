@@ -42,4 +42,6 @@ fun ImportFailure.message(resources: Resources): String = when (this) {
             resources.getString(R.string.import_failure_unreadable, detail)
         }
     ImportFailure.LibrarySaveFailed -> resources.getString(R.string.import_failure_library_save)
+    is ImportFailure.SameAsPicked -> resources.getString(R.string.import_failure_same_as_picked, otherName)
+    ImportFailure.DuplicateCheckFailed -> resources.getString(R.string.import_failure_duplicate_check)
 }

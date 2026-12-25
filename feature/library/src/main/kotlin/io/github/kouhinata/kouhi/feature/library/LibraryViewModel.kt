@@ -6,6 +6,9 @@ import androidx.lifecycle.viewModelScope
 import dagger.hilt.android.lifecycle.HiltViewModel
 import io.github.kouhinata.kouhi.core.database.GroupDao
 import io.github.kouhinata.kouhi.core.database.ItemDao
+import io.github.kouhinata.kouhi.core.documents.importing.ImportFailure
+import io.github.kouhinata.kouhi.core.documents.importing.ImportProblemException
+import io.github.kouhinata.kouhi.core.documents.importing.RepeatTracker
 import io.github.kouhinata.kouhi.core.documents.importing.failureFor
 import javax.inject.Inject
 import kotlinx.coroutines.CancellationException
@@ -58,7 +61,11 @@ class LibraryViewModel @Inject constructor(
                 } catch (error: CancellationException) {
                     throw error
                 } catch (_: Exception) {
-                    emptyList()
+                    // Without the check a second row could be made, so nothing is added.
+                    val failed = importer.displayNames(uris)
+                        .map { ImportFailureItem(it, ImportFailure.DuplicateCheckFailed) }
+                    _state.update { it.importFinished(failed) }
+                    return@withLock
                 }
                 if (duplicates.isNotEmpty()) {
                     val choice = awaitDuplicateChoice(duplicates)
@@ -171,7 +178,7 @@ class LibraryViewModel @Inject constructor(
     }
 
     /** Reads the chosen tree, asks about duplicates, then imports its matching files (FR-002). */
-    fun startFolderImport(treeUri: Uri) {
+    fun startFolderImport(treeUri: Uri, accessKept: Boolean) {
         val options = _state.value.folderOptions
         val runId = ++folderRunId
         folderJob?.cancel()
@@ -183,9 +190,13 @@ class LibraryViewModel @Inject constructor(
                 if (folderRunId == runId) _state.update { it.folderImportStarted() }
                 importQueue.withLock {
                     try {
-                        val entries = importer.scanFolder(treeUri)
+                        if (options.readInPlace && !accessKept) {
+                            throw ImportProblemException(ImportFailure.PermissionDenied)
+                        }
+                        val scan = importer.scanFolder(treeUri)
                         ensureActive()
-                        val plan = planFolderImport(entries, options)
+                        failures = scan.unreadable
+                        val plan = planFolderImport(scan.entries, options)
                         skipped = plan.skipped
                         if (plan.files.isNotEmpty()) {
                             val duplicates = try {
@@ -193,7 +204,7 @@ class LibraryViewModel @Inject constructor(
                             } catch (error: CancellationException) {
                                 throw error
                             } catch (_: Exception) {
-                                emptyList()
+                                throw ImportProblemException(ImportFailure.DuplicateCheckFailed)
                             }
                             ensureActive()
                             var remaining = plan.files
@@ -214,7 +225,8 @@ class LibraryViewModel @Inject constructor(
                                 if (folderRunId == runId) {
                                     _state.update { it.folderImporting(remaining.size) }
                                 }
-                                val runFailures = ArrayList<ImportFailureItem>()
+                                val runFailures = ArrayList(failures)
+                                val repeats = RepeatTracker(remaining.map { it.entry.sizeBytes })
                                 failures = runFailures
                                 for ((index, file) in remaining.withIndex()) {
                                     ensureActive()
@@ -224,7 +236,7 @@ class LibraryViewModel @Inject constructor(
                                         }
                                     }
                                     try {
-                                        when (val result = importer.importFolderFile(file, updates[index], options)) {
+                                        when (val result = importer.importFolderFile(file, updates[index], options, repeats)) {
                                             is FolderFileImportResult.Imported -> Unit
                                             is FolderFileImportResult.TooSmall ->
                                                 skipped = skipped + result.skipped
