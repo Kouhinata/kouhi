@@ -293,10 +293,9 @@ class LibraryOrganisationSchemaTest {
             val tagId = connection.insert("INSERT INTO tag (name) VALUES (?)", "Fantasy")
             val ids = (1..4).map { index -> connection.insertItem("Item $index") }
             connection.insert("INSERT INTO item_tag (item_id, tag_id) VALUES (?, ?)", ids[0], tagId)
-            connection.execute(
-                "CREATE TRIGGER fail_delete BEFORE DELETE ON item WHEN OLD.id = ? " +
+            connection.execSQL(
+                "CREATE TRIGGER fail_delete BEFORE DELETE ON item WHEN OLD.id = ${ids[2]} " +
                     "BEGIN SELECT RAISE(ABORT, 'blocked'); END",
-                ids[2],
             )
 
             // Two chunks inside one transaction: the second fails, so the first chunk rolls back too.
@@ -311,10 +310,9 @@ class LibraryOrganisationSchemaTest {
             connection.execSQL("DROP TRIGGER fail_delete")
 
             // Creating a group and adding two members rolls back together when the second add fails.
-            connection.execute(
-                "CREATE TRIGGER fail_membership BEFORE INSERT ON item_group WHEN NEW.item_id = ? " +
+            connection.execSQL(
+                "CREATE TRIGGER fail_membership BEFORE INSERT ON item_group WHEN NEW.item_id = ${ids[1]} " +
                     "BEGIN SELECT RAISE(ABORT, 'blocked'); END",
-                ids[1],
             )
             connection.execSQL("BEGIN IMMEDIATE")
             val newGroup = connection.insert(
