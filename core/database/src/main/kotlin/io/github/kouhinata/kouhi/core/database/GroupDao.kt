@@ -15,11 +15,14 @@ data class ItemGroupName(
     val name: String,
 )
 
-/** Reads and writes the existing `library_group` and `item_group` tables (FR-002). */
+/** Reads and writes the existing `library_group` and `item_group` tables (FR-002, T-105, T-107). */
 @Dao
 interface GroupDao {
-    @Query("SELECT * FROM library_group WHERE parent_id IS NULL AND name = :name ORDER BY id LIMIT 1")
+    @Query("SELECT * FROM library_group WHERE parent_id IS NULL AND name = :name COLLATE NOCASE ORDER BY id LIMIT 1")
     suspend fun findTopLevelByName(name: String): LibraryGroupEntity?
+
+    @Query("SELECT * FROM library_group WHERE parent_id IS NULL ORDER BY sort_order, id")
+    fun observeTopLevelGroups(): Flow<List<LibraryGroupEntity>>
 
     @Query("SELECT COALESCE(MAX(sort_order), -1) + 1 FROM library_group WHERE parent_id IS NULL")
     suspend fun nextTopLevelSortOrder(): Int
@@ -29,6 +32,10 @@ interface GroupDao {
 
     @Insert(onConflict = OnConflictStrategy.IGNORE)
     suspend fun insertItemGroup(itemGroup: ItemGroupEntity): Long
+
+    /** Removes listed items from every group except [groupId], so grouping replaces old shelves (T-107). */
+    @Query("DELETE FROM item_group WHERE item_id IN (:itemIds) AND group_id != :groupId")
+    suspend fun deleteOtherItemGroups(itemIds: List<Long>, groupId: Long): Int
 
     @Query(
         "SELECT ig.item_id AS itemId, g.id AS groupId, g.name AS name " +

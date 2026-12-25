@@ -19,6 +19,10 @@ interface ItemDao {
     @Query("SELECT * FROM item WHERE id = :id")
     suspend fun findById(id: Long): ItemEntity?
 
+    /** Deletes the listed items; foreign-key cascades clear their progress, chapters, groups, tags and downloads (T-107). */
+    @Query("DELETE FROM item WHERE id IN (:ids)")
+    suspend fun deleteByIds(ids: List<Long>): Int
+
     @Insert(onConflict = OnConflictStrategy.ABORT)
     suspend fun insert(item: ItemEntity): Long
 
