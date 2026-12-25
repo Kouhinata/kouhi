@@ -49,3 +49,9 @@ Follow `docs/05-work/ANTIGEM-TESTING.md`. No proof, not done.
 - Disabling tests or `check-rules.sh` to get green.
 - Rewriting files nobody asked about.
 - Answering with a plan or an apology instead of the work.
+
+## Definition of done
+- Never say done, fixed or passed for anything you have not seen pass. Otherwise say "not verified".
+- Before pushing, run what can run here (check-rules.sh, Python tests; try new SQL with python3 sqlite3).
+- A task closes only when: CI is fully green, the Antigem test passed on that exact APK, every FR item has proof, small gaps are fixed (not listed as "known gaps"), test files are removed from the device, and STATUS.md matches the proof.
+- If a step cannot be done, stop and tell me. Do not close the task.
