@@ -8,6 +8,7 @@ import io.github.kouhinata.kouhi.core.database.entities.ItemEntity
 import io.github.kouhinata.kouhi.core.documents.importing.DetectedFormat
 import io.github.kouhinata.kouhi.core.documents.importing.ImportFailure
 import io.github.kouhinata.kouhi.core.documents.importing.ImportOutcome
+import java.text.Normalizer
 import java.util.Locale
 import kotlin.math.roundToInt
 
@@ -24,6 +25,43 @@ enum class LibraryKind {
             else -> BOOK
         }
     }
+}
+
+/** The orders the Library list can be sorted in; the default keeps the DAO newest-first order (T-106). */
+enum class LibrarySort(val storedValue: String) {
+    RECENTLY_ADDED("recently_added"),
+    TITLE_ASC("title_asc"),
+    TITLE_DESC("title_desc"),
+    AUTHOR_ASC("author_asc"),
+    ;
+
+    companion object {
+        /** Reads the remembered order; a missing or unknown value falls back to Recently added (T-106). */
+        fun fromStored(value: String?): LibrarySort =
+            entries.firstOrNull { it.storedValue == value } ?: RECENTLY_ADDED
+    }
+}
+
+/** One chosen kind, status and tag; the three narrow together with search and group (T-106). */
+data class LibraryFilter(
+    val kind: LibraryKind? = null,
+    val status: String? = null,
+    val tag: String? = null,
+) {
+    /** How many of the three filter categories are on, shown as the Filter button badge (0..3). */
+    val activeCount: Int
+        get() = (if (kind != null) 1 else 0) +
+            (if (status != null) 1 else 0) +
+            (if (tag != null) 1 else 0)
+
+    val isActive: Boolean get() = activeCount > 0
+}
+
+/** Which no-results explanation the list shows when search and/or filters match nothing (T-106). */
+enum class LibraryNoResults {
+    SEARCH,
+    FILTERS,
+    SEARCH_AND_FILTERS,
 }
 
 /** One row of the library list: title, optional author, group, status, tags, progress, kind and format. */
@@ -73,6 +111,68 @@ internal fun progressPercentOf(percent: Double?): Int? {
     if (percent == null || !percent.isFinite()) return null
     return (percent.coerceIn(0.0, 1.0) * 100.0).roundToInt().coerceIn(0, 100)
 }
+
+private val combiningMarks = Regex("\\p{Mn}+")
+
+/**
+ * Folds case and accents for search and sort keys only (T-106).
+ * Stored and shown text is never changed: "Benítez" and "Benitez" fold to the same key
+ * so typing either one finds the title.
+ */
+internal fun librarySearchKey(text: String): String =
+    Normalizer.normalize(text, Normalizer.Form.NFD)
+        .replace(combiningMarks, "")
+        .lowercase(Locale.ROOT)
+
+/** True when the trimmed query appears in the title or author, ignoring case and accents (FR-005, T-106). */
+internal fun libraryItemMatchesQuery(item: LibraryItemUi, query: String): Boolean {
+    val needle = librarySearchKey(query.trim())
+    if (needle.isEmpty()) return true
+    if (librarySearchKey(item.title).contains(needle)) return true
+    return item.author?.let { librarySearchKey(it).contains(needle) } == true
+}
+
+private fun compareTitles(a: LibraryItemUi, b: LibraryItemUi): Int =
+    librarySearchKey(a.title).compareTo(librarySearchKey(b.title))
+
+private val titleComparator = Comparator<LibraryItemUi> { a, b -> compareTitles(a, b) }
+
+private val authorComparator = Comparator<LibraryItemUi> { a, b ->
+    val authorA = a.author?.trim().orEmpty()
+    val authorB = b.author?.trim().orEmpty()
+    when {
+        authorA.isEmpty() && authorB.isEmpty() -> compareTitles(a, b)
+        authorA.isEmpty() -> 1
+        authorB.isEmpty() -> -1
+        else -> {
+            val byAuthor = librarySearchKey(authorA).compareTo(librarySearchKey(authorB))
+            if (byAuthor != 0) byAuthor else compareTitles(a, b)
+        }
+    }
+}
+
+private val optionNameComparator = Comparator<String> { a, b ->
+    val byKey = librarySearchKey(a).compareTo(librarySearchKey(b))
+    if (byKey != 0) byKey else a.compareTo(b)
+}
+
+/**
+ * Orders rows for the chosen sort: Recently added leaves the incoming order alone,
+ * titles ignore case and accents, unknown authors come last and ties go by title (T-106).
+ */
+internal fun sortedLibraryItems(items: List<LibraryItemUi>, sort: LibrarySort): List<LibraryItemUi> = when (sort) {
+    LibrarySort.RECENTLY_ADDED -> items
+    LibrarySort.TITLE_ASC -> items.sortedWith(titleComparator)
+    LibrarySort.TITLE_DESC -> items.sortedWith(titleComparator.reversed())
+    LibrarySort.AUTHOR_ASC -> items.sortedWith(authorComparator)
+}
+
+/** Distinct status or tag names present in the library, sorted ignoring case and accents (T-106). */
+internal fun sortedLibraryOptionNames(names: List<String>): List<String> =
+    names.map { it.trim() }
+        .filter { it.isNotEmpty() }
+        .distinct()
+        .sortedWith(optionNameComparator)
 
 /**
  * Joins each item with its first group name, all its group ids, its reading status,
@@ -240,6 +340,11 @@ data class LibraryUiState(
     val items: List<LibraryItemUi> = emptyList(),
     val groups: List<LibraryGroupUi> = emptyList(),
     val selectedGroupId: Long? = null,
+    val searchQuery: String = "",
+    val sort: LibrarySort = LibrarySort.RECENTLY_ADDED,
+    val filter: LibraryFilter = LibraryFilter(),
+    val showSortSheet: Boolean = false,
+    val showFilterSheet: Boolean = false,
     val isImporting: Boolean = false,
     val progressDone: Int = 0,
     val progressTotal: Int = 0,
@@ -264,26 +369,129 @@ data class LibraryUiState(
     /** Any character in Title or Text means closing asks before dropping the draft. */
     val pasteDraftPresent: Boolean get() = pasteHasDraft(pasteTitle, pasteText)
 
-    /** Rows after the group strip filter; all rows when All groups is selected (T-105). */
+    /** Whitespace-only search text does not count as an active search for matching or no-results copy. */
+    val hasActiveSearch: Boolean get() = searchQuery.isNotBlank()
+
+    /** Status names present in the library, sorted ignoring case and accents (T-106). */
+    val statusOptions: List<String>
+        get() = sortedLibraryOptionNames(items.mapNotNull { it.statusName })
+
+    /** Tag names present in the library, sorted ignoring case and accents (T-106). */
+    val tagOptions: List<String>
+        get() = sortedLibraryOptionNames(items.flatMap { it.tags })
+
+    /** True while the chosen sort is something other than Recently added; the masthead Sort button stays lit. */
+    val isCustomSort: Boolean get() = sort != LibrarySort.RECENTLY_ADDED
+
+    /** Rows after group, search, kind/status/tag filters and the chosen sort (FR-005, T-106). */
     val visibleItems: List<LibraryItemUi>
-        get() = selectedGroupId?.let { groupId -> items.filter { groupId in it.groupIds } } ?: items
+        get() {
+            val inGroup = selectedGroupId?.let { groupId -> items.filter { groupId in it.groupIds } } ?: items
+            val filtered = inGroup.filter { item ->
+                (filter.kind == null || item.kind == filter.kind) &&
+                    (filter.status == null || item.statusName == filter.status) &&
+                    (filter.tag == null || filter.tag in item.tags) &&
+                    libraryItemMatchesQuery(item, searchQuery)
+            }
+            return sortedLibraryItems(filtered, sort)
+        }
+
+    /** Which no-results explanation the non-empty library shows, or null when rows are visible (T-106). */
+    val noResults: LibraryNoResults?
+        get() {
+            if (items.isEmpty() || visibleItems.isNotEmpty()) return null
+            val search = hasActiveSearch
+            val filters = filter.isActive
+            return when {
+                search && filters -> LibraryNoResults.SEARCH_AND_FILTERS
+                search -> LibraryNoResults.SEARCH
+                filters -> LibraryNoResults.FILTERS
+                else -> null
+            }
+        }
 
     fun withItems(items: List<LibraryItemUi>): LibraryUiState = copy(items = items)
 
-    /** Stores the refreshed rows and groups; a selected group that no longer exists clears. */
+    /**
+     * Stores the refreshed rows and groups; a selected group, status or tag that no longer
+     * exists in the library clears so staleness never hides rows (T-105, T-106).
+     */
     fun withLibrary(
         items: List<LibraryItemUi>,
         groups: List<LibraryGroupUi>,
-    ): LibraryUiState = copy(
-        items = items,
-        groups = groups,
-        selectedGroupId = selectedGroupId?.takeIf { selected -> groups.any { it.id == selected } },
-    )
+    ): LibraryUiState {
+        if (items.isEmpty()) {
+            // An empty library hides search, sort and filters, so their state resets with it (K-08, T-106).
+            return copy(
+                items = items,
+                groups = groups,
+                selectedGroupId = null,
+                searchQuery = "",
+                filter = LibraryFilter(),
+                showSortSheet = false,
+                showFilterSheet = false,
+            )
+        }
+        val statusNames = sortedLibraryOptionNames(items.mapNotNull { it.statusName })
+        val tagNames = sortedLibraryOptionNames(items.flatMap { it.tags })
+        return copy(
+            items = items,
+            groups = groups,
+            selectedGroupId = selectedGroupId?.takeIf { selected -> groups.any { it.id == selected } },
+            filter = filter.copy(
+                status = filter.status?.takeIf { it in statusNames },
+                tag = filter.tag?.takeIf { it in tagNames },
+            ),
+        )
+    }
 
     /** All groups clears the filter; an unknown group id is ignored. */
     fun selectGroup(groupId: Long?): LibraryUiState = copy(
         selectedGroupId = groupId?.takeIf { selected -> groups.any { it.id == selected } },
     )
+
+    /** Search text updates the list live as each character arrives (FR-005, T-106). */
+    fun withSearchQuery(query: String): LibraryUiState = copy(searchQuery = query)
+
+    /** × in the search field clears the query and leaves group, filters and sort as they are. */
+    fun clearSearch(): LibraryUiState = copy(searchQuery = "")
+
+    /** The no-results action when both search and filters are on clears both. */
+    fun clearSearchAndFilters(): LibraryUiState = copy(searchQuery = "", filter = LibraryFilter())
+
+    fun openSortSheet(): LibraryUiState = copy(showSortSheet = true, showFilterSheet = false)
+
+    fun closeSortSheet(): LibraryUiState = copy(showSortSheet = false)
+
+    /** Picking a sort applies it and closes the sheet (T-106). */
+    fun selectSort(sort: LibrarySort): LibraryUiState = copy(sort = sort, showSortSheet = false)
+
+    fun openFilterSheet(): LibraryUiState = copy(showFilterSheet = true, showSortSheet = false)
+
+    fun closeFilterSheet(): LibraryUiState = copy(showFilterSheet = false)
+
+    /** null selects All kinds; picking the active kind again clears it; filters apply live. */
+    fun selectFilterKind(kind: LibraryKind?): LibraryUiState =
+        copy(filter = filter.copy(kind = kind.takeUnless { it == filter.kind }))
+
+    /** null or blank selects Any status; picking the active status again clears it; unknown values are ignored. */
+    fun selectFilterStatus(status: String?): LibraryUiState {
+        val value = status?.trim()?.takeIf { it.isNotEmpty() }
+            ?: return copy(filter = filter.copy(status = null))
+        if (value !in statusOptions) return this
+        return copy(filter = filter.copy(status = value.takeUnless { it == filter.status }))
+    }
+
+    /** null or blank selects Any tag; picking the active tag again clears it; unknown values are ignored. */
+    fun selectFilterTag(tag: String?): LibraryUiState {
+        val value = tag?.trim()?.takeIf { it.isNotEmpty() }
+            ?: return copy(filter = filter.copy(tag = null))
+        if (value !in tagOptions) return this
+        return copy(filter = filter.copy(tag = value.takeUnless { it == filter.tag }))
+    }
+
+    /** Clear filters resets kind, status and tag together; search and group stay put. */
+    fun clearFilters(): LibraryUiState = copy(filter = LibraryFilter())
 
     fun showDuplicates(duplicates: List<DuplicateImportItem>): LibraryUiState =
         copy(duplicates = duplicates, showAddSheet = false)

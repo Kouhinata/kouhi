@@ -35,8 +35,9 @@ class LibraryViewModel @Inject constructor(
     itemDao: ItemDao,
     groupDao: GroupDao,
     organisationDao: OrganisationDao,
+    private val sortStore: LibrarySortStore,
 ) : ViewModel() {
-    private val _state = MutableStateFlow(LibraryUiState())
+    private val _state = MutableStateFlow(LibraryUiState(sort = sortStore.load()))
     val state: StateFlow<LibraryUiState> = _state.asStateFlow()
     private val importQueue = Mutex()
     private var pendingDuplicateChoice: CompletableDeferred<DuplicateChoice>? = null
@@ -70,6 +71,57 @@ class LibraryViewModel @Inject constructor(
     /** Narrows the list to one group chip; null selects All groups (T-105). */
     fun selectGroup(groupId: Long?) {
         _state.update { it.selectGroup(groupId) }
+    }
+
+    /** Search text filters rows live on every keystroke (FR-005, T-106). */
+    fun updateSearchQuery(query: String) {
+        _state.update { it.withSearchQuery(query) }
+    }
+
+    fun clearSearch() {
+        _state.update { it.clearSearch() }
+    }
+
+    fun clearSearchAndFilters() {
+        _state.update { it.clearSearchAndFilters() }
+    }
+
+    fun openSortSheet() {
+        _state.update { it.openSortSheet() }
+    }
+
+    fun closeSortSheet() {
+        _state.update { it.closeSortSheet() }
+    }
+
+    /** Applies the picked order and remembers it for the next app launch (T-106). */
+    fun selectSort(sort: LibrarySort) {
+        _state.update { it.selectSort(sort) }
+        sortStore.save(sort)
+    }
+
+    fun openFilterSheet() {
+        _state.update { it.openFilterSheet() }
+    }
+
+    fun closeFilterSheet() {
+        _state.update { it.closeFilterSheet() }
+    }
+
+    fun selectFilterKind(kind: LibraryKind?) {
+        _state.update { it.selectFilterKind(kind) }
+    }
+
+    fun selectFilterStatus(status: String?) {
+        _state.update { it.selectFilterStatus(status) }
+    }
+
+    fun selectFilterTag(tag: String?) {
+        _state.update { it.selectFilterTag(tag) }
+    }
+
+    fun clearFilters() {
+        _state.update { it.clearFilters() }
     }
 
     /** Imports while the queue runs one batch at a time, so a second pick waits instead of clobbering. */

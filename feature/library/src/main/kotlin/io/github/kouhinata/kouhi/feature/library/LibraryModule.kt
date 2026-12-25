@@ -30,4 +30,9 @@ object LibraryModule {
 
     @Provides
     fun provideOrganisationDao(database: KouhiDatabase): OrganisationDao = database.organisationDao()
+
+    @Provides
+    @Singleton
+    fun provideSortStore(@ApplicationContext context: Context): LibrarySortStore =
+        SharedPreferencesSortStore(context)
 }
