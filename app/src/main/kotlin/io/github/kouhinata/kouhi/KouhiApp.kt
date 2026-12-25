@@ -60,18 +60,18 @@ fun KouhiApp(
     val libraryViewModel: LibraryViewModel = hiltViewModel()
     val libraryState by libraryViewModel.state.collectAsState()
     val selectingLibrary = selectedTab == KouhiTab.Library && libraryState.selectMode
+    val shareSubject = stringResource(R.string.library_share_subject)
+    val shareChooser = stringResource(R.string.library_share_chooser)
     val shareTitles: () -> Unit = {
         val text = libraryViewModel.shareSelectedText()
         if (text != null) {
             val send = Intent(Intent.ACTION_SEND).apply {
                 type = "text/plain"
                 putExtra(Intent.EXTRA_TEXT, text)
-                putExtra(Intent.EXTRA_SUBJECT, context.getString(R.string.library_share_subject))
+                putExtra(Intent.EXTRA_SUBJECT, shareSubject)
             }
             try {
-                context.startActivity(
-                    Intent.createChooser(send, context.getString(R.string.library_share_chooser)),
-                )
+                context.startActivity(Intent.createChooser(send, shareChooser))
             } catch (_: Exception) {
             }
         }
