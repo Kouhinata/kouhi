@@ -6,6 +6,7 @@ import androidx.lifecycle.viewModelScope
 import dagger.hilt.android.lifecycle.HiltViewModel
 import io.github.kouhinata.kouhi.core.database.GroupDao
 import io.github.kouhinata.kouhi.core.database.ItemDao
+import io.github.kouhinata.kouhi.core.database.OrganisationDao
 import io.github.kouhinata.kouhi.core.documents.importing.ImportFailure
 import io.github.kouhinata.kouhi.core.documents.importing.ImportProblemException
 import io.github.kouhinata.kouhi.core.documents.importing.RepeatTracker
@@ -33,6 +34,7 @@ class LibraryViewModel @Inject constructor(
     private val importer: LibraryImporter,
     itemDao: ItemDao,
     groupDao: GroupDao,
+    organisationDao: OrganisationDao,
 ) : ViewModel() {
     private val _state = MutableStateFlow(LibraryUiState())
     val state: StateFlow<LibraryUiState> = _state.asStateFlow()
@@ -43,12 +45,31 @@ class LibraryViewModel @Inject constructor(
 
     init {
         viewModelScope.launch {
-            combine(itemDao.observeAll(), groupDao.observeItemGroups()) { items, groups ->
-                libraryItemsWithGroups(items, groups)
-            }.collect { items ->
-                _state.update { current -> current.withItems(items) }
+            combine(
+                itemDao.observeAll(),
+                groupDao.observeItemGroups(),
+                organisationDao.observeItemStatuses(),
+                organisationDao.observeItemTags(),
+                organisationDao.observeProgress(),
+            ) { items, groups, statuses, tags, progress ->
+                LibraryListData(
+                    items = libraryItemsWithGroups(items, groups, statuses, tags, progress),
+                    groups = libraryGroupSummaries(groups, items),
+                )
+            }.collect { data ->
+                _state.update { current -> current.withLibrary(data.items, data.groups) }
             }
         }
+    }
+
+    private data class LibraryListData(
+        val items: List<LibraryItemUi>,
+        val groups: List<LibraryGroupUi>,
+    )
+
+    /** Narrows the list to one group chip; null selects All groups (T-105). */
+    fun selectGroup(groupId: Long?) {
+        _state.update { it.selectGroup(groupId) }
     }
 
     /** Imports while the queue runs one batch at a time, so a second pick waits instead of clobbering. */

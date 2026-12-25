@@ -25,6 +25,8 @@
     <string name="library_kind_book">Book</string>
     <string name="library_kind_comic">Comic</string>
     <string name="library_kind_video">Video</string>
+    <string name="library_all_groups">All groups</string>
+    <string name="library_group_strip_description">Browse by group</string>
 
     <string name="add_sheet_title">Add to Kouhi</string>
     <string name="add_sheet_subtitle">Pick files from this device. They land in your library.</string>

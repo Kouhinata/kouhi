@@ -10,9 +10,10 @@ import io.github.kouhinata.kouhi.core.database.GroupDao
 import io.github.kouhinata.kouhi.core.database.ItemDao
 import io.github.kouhinata.kouhi.core.database.KouhiDatabase
 import io.github.kouhinata.kouhi.core.database.KouhiDatabases
+import io.github.kouhinata.kouhi.core.database.OrganisationDao
 import javax.inject.Singleton
 
-/** Wires the main database and its item and group DAOs into the library feature. */
+/** Wires the main database and its item, group and organisation DAOs into the library feature. */
 @Module
 @InstallIn(SingletonComponent::class)
 object LibraryModule {
@@ -26,4 +27,7 @@ object LibraryModule {
 
     @Provides
     fun provideGroupDao(database: KouhiDatabase): GroupDao = database.groupDao()
+
+    @Provides
+    fun provideOrganisationDao(database: KouhiDatabase): OrganisationDao = database.organisationDao()
 }

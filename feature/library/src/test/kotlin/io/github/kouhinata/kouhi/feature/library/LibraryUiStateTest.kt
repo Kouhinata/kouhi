@@ -1,6 +1,9 @@
 package io.github.kouhinata.kouhi.feature.library
 
 import io.github.kouhinata.kouhi.core.database.ItemGroupName
+import io.github.kouhinata.kouhi.core.database.ItemProgress
+import io.github.kouhinata.kouhi.core.database.ItemStatusName
+import io.github.kouhinata.kouhi.core.database.ItemTagName
 import io.github.kouhinata.kouhi.core.database.entities.ItemEntity
 import io.github.kouhinata.kouhi.core.documents.importing.DetectedFormat
 import io.github.kouhinata.kouhi.core.documents.importing.ImportFailure
@@ -194,19 +197,140 @@ class LibraryUiStateTest {
             entity(id = 3L, title = "Field Notes", type = "book", format = "txt"),
         )
         val groups = listOf(
-            ItemGroupName(itemId = 1L, name = "Novels"),
-            ItemGroupName(itemId = 1L, name = "Favourites"),
-            ItemGroupName(itemId = 2L, name = "Manga"),
-            ItemGroupName(itemId = 3L, name = "   "),
-            ItemGroupName(itemId = 99L, name = "Gone"),
+            ItemGroupName(itemId = 1L, groupId = 10L, name = "Novels"),
+            ItemGroupName(itemId = 1L, groupId = 11L, name = "Short stories"),
+            ItemGroupName(itemId = 2L, groupId = 12L, name = "Manga"),
+            ItemGroupName(itemId = 3L, groupId = 13L, name = "   "),
+            ItemGroupName(itemId = 99L, groupId = 14L, name = "Gone"),
         )
 
         val rows = libraryItemsWithGroups(items, groups)
 
         assertEquals(listOf(1L, 2L, 3L), rows.map { it.id })
         assertEquals(listOf("Novels", "Manga", null), rows.map { it.groupName })
+        assertEquals(listOf(setOf(10L, 11L), setOf(12L), emptySet()), rows.map { it.groupIds })
         assertTrue(libraryItemsWithGroups(emptyList(), groups).isEmpty())
         assertEquals(listOf(null), libraryItemsWithGroups(items.take(1), emptyList()).map { it.groupName })
+    }
+
+    @Test
+    fun libraryRowsCarryStatusTagsProgressAndGroupMemberships() {
+        val items = listOf(
+            entity(id = 1L, title = "The Glass Orchard"),
+            entity(id = 2L, title = "Field Notes", type = "book", format = "txt"),
+        )
+        val groups = listOf(
+            ItemGroupName(itemId = 1L, groupId = 10L, name = "Novels"),
+            ItemGroupName(itemId = 1L, groupId = 11L, name = "Short stories"),
+            ItemGroupName(itemId = 2L, groupId = 12L, name = "Notes"),
+        )
+        val statuses = listOf(
+            ItemStatusName(itemId = 1L, name = "  On hold "),
+            ItemStatusName(itemId = 2L, name = "   "),
+        )
+        val tags = listOf(
+            ItemTagName(itemId = 1L, name = "Adventure"),
+            ItemTagName(itemId = 1L, name = "Slow burn"),
+            ItemTagName(itemId = 1L, name = "Drama"),
+            ItemTagName(itemId = 2L, name = "  "),
+        )
+        val progress = listOf(
+            ItemProgress(itemId = 1L, percent = 0.62),
+            ItemProgress(itemId = 2L, percent = null),
+        )
+
+        val rows = libraryItemsWithGroups(items, groups, statuses, tags, progress)
+
+        val first = rows[0]
+        assertEquals("Novels", first.groupName)
+        assertEquals(setOf(10L, 11L), first.groupIds)
+        assertEquals("On hold", first.statusName)
+        assertEquals(listOf("Adventure", "Slow burn", "Drama"), first.tags)
+        assertEquals(62, first.progressPercent)
+
+        val second = rows[1]
+        assertEquals("Notes", second.groupName)
+        assertEquals(setOf(12L), second.groupIds)
+        assertNull(second.statusName)
+        assertTrue(second.tags.isEmpty())
+        assertNull(second.progressPercent)
+    }
+
+    @Test
+    fun progressPercentStaysWithinZeroToHundredAndIgnoresUnknown() {
+        assertEquals(0, progressPercentOf(0.0))
+        assertEquals(62, progressPercentOf(0.62))
+        assertEquals(63, progressPercentOf(0.625))
+        assertEquals(100, progressPercentOf(1.0))
+        assertEquals(0, progressPercentOf(-0.3))
+        assertEquals(100, progressPercentOf(2.0))
+        assertNull(progressPercentOf(null))
+        assertNull(progressPercentOf(Double.NaN))
+        assertNull(progressPercentOf(Double.POSITIVE_INFINITY))
+    }
+
+    @Test
+    fun groupSummariesCountDistinctTitlesInGroupOrder() {
+        val items = listOf(entity(id = 1L), entity(id = 2L), entity(id = 3L))
+        val groups = listOf(
+            ItemGroupName(itemId = 1L, groupId = 10L, name = "Novels"),
+            ItemGroupName(itemId = 2L, groupId = 10L, name = "Novels"),
+            ItemGroupName(itemId = 1L, groupId = 10L, name = "Novels"),
+            ItemGroupName(itemId = 1L, groupId = 11L, name = "Short stories"),
+            ItemGroupName(itemId = 99L, groupId = 12L, name = "Orphan"),
+            ItemGroupName(itemId = 3L, groupId = 13L, name = " "),
+        )
+
+        val summaries = libraryGroupSummaries(groups, items)
+
+        assertEquals(
+            listOf(
+                LibraryGroupUi(id = 10L, name = "Novels", itemCount = 2),
+                LibraryGroupUi(id = 11L, name = "Short stories", itemCount = 1),
+            ),
+            summaries,
+        )
+        assertTrue(libraryGroupSummaries(emptyList(), items).isEmpty())
+        assertTrue(libraryGroupSummaries(groups, emptyList()).isEmpty())
+    }
+
+    @Test
+    fun groupSelectionNarrowsVisibleRowsAndClearsWhenGroupVanishes() {
+        val items = listOf(entity(id = 1L), entity(id = 2L))
+        val rows = libraryItemsWithGroups(
+            items,
+            listOf(
+                ItemGroupName(itemId = 1L, groupId = 10L, name = "Novels"),
+                ItemGroupName(itemId = 2L, groupId = 11L, name = "Manga"),
+            ),
+        )
+        val groups = listOf(
+            LibraryGroupUi(id = 10L, name = "Novels", itemCount = 1),
+            LibraryGroupUi(id = 11L, name = "Manga", itemCount = 1),
+        )
+        var state = LibraryUiState().withLibrary(rows, groups)
+
+        assertEquals(listOf(1L, 2L), state.visibleItems.map { it.id })
+        assertNull(state.selectedGroupId)
+
+        state = state.selectGroup(10L)
+        assertEquals(10L, state.selectedGroupId)
+        assertEquals(listOf(1L), state.visibleItems.map { it.id })
+
+        state = state.selectGroup(999L)
+        assertNull(state.selectedGroupId)
+        assertEquals(listOf(1L, 2L), state.visibleItems.map { it.id })
+
+        state = state.selectGroup(11L).withLibrary(
+            rows,
+            listOf(LibraryGroupUi(id = 10L, name = "Novels", itemCount = 1)),
+        )
+        assertNull(state.selectedGroupId)
+        assertEquals(listOf(1L, 2L), state.visibleItems.map { it.id })
+
+        state = state.selectGroup(null)
+        assertNull(state.selectedGroupId)
+        assertEquals(listOf(1L, 2L), state.visibleItems.map { it.id })
     }
 
     @Test

@@ -1,11 +1,15 @@
 package io.github.kouhinata.kouhi.feature.library
 
 import io.github.kouhinata.kouhi.core.database.ItemGroupName
+import io.github.kouhinata.kouhi.core.database.ItemProgress
+import io.github.kouhinata.kouhi.core.database.ItemStatusName
+import io.github.kouhinata.kouhi.core.database.ItemTagName
 import io.github.kouhinata.kouhi.core.database.entities.ItemEntity
 import io.github.kouhinata.kouhi.core.documents.importing.DetectedFormat
 import io.github.kouhinata.kouhi.core.documents.importing.ImportFailure
 import io.github.kouhinata.kouhi.core.documents.importing.ImportOutcome
 import java.util.Locale
+import kotlin.math.roundToInt
 
 /** The three kinds the canonical schema stores in `item.type`. */
 enum class LibraryKind {
@@ -22,7 +26,7 @@ enum class LibraryKind {
     }
 }
 
-/** One row of the library list: title, optional author, group and cover, kind and format. */
+/** One row of the library list: title, optional author, group, status, tags, progress, kind and format. */
 data class LibraryItemUi(
     val id: Long,
     val title: String,
@@ -31,9 +35,26 @@ data class LibraryItemUi(
     val format: String,
     val coverPath: String?,
     val groupName: String? = null,
+    val groupIds: Set<Long> = emptySet(),
+    val statusName: String? = null,
+    val tags: List<String> = emptyList(),
+    val progressPercent: Int? = null,
 )
 
-fun ItemEntity.toLibraryItem(groupName: String? = null): LibraryItemUi = LibraryItemUi(
+/** One group chip in the Library group strip with the number of titles in that group (T-105). */
+data class LibraryGroupUi(
+    val id: Long,
+    val name: String,
+    val itemCount: Int,
+)
+
+fun ItemEntity.toLibraryItem(
+    groupName: String? = null,
+    groupIds: Set<Long> = emptySet(),
+    statusName: String? = null,
+    tags: List<String> = emptyList(),
+    progressPercent: Int? = null,
+): LibraryItemUi = LibraryItemUi(
     id = id,
     title = title,
     author = author?.trim()?.takeIf { it.isNotEmpty() },
@@ -41,19 +62,104 @@ fun ItemEntity.toLibraryItem(groupName: String? = null): LibraryItemUi = Library
     format = format?.trim()?.uppercase(Locale.ROOT).orEmpty(),
     coverPath = coverPath?.takeIf { it.isNotBlank() },
     groupName = groupName?.trim()?.takeIf { it.isNotEmpty() },
+    groupIds = groupIds,
+    statusName = statusName?.trim()?.takeIf { it.isNotEmpty() },
+    tags = tags.map { it.trim() }.filter { it.isNotEmpty() },
+    progressPercent = progressPercent?.coerceIn(0, 100),
 )
 
-/** Attaches each item's first group name to its library row (FR-002). */
-fun libraryItemsWithGroups(items: List<ItemEntity>, groups: List<ItemGroupName>): List<LibraryItemUi> {
+/** Turns a stored 0..1 progress fraction into a whole percent, or null when it is not known. */
+internal fun progressPercentOf(percent: Double?): Int? {
+    if (percent == null || !percent.isFinite()) return null
+    return (percent.coerceIn(0.0, 1.0) * 100.0).roundToInt().coerceIn(0, 100)
+}
+
+/**
+ * Joins each item with its first group name, all its group ids, its reading status,
+ * ordered tag names and progress percent for the library row (FR-002, US-02, T-105).
+ */
+fun libraryItemsWithGroups(
+    items: List<ItemEntity>,
+    groups: List<ItemGroupName>,
+    statuses: List<ItemStatusName> = emptyList(),
+    tags: List<ItemTagName> = emptyList(),
+    progress: List<ItemProgress> = emptyList(),
+): List<LibraryItemUi> {
     if (items.isEmpty()) return emptyList()
     val nameByItem = HashMap<Long, String>()
+    val groupIdsByItem = HashMap<Long, MutableSet<Long>>()
     for (group in groups) {
         val name = group.name.trim()
-        if (name.isNotEmpty() && !nameByItem.containsKey(group.itemId)) {
+        if (name.isEmpty()) continue
+        if (!nameByItem.containsKey(group.itemId)) {
             nameByItem[group.itemId] = name
         }
+        groupIdsByItem.getOrPut(group.itemId) { LinkedHashSet() }.add(group.groupId)
     }
-    return items.map { item -> item.toLibraryItem(nameByItem[item.id]) }
+    val statusByItem = HashMap<Long, String>()
+    for (status in statuses) {
+        val name = status.name.trim()
+        if (name.isNotEmpty() && !statusByItem.containsKey(status.itemId)) {
+            statusByItem[status.itemId] = name
+        }
+    }
+    val tagsByItem = HashMap<Long, MutableList<String>>()
+    for (tag in tags) {
+        val name = tag.name.trim()
+        if (name.isNotEmpty()) {
+            tagsByItem.getOrPut(tag.itemId) { ArrayList() }.add(name)
+        }
+    }
+    val progressByItem = HashMap<Long, Int>()
+    for (entry in progress) {
+        val percent = progressPercentOf(entry.percent) ?: continue
+        if (!progressByItem.containsKey(entry.itemId)) {
+            progressByItem[entry.itemId] = percent
+        }
+    }
+    return items.map { item ->
+        item.toLibraryItem(
+            groupName = nameByItem[item.id],
+            groupIds = groupIdsByItem[item.id]?.toSet().orEmpty(),
+            statusName = statusByItem[item.id],
+            tags = tagsByItem[item.id].orEmpty(),
+            progressPercent = progressByItem[item.id],
+        )
+    }
+}
+
+/** Summarises the library groups that hold at least one item, in their group order (T-105). */
+fun libraryGroupSummaries(
+    groups: List<ItemGroupName>,
+    items: List<ItemEntity>,
+): List<LibraryGroupUi> {
+    if (groups.isEmpty() || items.isEmpty()) return emptyList()
+    val itemIds = items.mapTo(HashSet()) { it.id }
+    val order = ArrayList<Long>()
+    val names = HashMap<Long, String>()
+    val members = HashMap<Long, MutableSet<Long>>()
+    for (group in groups) {
+        val name = group.name.trim()
+        if (name.isEmpty()) continue
+        val membersOfGroup = members.getOrPut(group.groupId) {
+            order += group.groupId
+            LinkedHashSet()
+        }
+        if (group.itemId in itemIds) {
+            membersOfGroup.add(group.itemId)
+        }
+        if (!names.containsKey(group.groupId)) {
+            names[group.groupId] = name
+        }
+    }
+    return order.mapNotNull { groupId ->
+        val count = members[groupId]?.size ?: 0
+        if (count == 0) {
+            null
+        } else {
+            LibraryGroupUi(groupId, names.getValue(groupId), count)
+        }
+    }
 }
 
 /** A picked file that was left out of the library, kept with its plain reason until dismissed. */
@@ -132,6 +238,8 @@ data class FolderProgressUi(
 /** Everything the Library screen and its sheets show (FR-001, FR-002). */
 data class LibraryUiState(
     val items: List<LibraryItemUi> = emptyList(),
+    val groups: List<LibraryGroupUi> = emptyList(),
+    val selectedGroupId: Long? = null,
     val isImporting: Boolean = false,
     val progressDone: Int = 0,
     val progressTotal: Int = 0,
@@ -156,7 +264,26 @@ data class LibraryUiState(
     /** Any character in Title or Text means closing asks before dropping the draft. */
     val pasteDraftPresent: Boolean get() = pasteHasDraft(pasteTitle, pasteText)
 
+    /** Rows after the group strip filter; all rows when All groups is selected (T-105). */
+    val visibleItems: List<LibraryItemUi>
+        get() = selectedGroupId?.let { groupId -> items.filter { groupId in it.groupIds } } ?: items
+
     fun withItems(items: List<LibraryItemUi>): LibraryUiState = copy(items = items)
+
+    /** Stores the refreshed rows and groups; a selected group that no longer exists clears. */
+    fun withLibrary(
+        items: List<LibraryItemUi>,
+        groups: List<LibraryGroupUi>,
+    ): LibraryUiState = copy(
+        items = items,
+        groups = groups,
+        selectedGroupId = selectedGroupId?.takeIf { selected -> groups.any { it.id == selected } },
+    )
+
+    /** All groups clears the filter; an unknown group id is ignored. */
+    fun selectGroup(groupId: Long?): LibraryUiState = copy(
+        selectedGroupId = groupId?.takeIf { selected -> groups.any { it.id == selected } },
+    )
 
     fun showDuplicates(duplicates: List<DuplicateImportItem>): LibraryUiState =
         copy(duplicates = duplicates, showAddSheet = false)

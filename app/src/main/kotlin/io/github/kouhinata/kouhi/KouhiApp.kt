@@ -86,6 +86,7 @@ fun KouhiApp(
                     KouhiTab.Library -> LibraryScreen(
                         state = libraryState,
                         onAddClick = libraryViewModel::openAddSheet,
+                        onSelectGroup = libraryViewModel::selectGroup,
                         onDismissFailures = libraryViewModel::dismissFailures,
                         onDismissUngrouped = libraryViewModel::dismissUngrouped,
                         modifier = Modifier.weight(1f),
