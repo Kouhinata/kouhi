@@ -282,6 +282,19 @@ class FolderImportTest {
     }
 
     @Test
+    fun cancelledImportHidesSkippedSheetWhileFinishedImportKeepsIt() {
+        val skipped = listOf(FolderSkippedFile("tiny.txt", FolderSkipReason.TOO_SMALL, 20_480L))
+
+        assertNull(finishedFolderSkippedReport(cancelled = true, skipped = skipped, minimumBytes = 20_480L))
+
+        val report = finishedFolderSkippedReport(cancelled = false, skipped = skipped, minimumBytes = 20_480L)
+        assertEquals(listOf("tiny.txt"), report?.groups?.single()?.files)
+        assertNull(
+            finishedFolderSkippedReport(cancelled = false, skipped = emptyList(), minimumBytes = 20_480L),
+        )
+    }
+
+    @Test
     fun plannedFilesKeepFolderOrderAndFolderNamesWithSizes() {
         val entries = listOf(
             entry("a.txt", size = 100L, folder = "Novels"),

@@ -178,6 +178,7 @@ class LibraryViewModel @Inject constructor(
         folderJob = viewModelScope.launch {
             var failures: List<ImportFailureItem> = emptyList()
             var skipped: List<FolderSkippedFile> = emptyList()
+            var cancelled = false
             try {
                 if (folderRunId == runId) _state.update { it.folderImportStarted() }
                 importQueue.withLock {
@@ -246,11 +247,15 @@ class LibraryViewModel @Inject constructor(
                     }
                 }
             } catch (_: CancellationException) {
+                cancelled = true
                 // Cancel stops the rest of the folder; items already added stay in the library.
             } finally {
                 if (folderRunId == runId) {
-                    val report = folderSkippedReport(skipped, options.minimumBytes)
-                        .takeIf { !it.isEmpty }
+                    val report = finishedFolderSkippedReport(
+                        cancelled = cancelled,
+                        skipped = skipped,
+                        minimumBytes = options.minimumBytes,
+                    )
                     _state.update { it.folderImportFinished(failures, report) }
                     folderJob = null
                 }

@@ -169,3 +169,14 @@ fun folderSkippedReport(
     }
     return FolderSkippedReport(groups = groups, minimumBytes = minimumBytes)
 }
+
+/** Keeps the Files skipped sheet for a finished import; a cancelled import returns to the library. */
+fun finishedFolderSkippedReport(
+    cancelled: Boolean,
+    skipped: List<FolderSkippedFile>,
+    minimumBytes: Long,
+): FolderSkippedReport? = if (cancelled) {
+    null
+} else {
+    folderSkippedReport(skipped, minimumBytes).takeIf { !it.isEmpty }
+}
