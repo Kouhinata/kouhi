@@ -43,4 +43,5 @@ import io.github.kouhinata.kouhi.core.database.entities.TagEntity
 abstract class KouhiDatabase : KouhiRoomDatabase() {
     abstract fun itemDao(): ItemDao
     abstract fun groupDao(): GroupDao
+    abstract fun organisationDao(): OrganisationDao
 }

@@ -6,4 +6,6 @@
     <string name="nav_history">History</string>
     <string name="nav_settings">Settings</string>
     <string name="nav_add">Add to Kouhi</string>
+    <string name="library_row_percent">%1$d%%</string>
+    <string name="library_row_more_tags">+%1$d</string>
 </resources>

@@ -8,9 +8,10 @@ import io.github.kouhinata.kouhi.core.database.entities.ItemGroupEntity
 import io.github.kouhinata.kouhi.core.database.entities.LibraryGroupEntity
 import kotlinx.coroutines.flow.Flow
 
-/** One item's group name for the library row (FR-002). */
+/** One item's group membership and name for the library row and group strip (FR-002, T-105). */
 data class ItemGroupName(
     val itemId: Long,
+    val groupId: Long,
     val name: String,
 )
 
@@ -30,7 +31,7 @@ interface GroupDao {
     suspend fun insertItemGroup(itemGroup: ItemGroupEntity): Long
 
     @Query(
-        "SELECT ig.item_id AS itemId, g.name AS name " +
+        "SELECT ig.item_id AS itemId, g.id AS groupId, g.name AS name " +
             "FROM item_group ig INNER JOIN library_group g ON g.id = ig.group_id " +
             "ORDER BY g.sort_order, g.id",
     )
