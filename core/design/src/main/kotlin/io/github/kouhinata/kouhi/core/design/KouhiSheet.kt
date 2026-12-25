@@ -44,7 +44,8 @@ import androidx.compose.ui.unit.sp
 
 /**
  * Bottom sheet over a scrim: 14dp top corners, sheet gradient, handle, display title,
- * italic subtitle and a 48dp close button. Content scrolls inside when it grows tall.
+ * italic subtitle and a 48dp close button. Content scrolls inside when it grows tall;
+ * an optional footer stays pinned under the scrolling body.
  */
 @Composable
 fun KouhiSheet(
@@ -53,6 +54,8 @@ fun KouhiSheet(
     onDismiss: () -> Unit,
     closeContentDescription: String,
     modifier: Modifier = Modifier,
+    showClose: Boolean = true,
+    footer: (@Composable ColumnScope.() -> Unit)? = null,
     content: @Composable ColumnScope.() -> Unit,
 ) {
     val colors = KouhiTheme.colors
@@ -122,28 +125,52 @@ fun KouhiSheet(
                         color = colors.muted,
                     )
                 }
-                Box(
-                    modifier = Modifier
-                        .size(48.dp)
-                        .clip(CircleShape)
-                        .clickable(role = Role.Button, onClick = onDismiss)
-                        .semantics { contentDescription = closeContentDescription },
-                    contentAlignment = Alignment.Center,
-                ) {
-                    Image(
-                        painter = painterResource(R.drawable.kouhi_ic_close),
-                        contentDescription = null,
-                        modifier = Modifier.size(21.dp),
-                        colorFilter = ColorFilter.tint(colors.goldHi),
-                    )
+                if (showClose) {
+                    Box(
+                        modifier = Modifier
+                            .size(48.dp)
+                            .clip(CircleShape)
+                            .clickable(role = Role.Button, onClick = onDismiss)
+                            .semantics { contentDescription = closeContentDescription },
+                        contentAlignment = Alignment.Center,
+                    ) {
+                        Image(
+                            painter = painterResource(R.drawable.kouhi_ic_close),
+                            contentDescription = null,
+                            modifier = Modifier.size(21.dp),
+                            colorFilter = ColorFilter.tint(colors.goldHi),
+                        )
+                    }
                 }
             }
+            val pinnedFooter = footer
             Column(
                 modifier = Modifier
                     .fillMaxWidth()
+                    .then(
+                        if (pinnedFooter != null) {
+                            Modifier.weight(1f, fill = false)
+                        } else {
+                            Modifier
+                        },
+                    )
                     .verticalScroll(rememberScrollState()),
                 content = content,
             )
+            if (pinnedFooter != null) {
+                Box(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .height(1.dp)
+                        .background(colors.lineSoft),
+                )
+                Column(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .padding(start = 16.dp, end = 16.dp, top = 10.dp),
+                    content = pinnedFooter,
+                )
+            }
         }
     }
 }

@@ -15,6 +15,7 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.shadow
 import androidx.compose.ui.graphics.Color
@@ -32,14 +33,16 @@ fun KouhiCtaButton(
     onClick: () -> Unit,
     modifier: Modifier = Modifier,
     iconRes: Int? = null,
+    enabled: Boolean = true,
 ) {
     val colors = KouhiTheme.colors
     val gradients = KouhiTheme.gradients
     val shape = RoundedCornerShape(4.dp)
     Row(
         modifier = modifier
+            .alpha(if (enabled) 1f else 0.55f)
             .shadow(
-                elevation = 3.dp,
+                elevation = if (enabled) 3.dp else 0.dp,
                 shape = shape,
                 clip = false,
                 ambientColor = Color.Black.copy(alpha = 0.45f),
@@ -47,7 +50,7 @@ fun KouhiCtaButton(
             )
             .clip(shape)
             .background(gradients.gold.toVerticalBrush(), shape)
-            .clickable(role = Role.Button, onClick = onClick)
+            .clickable(enabled = enabled, role = Role.Button, onClick = onClick)
             .heightIn(min = 48.dp)
             .padding(horizontal = 18.dp, vertical = 8.dp),
         verticalAlignment = Alignment.CenterVertically,
