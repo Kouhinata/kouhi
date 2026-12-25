@@ -140,7 +140,7 @@ class FolderImportTest {
         val first = FolderImportOptions(minimumBytes = FOLDER_MINIMUM_PRESETS.first())
         assertFalse(first.canDecreaseMinimum)
         assertTrue(first.canIncreaseMinimum)
-        assertEquals(FOLDER_MINIMUM_PRESETS[1], first.withMinimumStepped(-1).minimumBytes)
+        assertEquals(FOLDER_MINIMUM_PRESETS.first(), first.withMinimumStepped(-1).minimumBytes)
         assertEquals(FOLDER_MINIMUM_PRESETS[1], first.withMinimumStepped(1).minimumBytes)
 
         val last = FolderImportOptions(minimumBytes = FOLDER_MINIMUM_PRESETS.last())
