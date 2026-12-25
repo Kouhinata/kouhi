@@ -34,11 +34,12 @@ fun LibraryScreen(
     state: LibraryUiState,
     onAddClick: () -> Unit,
     onDismissFailures: () -> Unit,
+    onDismissUngrouped: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
     val colors = KouhiTheme.colors
     val resources = LocalResources.current
-    val showStatus = state.isImporting || state.failures.isNotEmpty()
+    val showStatus = state.isImporting || state.failures.isNotEmpty() || state.ungrouped.isNotEmpty()
     val showEmpty = state.items.isEmpty() && !state.isImporting
     val topPadding = if (!showStatus && state.items.isNotEmpty()) 10.dp else 0.dp
     LazyColumn(
@@ -102,6 +103,52 @@ fun LibraryScreen(
                                 KouhiQuietButton(
                                     text = stringResource(R.string.library_dismiss),
                                     onClick = onDismissFailures,
+                                )
+                            },
+                        )
+                    }
+                    if (state.ungrouped.isNotEmpty()) {
+                        val slice = noticeSlice(state.ungrouped)
+                        val lines = mutableListOf(
+                            resources.getString(
+                                if (state.ungrouped.size == 1) {
+                                    R.string.library_ungrouped_body_one
+                                } else {
+                                    R.string.library_ungrouped_body_many
+                                },
+                            ),
+                        )
+                        lines += slice.visible.map { item ->
+                            resources.getString(
+                                R.string.library_ungrouped_line,
+                                item.fileName,
+                                item.groupName,
+                            )
+                        }
+                        if (slice.hiddenCount > 0) {
+                            lines += resources.getString(
+                                if (slice.hiddenCount == 1) {
+                                    R.string.library_notice_more_one
+                                } else {
+                                    R.string.library_notice_more_many
+                                },
+                                slice.hiddenCount,
+                            )
+                        }
+                        KouhiFailBox(
+                            heading = resources.getString(
+                                if (state.ungrouped.size == 1) {
+                                    R.string.library_ungrouped_one
+                                } else {
+                                    R.string.library_ungrouped_many
+                                },
+                                state.ungrouped.size,
+                            ),
+                            lines = lines,
+                            actions = {
+                                KouhiQuietButton(
+                                    text = stringResource(R.string.library_dismiss),
+                                    onClick = onDismissUngrouped,
                                 )
                             },
                         )

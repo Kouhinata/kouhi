@@ -41,7 +41,8 @@ import kotlinx.coroutines.withContext
 
 /** What importing one planned folder file produced (FR-002). */
 sealed interface FolderFileImportResult {
-    data class Imported(val itemId: Long) : FolderFileImportResult
+    /** [ungroupedFrom] is the group the file should have joined when that link could not be written. */
+    data class Imported(val itemId: Long, val ungroupedFrom: String? = null) : FolderFileImportResult
     data class TooSmall(val skipped: FolderSkippedFile) : FolderFileImportResult
 }
 
@@ -243,18 +244,18 @@ class LibraryImporter @Inject constructor(
             }
             val inspected = inspectVideo(format) { it.setDataSource(context, uri) }
             val prepared = prepared(format, entry.displayName, inspected, listedSize, entry.location)
-            val itemId = try {
+            val persisted = try {
                 ensureActive()
                 withContext(NonCancellable) {
                     val now = System.currentTimeMillis()
-                    persistPrepared(prepared, updateId, now, resolveGroupId(file.groupName, now))
+                    persistPrepared(prepared, updateId, now, file.groupName)
                 }
             } catch (error: Throwable) {
                 prepared.cover?.deleteQuietly()
                 throw error
             }
             repeats.record(fingerprint, entry.displayName)
-            return@withContext FolderFileImportResult.Imported(itemId)
+            return@withContext FolderFileImportResult.Imported(persisted.itemId, persisted.ungroupedFrom)
         }
         val temp = if (options.readInPlace) files.copyToTemp(uri, entry.displayName) else null
         val copied = if (options.readInPlace) null else files.copyFrom(uri, entry.displayName)
@@ -276,14 +277,13 @@ class LibraryImporter @Inject constructor(
             val prepared = prepareDocument(source, entry.displayName, entry.mimeType, location)
             cover = prepared.cover
             ensureActive()
-            val itemId = withContext(NonCancellable) {
+            val persisted = withContext(NonCancellable) {
                 val now = System.currentTimeMillis()
-                val groupId = resolveGroupId(file.groupName, now)
-                persistPrepared(prepared, updateId, now, groupId)
+                persistPrepared(prepared, updateId, now, file.groupName)
             }
             keptCopy = null
             repeats.record(fingerprint, entry.displayName)
-            FolderFileImportResult.Imported(itemId)
+            FolderFileImportResult.Imported(persisted.itemId, persisted.ungroupedFrom)
         } catch (error: Throwable) {
             keptCopy?.deleteQuietly()
             cover?.deleteQuietly()
@@ -443,12 +443,17 @@ class LibraryImporter @Inject constructor(
         )
     }
 
+    /** The saved item, plus the group it should have joined when that link could not be written. */
+    private data class Persisted(val itemId: Long, val ungroupedFrom: String?)
+
     private suspend fun persistPrepared(
         prepared: PreparedDocument,
         existingId: Long?,
         now: Long,
-        groupId: Long?,
-    ): Long {
+        groupName: String?,
+    ): Persisted {
+        val wantedGroup = groupName?.trim()?.takeIf { it.isNotEmpty() }
+        val groupId = resolveGroupId(wantedGroup, now)
         val existing = if (existingId != null) itemDao.findById(existingId) else null
         if (existing == null) {
             val entity = ItemEntity(
@@ -474,8 +479,8 @@ class LibraryImporter @Inject constructor(
             } catch (_: Exception) {
                 throw ImportProblemException(ImportFailure.LibrarySaveFailed)
             }
-            attachGroup(id, groupId)
-            return id
+            val groupFailed = wantedGroup != null && (groupId == null || !attachGroup(id, groupId))
+            return Persisted(id, wantedGroup.takeIf { groupFailed })
         }
         val updated = try {
             itemDao.updateImported(
@@ -497,8 +502,8 @@ class LibraryImporter @Inject constructor(
         if (updated <= 0) throw ImportProblemException(ImportFailure.LibrarySaveFailed)
         deleteReplacedKouhiFile(existing.location, prepared.location, ownedImportsDir)
         deleteReplacedKouhiFile(existing.coverPath, prepared.cover?.absolutePath, ownedCoversDir)
-        attachGroup(existing.id, groupId)
-        return existing.id
+        val groupFailed = wantedGroup != null && (groupId == null || !attachGroup(existing.id, groupId))
+        return Persisted(existing.id, wantedGroup.takeIf { groupFailed })
     }
 
     private suspend fun resolveGroupId(groupName: String?, now: Long): Long? {
@@ -528,14 +533,20 @@ class LibraryImporter @Inject constructor(
         }
     }
 
-    /** Best effort after the item row is saved: never roll back or delete a stored file for a group link. */
-    private suspend fun attachGroup(itemId: Long, groupId: Long?) {
-        if (groupId == null) return
-        try {
+    /**
+     * Links a saved item to its group after the row is saved: never roll back or delete a stored
+     * file for a group link. Returns false when the link could not be written, so the caller can
+     * tell the user the item was added without its group (K-09).
+     */
+    private suspend fun attachGroup(itemId: Long, groupId: Long?): Boolean {
+        if (groupId == null) return true
+        return try {
             groupDao.insertItemGroup(ItemGroupEntity(itemId = itemId, groupId = groupId))
+            true
         } catch (error: CancellationException) {
             throw error
         } catch (_: Exception) {
+            false
         }
     }
 
@@ -546,7 +557,7 @@ class LibraryImporter @Inject constructor(
             val prepared = prepareDocument(copied, displayName, picked.mimeType, copied.absolutePath)
             cover = prepared.cover
             val now = System.currentTimeMillis()
-            return runBlocking { persistPrepared(prepared, existingId, now, groupId = null) }
+            return runBlocking { persistPrepared(prepared, existingId, now, groupName = null).itemId }
         } catch (error: Throwable) {
             cover?.deleteQuietly()
             copied.deleteQuietly()

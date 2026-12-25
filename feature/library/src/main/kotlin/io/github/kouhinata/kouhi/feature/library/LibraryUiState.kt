@@ -62,6 +62,12 @@ data class ImportFailureItem(
     val failure: ImportFailure,
 )
 
+/** A file that was added to the library but could not be put in its folder group (FR-002, K-09). */
+data class UngroupedItem(
+    val fileName: String,
+    val groupName: String,
+)
+
 /** A picked file that has the same bytes as an item already in the library. */
 data class DuplicateImportItem(
     val pickedIndex: Int,
@@ -124,6 +130,7 @@ data class LibraryUiState(
     val progressDone: Int = 0,
     val progressTotal: Int = 0,
     val failures: List<ImportFailureItem> = emptyList(),
+    val ungrouped: List<UngroupedItem> = emptyList(),
     val duplicates: List<DuplicateImportItem> = emptyList(),
     val showAddSheet: Boolean = false,
     val showFolderOptions: Boolean = false,
@@ -144,6 +151,7 @@ data class LibraryUiState(
             progressDone = 0,
             progressTotal = total,
             failures = emptyList(),
+            ungrouped = emptyList(),
             duplicates = emptyList(),
             skippedReport = null,
         )
@@ -155,6 +163,8 @@ data class LibraryUiState(
         copy(isImporting = false, progressDone = 0, progressTotal = 0, failures = failures)
 
     fun dismissFailures(): LibraryUiState = copy(failures = emptyList())
+
+    fun dismissUngrouped(): LibraryUiState = copy(ungrouped = emptyList())
 
     fun openAddSheet(): LibraryUiState = copy(showAddSheet = true)
 
@@ -177,6 +187,7 @@ data class LibraryUiState(
         showAddSheet = false,
         showFolderOptions = false,
         failures = emptyList(),
+        ungrouped = emptyList(),
         duplicates = emptyList(),
         skippedReport = null,
         folderProgress = FolderProgressUi(reading = true),
@@ -209,9 +220,11 @@ data class LibraryUiState(
     fun folderImportFinished(
         failures: List<ImportFailureItem>,
         skipped: FolderSkippedReport?,
+        ungrouped: List<UngroupedItem> = emptyList(),
     ): LibraryUiState = copy(
         folderProgress = null,
         failures = failures,
+        ungrouped = ungrouped,
         skippedReport = skipped,
         duplicates = emptyList(),
     )

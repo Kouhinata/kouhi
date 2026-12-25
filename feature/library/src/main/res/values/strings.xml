@@ -17,6 +17,11 @@
     <string name="library_duplicates_close">Skip duplicates</string>
     <string name="library_skip">Skip</string>
     <string name="library_update">Update</string>
+    <string name="library_ungrouped_one">1 file was added without a group</string>
+    <string name="library_ungrouped_many">%1$d files were added without a group</string>
+    <string name="library_ungrouped_body_one">Kouhi saved it to your library but could not put it in its group. To try again, import the folder again and choose Update.</string>
+    <string name="library_ungrouped_body_many">Kouhi saved them to your library but could not put them in their group. To try again, import the folder again and choose Update.</string>
+    <string name="library_ungrouped_line">%1$s → %2$s</string>
     <string name="library_kind_book">Book</string>
     <string name="library_kind_comic">Comic</string>
     <string name="library_kind_video">Video</string>

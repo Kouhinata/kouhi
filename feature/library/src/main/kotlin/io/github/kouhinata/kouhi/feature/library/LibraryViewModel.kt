@@ -134,6 +134,10 @@ class LibraryViewModel @Inject constructor(
         _state.update { it.dismissFailures() }
     }
 
+    fun dismissUngrouped() {
+        _state.update { it.dismissUngrouped() }
+    }
+
     fun openAddSheet() {
         _state.update { it.openAddSheet() }
     }
@@ -184,6 +188,7 @@ class LibraryViewModel @Inject constructor(
         folderJob?.cancel()
         folderJob = viewModelScope.launch {
             var failures: List<ImportFailureItem> = emptyList()
+            var ungrouped: List<UngroupedItem> = emptyList()
             var skipped: List<FolderSkippedFile> = emptyList()
             var cancelled = false
             try {
@@ -226,6 +231,8 @@ class LibraryViewModel @Inject constructor(
                                     _state.update { it.folderImporting(remaining.size) }
                                 }
                                 val runFailures = ArrayList(failures)
+                                val runUngrouped = ArrayList<UngroupedItem>()
+                                ungrouped = runUngrouped
                                 val repeats = RepeatTracker(remaining.map { it.entry.sizeBytes })
                                 failures = runFailures
                                 for ((index, file) in remaining.withIndex()) {
@@ -237,7 +244,10 @@ class LibraryViewModel @Inject constructor(
                                     }
                                     try {
                                         when (val result = importer.importFolderFile(file, updates[index], options, repeats)) {
-                                            is FolderFileImportResult.Imported -> Unit
+                                            is FolderFileImportResult.Imported ->
+                                                result.ungroupedFrom?.let { groupName ->
+                                                    runUngrouped += UngroupedItem(file.entry.displayName, groupName)
+                                                }
                                             is FolderFileImportResult.TooSmall ->
                                                 skipped = skipped + result.skipped
                                         }
@@ -268,7 +278,7 @@ class LibraryViewModel @Inject constructor(
                         skipped = skipped,
                         minimumBytes = options.minimumBytes,
                     )
-                    _state.update { it.folderImportFinished(failures, report) }
+                    _state.update { it.folderImportFinished(failures, report, ungrouped) }
                     folderJob = null
                 }
             }

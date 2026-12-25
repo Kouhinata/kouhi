@@ -86,6 +86,7 @@ fun KouhiApp(
                         state = libraryState,
                         onAddClick = libraryViewModel::openAddSheet,
                         onDismissFailures = libraryViewModel::dismissFailures,
+                        onDismissUngrouped = libraryViewModel::dismissUngrouped,
                         modifier = Modifier.weight(1f),
                     )
                     KouhiTab.Discover -> DiscoverScreen(modifier = Modifier.weight(1f))

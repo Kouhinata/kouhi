@@ -299,4 +299,23 @@ class LibraryUiStateTest {
         assertNull(FolderProgressUi(reading = false, done = 1, total = 0).percent)
         assertNull(FolderProgressUi(reading = true, done = 1, total = 5).percent)
     }
+
+    @Test
+    fun ungroupedNoticeIsKeptUntilDismissed() {
+        val ungrouped = listOf(
+            UngroupedItem("file.epub", "Novels"),
+            UngroupedItem("other.txt", "Novels"),
+        )
+        var state = LibraryUiState().copy(ungrouped = ungrouped).folderImportStarted()
+        assertTrue(state.ungrouped.isEmpty())
+
+        state = state.folderImportFinished(emptyList(), null, ungrouped)
+        assertEquals(ungrouped, state.ungrouped)
+
+        state = state.dismissUngrouped()
+        assertTrue(state.ungrouped.isEmpty())
+
+        state = state.copy(ungrouped = ungrouped).importStarted(total = 1)
+        assertTrue(state.ungrouped.isEmpty())
+    }
 }
