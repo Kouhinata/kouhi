@@ -1,19 +1,31 @@
 package io.github.kouhinata.kouhi.feature.library
 
+import android.content.Context
 import android.net.Uri
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import dagger.hilt.android.lifecycle.HiltViewModel
+import dagger.hilt.android.qualifiers.ApplicationContext
 import io.github.kouhinata.kouhi.core.database.GroupDao
 import io.github.kouhinata.kouhi.core.database.ItemDao
+import io.github.kouhinata.kouhi.core.database.ItemProgress
+import io.github.kouhinata.kouhi.core.database.ItemStatusName
+import io.github.kouhinata.kouhi.core.database.ItemTagName
 import io.github.kouhinata.kouhi.core.database.OrganisationDao
+import io.github.kouhinata.kouhi.core.database.entities.ItemGroupEntity
+import io.github.kouhinata.kouhi.core.database.entities.ItemTagEntity
+import io.github.kouhinata.kouhi.core.database.entities.LibraryGroupEntity
+import io.github.kouhinata.kouhi.core.database.entities.StatusEntity
+import io.github.kouhinata.kouhi.core.database.entities.TagEntity
 import io.github.kouhinata.kouhi.core.documents.importing.ImportFailure
 import io.github.kouhinata.kouhi.core.documents.importing.ImportProblemException
 import io.github.kouhinata.kouhi.core.documents.importing.RepeatTracker
 import io.github.kouhinata.kouhi.core.documents.importing.failureFor
+import java.io.File
 import javax.inject.Inject
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CompletableDeferred
+import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.ensureActive
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -24,18 +36,20 @@ import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
+import kotlinx.coroutines.withContext
 
 /** What the user chose when picked files match items already in the library. */
 private enum class DuplicateChoice { SKIP, UPDATE }
 
-/** Holds the library list, import progress, failure reasons and sheets (FR-001, FR-002). */
+/** Holds the library list, import progress, failure reasons and sheets (FR-001, FR-002, T-107). */
 @HiltViewModel
 class LibraryViewModel @Inject constructor(
     private val importer: LibraryImporter,
-    itemDao: ItemDao,
-    groupDao: GroupDao,
-    organisationDao: OrganisationDao,
+    private val itemDao: ItemDao,
+    private val groupDao: GroupDao,
+    private val organisationDao: OrganisationDao,
     private val sortStore: LibrarySortStore,
+    @ApplicationContext private val appContext: Context,
 ) : ViewModel() {
     private val _state = MutableStateFlow(LibraryUiState(sort = sortStore.load()))
     val state: StateFlow<LibraryUiState> = _state.asStateFlow()
@@ -46,26 +60,62 @@ class LibraryViewModel @Inject constructor(
 
     init {
         viewModelScope.launch {
-            combine(
-                itemDao.observeAll(),
-                groupDao.observeItemGroups(),
+            val organisation = combine(
                 organisationDao.observeItemStatuses(),
                 organisationDao.observeItemTags(),
                 organisationDao.observeProgress(),
-            ) { items, groups, statuses, tags, progress ->
+                groupDao.observeTopLevelGroups(),
+                organisationDao.observeStatuses(),
+            ) { statuses, tags, progress, groupEntities, statusEntities ->
+                LibraryOrganisationData(
+                    statuses = statuses,
+                    tags = tags,
+                    progress = progress,
+                    groupEntities = groupEntities,
+                    statusEntities = statusEntities,
+                )
+            }
+            combine(
+                itemDao.observeAll(),
+                groupDao.observeItemGroups(),
+                organisation,
+                organisationDao.observeTags(),
+            ) { items, groups, org, tagEntities ->
                 LibraryListData(
-                    items = libraryItemsWithGroups(items, groups, statuses, tags, progress),
+                    items = libraryItemsWithGroups(items, groups, org.statuses, org.tags, org.progress),
                     groups = libraryGroupSummaries(groups, items),
+                    allGroups = org.groupEntities.map { SelectOptionUi(id = it.id, name = it.name) },
+                    allStatuses = org.statusEntities.map { SelectOptionUi(id = it.id, name = it.name) },
+                    allTags = tagEntities.map { SelectOptionUi(id = it.id, name = it.name) },
                 )
             }.collect { data ->
-                _state.update { current -> current.withLibrary(data.items, data.groups) }
+                _state.update { current ->
+                    current.withLibrary(
+                        items = data.items,
+                        groups = data.groups,
+                        allGroups = data.allGroups,
+                        allStatuses = data.allStatuses,
+                        allTags = data.allTags,
+                    )
+                }
             }
         }
     }
 
+    private data class LibraryOrganisationData(
+        val statuses: List<ItemStatusName>,
+        val tags: List<ItemTagName>,
+        val progress: List<ItemProgress>,
+        val groupEntities: List<LibraryGroupEntity>,
+        val statusEntities: List<StatusEntity>,
+    )
+
     private data class LibraryListData(
         val items: List<LibraryItemUi>,
         val groups: List<LibraryGroupUi>,
+        val allGroups: List<SelectOptionUi>,
+        val allStatuses: List<SelectOptionUi>,
+        val allTags: List<SelectOptionUi>,
     )
 
     /** Narrows the list to one group chip; null selects All groups (T-105). */
@@ -123,6 +173,218 @@ class LibraryViewModel @Inject constructor(
     fun clearFilters() {
         _state.update { it.clearFilters() }
     }
+
+    // --- Select mode (FR-004, K-08, T-107) ---
+
+    fun enterSelectMode() {
+        _state.update { it.enterSelectMode() }
+    }
+
+    fun exitSelectMode() {
+        _state.update { it.exitSelectMode() }
+    }
+
+    fun toggleSelected(id: Long) {
+        _state.update { it.toggleSelected(id) }
+    }
+
+    fun selectAllVisible() {
+        _state.update { it.selectAllVisible() }
+    }
+
+    fun clearSelection() {
+        _state.update { it.clearSelection() }
+    }
+
+    fun openOrganise(kind: SelectOrganiseKind) {
+        _state.update { it.openOrganise(kind) }
+    }
+
+    fun closeOrganise() {
+        _state.update { it.closeOrganise() }
+    }
+
+    fun updateOrganiseQuery(query: String) {
+        _state.update { it.withOrganiseQuery(query) }
+    }
+
+    fun selectOrganiseOption(id: Long) {
+        _state.update { it.selectOrganiseOption(id) }
+    }
+
+    /** Creates the typed group, status or tag when needed, then assigns the selection (T-107). */
+    fun applyOrganise() {
+        val before = _state.value
+        val sheet = before.organise ?: return
+        if (!before.organiseCanApply) return
+        val ids = before.selectedIds.toList()
+        if (ids.isEmpty()) return
+        val kind = sheet.kind
+        val typed = before.organiseTypedName
+        val pickedId = sheet.selectedId
+        _state.update { it.organiseStarted() }
+        viewModelScope.launch {
+            try {
+                val now = System.currentTimeMillis()
+                val count = ids.size
+                val notice = when (kind) {
+                    SelectOrganiseKind.GROUP -> {
+                        val groupId: Long
+                        val name: String
+                        if (typed.isNotEmpty()) {
+                            groupId = createGroup(typed, now)
+                            name = typed
+                        } else {
+                            groupId = pickedId ?: throw IllegalStateException("No group picked")
+                            name = before.allGroups.firstOrNull { it.id == groupId }?.name
+                                ?: throw IllegalStateException("Group missing")
+                        }
+                        for (chunk in ids.chunked(SQLITE_ID_CHUNK)) {
+                            for (itemId in chunk) {
+                                groupDao.insertItemGroup(ItemGroupEntity(itemId = itemId, groupId = groupId))
+                            }
+                        }
+                        for (chunk in ids.chunked(SQLITE_ID_CHUNK)) {
+                            groupDao.deleteOtherItemGroups(chunk, groupId)
+                        }
+                        SelectNotice(SelectNoticeKind.GROUP, count, name)
+                    }
+                    SelectOrganiseKind.TAG -> {
+                        val tagId: Long
+                        val name: String
+                        if (typed.isNotEmpty()) {
+                            tagId = createTag(typed)
+                            name = typed
+                        } else {
+                            tagId = pickedId ?: throw IllegalStateException("No tag picked")
+                            name = before.allTags.firstOrNull { it.id == tagId }?.name
+                                ?: throw IllegalStateException("Tag missing")
+                        }
+                        for (chunk in ids.chunked(SQLITE_ID_CHUNK)) {
+                            for (itemId in chunk) {
+                                organisationDao.insertItemTag(ItemTagEntity(itemId = itemId, tagId = tagId))
+                            }
+                        }
+                        SelectNotice(SelectNoticeKind.TAG, count, name)
+                    }
+                    SelectOrganiseKind.STATUS -> {
+                        val statusId: Long
+                        val name: String
+                        if (typed.isNotEmpty()) {
+                            statusId = createStatus(typed)
+                            name = typed
+                        } else {
+                            statusId = pickedId ?: throw IllegalStateException("No status picked")
+                            name = before.allStatuses.firstOrNull { it.id == statusId }?.name
+                                ?: throw IllegalStateException("Status missing")
+                        }
+                        for (chunk in ids.chunked(SQLITE_ID_CHUNK)) {
+                            organisationDao.updateItemStatus(chunk, statusId, now)
+                        }
+                        SelectNotice(SelectNoticeKind.STATUS, count, name)
+                    }
+                }
+                _state.update { it.organiseSucceeded(notice) }
+            } catch (error: CancellationException) {
+                throw error
+            } catch (_: Throwable) {
+                _state.update { it.organiseFailed() }
+            }
+        }
+    }
+
+    private suspend fun createGroup(name: String, now: Long): Long {
+        val existing = groupDao.findTopLevelByName(name)
+        if (existing != null) return existing.id
+        return groupDao.insertGroup(
+            LibraryGroupEntity(
+                id = 0L,
+                name = name,
+                parentId = null,
+                sortOrder = groupDao.nextTopLevelSortOrder(),
+                createdAt = now,
+            ),
+        )
+    }
+
+    private suspend fun createTag(name: String): Long {
+        val existing = organisationDao.findTagByName(name)
+        if (existing != null) return existing.id
+        return organisationDao.insertTag(TagEntity(id = 0L, name = name))
+    }
+
+    private suspend fun createStatus(name: String): Long {
+        val existing = organisationDao.findStatusByName(name)
+        if (existing != null) return existing.id
+        return organisationDao.insertStatus(
+            StatusEntity(
+                id = 0L,
+                name = name,
+                sortOrder = organisationDao.nextStatusSortOrder(),
+            ),
+        )
+    }
+
+    /** Opens the delete confirmation for the current selection (T-107). */
+    fun requestDelete() {
+        _state.update { it.requestDelete() }
+    }
+
+    fun cancelDelete() {
+        _state.update { it.cancelDelete() }
+    }
+
+    /** Deletes the selected rows, then Kouhi's own copies and covers only; originals stay (T-107). */
+    fun confirmDelete() {
+        val before = _state.value
+        val confirm = before.deleteConfirm ?: return
+        if (confirm.deleting) return
+        val ids = before.selectedIds.toList()
+        if (ids.isEmpty()) {
+            _state.update { it.cancelDelete() }
+            return
+        }
+        _state.update { it.deleteStarted() }
+        viewModelScope.launch {
+            try {
+                val wanted = ids.toHashSet()
+                val fresh = itemDao.getAll().filter { it.id in wanted }
+                val files = fresh.map { item ->
+                    ownedItemFiles(
+                        location = item.location,
+                        coverPath = item.coverPath,
+                        importsDir = importsDir,
+                        coversDir = coversDir,
+                    )
+                }
+                var deletedCount = 0
+                for (chunk in ids.chunked(SQLITE_ID_CHUNK)) {
+                    deletedCount += itemDao.deleteByIds(chunk)
+                }
+                withContext(Dispatchers.IO) { deleteOwnedItemFiles(files) }
+                _state.update { it.deleteSucceeded(wanted, deletedCount) }
+            } catch (error: CancellationException) {
+                throw error
+            } catch (_: Throwable) {
+                _state.update { it.deleteFailed() }
+            }
+        }
+    }
+
+    /** Plain-text body for sharing the selected titles; clears any earlier result line (T-107). */
+    fun shareSelectedText(): String? {
+        val before = _state.value
+        if (!before.selectMode) return null
+        val text = shareTitlesText(before.selectedItems.map { it.title })
+        _state.update { it.dismissSelectNotice() }
+        return text
+    }
+
+    private val importsDir: File
+        get() = File(appContext.filesDir, ImportFiles.IMPORTS_DIR)
+
+    private val coversDir: File
+        get() = File(appContext.filesDir, CoverStore.COVERS_DIR)
 
     /** Imports while the queue runs one batch at a time, so a second pick waits instead of clobbering. */
     fun importFiles(uris: List<Uri>) {

@@ -124,4 +124,90 @@ class OwnedFilesTest {
         assertTrue(outsideCover.isFile)
         assertArrayEquals("original-bytes".toByteArray(), outsideCover.readBytes())
     }
+
+    @Test
+    fun deleteRemovesOwnedImportCopyAndCoverOnly() {
+        val ownedCopy = write(File(importsDir, "item.epub"), "copy".toByteArray())
+        val ownedCover = write(File(coversDir, "item.jpg"), "cover".toByteArray())
+        val original = write(File(userDir, "original.epub"), "original".toByteArray())
+        val userCover = write(File(userDir, "cover.jpg"), "user-cover".toByteArray())
+
+        val plan = listOf(
+            ownedItemFiles(ownedCopy.absolutePath, ownedCover.absolutePath, importsDir, coversDir),
+            ownedItemFiles(original.absolutePath, userCover.absolutePath, importsDir, coversDir),
+            ownedItemFiles(
+                "content://com.android.externalstorage.documents/tree/primary%3ABooks/document/primary%3ABooks%2Fone.epub",
+                null,
+                importsDir,
+                coversDir,
+            ),
+        )
+        assertEquals(listOf(ownedCopy.canonicalFile), plan[0].all.filter { it.parentFile == importsDir.canonicalFile })
+        assertEquals(listOf(ownedCover.canonicalFile), plan[0].all.filter { it.parentFile == coversDir.canonicalFile })
+        assertTrue(plan[1].all.isEmpty())
+        assertTrue(plan[2].all.isEmpty())
+
+        deleteOwnedItemFiles(plan)
+
+        assertFalse(ownedCopy.exists())
+        assertFalse(ownedCover.exists())
+        assertTrue(original.isFile)
+        assertArrayEquals("original".toByteArray(), original.readBytes())
+        assertTrue(userCover.isFile)
+        assertArrayEquals("user-cover".toByteArray(), userCover.readBytes())
+    }
+
+    @Test
+    fun deleteNeverUsesOneFolderToDeleteAFileInAnother() {
+        val importsFile = write(File(importsDir, "book.epub"), "copy".toByteArray())
+        val coversFile = write(File(coversDir, "book.jpg"), "cover".toByteArray())
+        val outside = write(File(userDir, "book.epub"), "original".toByteArray())
+
+        // A location inside covers is not an owned import copy; a cover inside imports is not an owned cover.
+        val swapped = ownedItemFiles(
+            location = coversFile.absolutePath,
+            coverPath = importsFile.absolutePath,
+            importsDir = importsDir,
+            coversDir = coversDir,
+        )
+        assertTrue(swapped.all.isEmpty())
+
+        // Traversal and missing files never enter the plan.
+        val sneaky = ownedItemFiles(
+            location = "${importsDir.absolutePath}/../user-books/book.epub",
+            coverPath = File(coversDir, "missing.jpg").absolutePath,
+            importsDir = importsDir,
+            coversDir = coversDir,
+        )
+        assertTrue(sneaky.all.isEmpty())
+
+        deleteOwnedItemFiles(listOf(swapped, sneaky))
+
+        assertTrue(importsFile.isFile)
+        assertTrue(coversFile.isFile)
+        assertTrue(outside.isFile)
+        assertArrayEquals("original".toByteArray(), outside.readBytes())
+    }
+
+    @Test
+    fun deleteHandlesSeveralItemsAndMissingFiles() {
+        val first = write(File(importsDir, "one.epub"), "one".toByteArray())
+        val second = write(File(importsDir, "two.epub"), "two".toByteArray())
+        val cover = write(File(coversDir, "one.jpg"), "cover".toByteArray())
+        val original = write(File(userDir, "two-original.epub"), "original-two".toByteArray())
+
+        val plan = listOf(
+            ownedItemFiles(first.absolutePath, cover.absolutePath, importsDir, coversDir),
+            ownedItemFiles(second.absolutePath, null, importsDir, coversDir),
+            ownedItemFiles(original.absolutePath, null, importsDir, coversDir),
+            ownedItemFiles(first.absolutePath, cover.absolutePath, importsDir, coversDir),
+        )
+        deleteOwnedItemFiles(plan)
+
+        assertFalse(first.exists())
+        assertFalse(second.exists())
+        assertFalse(cover.exists())
+        assertTrue(original.isFile)
+        assertArrayEquals("original-two".toByteArray(), original.readBytes())
+    }
 }

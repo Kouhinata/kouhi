@@ -55,3 +55,43 @@ internal fun deleteReplacedKouhiFile(
     } catch (_: Exception) {
     }
 }
+
+/** The Kouhi-owned files kept for one library item: its import copy and its cover (T-107). */
+internal data class OwnedItemFiles(
+    val importCopy: File? = null,
+    val cover: File? = null,
+) {
+    val all: List<File>
+        get() = listOfNotNull(importCopy, cover)
+}
+
+/**
+ * Plans which Kouhi-owned files belong to an item when it is deleted (T-107).
+ * Only files inside Kouhi's imports and covers folders qualify; user originals and
+ * `content://` read-in-place locations are never included.
+ */
+internal fun ownedItemFiles(
+    location: String?,
+    coverPath: String?,
+    importsDir: File,
+    coversDir: File,
+): OwnedItemFiles = OwnedItemFiles(
+    importCopy = ownedKouhiFile(location, importsDir)?.takeIf { it.isFile },
+    cover = ownedKouhiFile(coverPath, coversDir)?.takeIf { it.isFile },
+)
+
+/**
+ * Deletes Kouhi's own copies and covers for items removed from the library.
+ * Originals and read-in-place files are never touched; failures are ignored so one
+ * stubborn file cannot block the rest.
+ */
+internal fun deleteOwnedItemFiles(files: Iterable<OwnedItemFiles>) {
+    for (owned in files) {
+        for (file in owned.all) {
+            try {
+                if (file.isFile) file.delete()
+            } catch (_: Exception) {
+            }
+        }
+    }
+}

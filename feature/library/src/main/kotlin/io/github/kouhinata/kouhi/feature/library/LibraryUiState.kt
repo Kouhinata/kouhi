@@ -362,6 +362,14 @@ data class LibraryUiState(
     val folderOptions: FolderImportOptions = FolderImportOptions(),
     val folderProgress: FolderProgressUi? = null,
     val skippedReport: FolderSkippedReport? = null,
+    val allGroups: List<SelectOptionUi> = emptyList(),
+    val allStatuses: List<SelectOptionUi> = emptyList(),
+    val allTags: List<SelectOptionUi> = emptyList(),
+    val selectMode: Boolean = false,
+    val selectedIds: Set<Long> = emptySet(),
+    val organise: SelectOrganiseState? = null,
+    val deleteConfirm: DeleteConfirmState? = null,
+    val selectNotice: SelectNotice? = null,
 ) {
     /** Import text stays disabled while the text holds nothing but whitespace (FR-003). */
     val pasteImportEnabled: Boolean get() = pasteCanImport(pasteText)
@@ -382,6 +390,70 @@ data class LibraryUiState(
 
     /** True while the chosen sort is something other than Recently added; the masthead Sort button stays lit. */
     val isCustomSort: Boolean get() = sort != LibrarySort.RECENTLY_ADDED
+
+    /** Select mode lists the rows the normal Library would show right now (T-107). */
+    val selectableItems: List<LibraryItemUi> get() = visibleItems
+
+    /** How many existing items are selected; ids pruned on refresh never count (T-107). */
+    val selectedCount: Int get() = items.count { it.id in selectedIds }
+
+    /** The selected items in library order, used by Share and action counts (T-107). */
+    val selectedItems: List<LibraryItemUi> get() = items.filter { it.id in selectedIds }
+
+    /** Share body for the current selection, or null when nothing is selected (T-107). */
+    val selectedShareText: String? get() = shareTitlesText(selectedItems.map { it.title })
+
+    /** Select all is available until every visible row is already picked (T-107). */
+    val canSelectAll: Boolean
+        get() = selectMode && selectableItems.isNotEmpty() && selectableItems.any { it.id !in selectedIds }
+
+    /** Clear is available only while at least one row is picked (T-107). */
+    val canClearSelection: Boolean get() = selectMode && selectedIds.isNotEmpty()
+
+    /** Action buttons work only with a selection and while no sheet action is in flight (T-107). */
+    val canActOnSelection: Boolean
+        get() = selectMode &&
+            selectedCount > 0 &&
+            organise?.saving != true &&
+            deleteConfirm?.deleting != true
+
+    /** Options listed by the open organisation sheet for its kind (T-107). */
+    val organiseOptions: List<SelectOptionUi>
+        get() = when (organise?.kind) {
+            SelectOrganiseKind.GROUP -> allGroups
+            SelectOrganiseKind.TAG -> allTags
+            SelectOrganiseKind.STATUS -> allStatuses
+            null -> emptyList()
+        }
+
+    /** The trimmed new name typed in the organisation sheet, empty when none (T-107). */
+    val organiseTypedName: String
+        get() = organiseNameInput(organise?.query.orEmpty()).trim()
+
+    /** Live validation of the typed name, or null when it is blank or can be saved (T-107). */
+    val organiseNameProblem: OrganiseNameProblem?
+        get() {
+            val sheet = organise ?: return null
+            val typed = organiseTypedName
+            if (typed.isEmpty()) return null
+            return checkOrganiseName(typed, organiseNames(sheet.kind))
+        }
+
+    /** Apply works with a valid typed name or a picked existing option while titles are selected (T-107). */
+    val organiseCanApply: Boolean
+        get() {
+            val sheet = organise ?: return false
+            if (sheet.saving || selectedCount == 0) return false
+            if (organiseTypedName.isNotEmpty()) return organiseNameProblem == null
+            val selected = sheet.selectedId ?: return false
+            return organiseOptions.any { it.id == selected }
+        }
+
+    private fun organiseNames(kind: SelectOrganiseKind): List<String> = when (kind) {
+        SelectOrganiseKind.GROUP -> allGroups
+        SelectOrganiseKind.TAG -> allTags
+        SelectOrganiseKind.STATUS -> allStatuses
+    }.map { it.name }
 
     /** Rows after group, search, kind/status/tag filters and the chosen sort (FR-005, T-106). */
     val visibleItems: List<LibraryItemUi>
@@ -419,6 +491,9 @@ data class LibraryUiState(
     fun withLibrary(
         items: List<LibraryItemUi>,
         groups: List<LibraryGroupUi>,
+        allGroups: List<SelectOptionUi> = emptyList(),
+        allStatuses: List<SelectOptionUi> = emptyList(),
+        allTags: List<SelectOptionUi> = emptyList(),
     ): LibraryUiState {
         if (items.isEmpty()) {
             // An empty library hides search, sort and filters, so their state resets with it (K-08, T-106).
@@ -430,10 +505,20 @@ data class LibraryUiState(
                 filter = LibraryFilter(),
                 showSortSheet = false,
                 showFilterSheet = false,
+                allGroups = allGroups,
+                allStatuses = allStatuses,
+                allTags = allTags,
+                selectMode = false,
+                selectedIds = emptySet(),
+                organise = null,
+                deleteConfirm = null,
+                selectNotice = null,
             )
         }
         val statusNames = sortedLibraryOptionNames(items.mapNotNull { it.statusName })
         val tagNames = sortedLibraryOptionNames(items.flatMap { it.tags })
+        val existingIds = items.mapTo(HashSet()) { it.id }
+        val remainingSelected = selectedIds.filterTo(LinkedHashSet()) { it in existingIds }
         return copy(
             items = items,
             groups = groups,
@@ -442,8 +527,160 @@ data class LibraryUiState(
                 status = filter.status?.takeIf { it in statusNames },
                 tag = filter.tag?.takeIf { it in tagNames },
             ),
+            allGroups = allGroups,
+            allStatuses = allStatuses,
+            allTags = allTags,
+            selectedIds = remainingSelected,
+            organise = organise?.takeIf { remainingSelected.isNotEmpty() },
+            deleteConfirm = deleteConfirm?.takeIf { remainingSelected.isNotEmpty() },
         )
     }
+
+    /** Entering Select mode starts with nothing picked and hides the normal library (T-107). */
+    fun enterSelectMode(): LibraryUiState {
+        if (items.isEmpty() || selectMode) return this
+        return copy(
+            selectMode = true,
+            selectedIds = emptySet(),
+            organise = null,
+            deleteConfirm = null,
+            selectNotice = null,
+            showSortSheet = false,
+            showFilterSheet = false,
+        )
+    }
+
+    /** X, Back and an empty library leave Select mode and drop the selection (T-107). */
+    fun exitSelectMode(): LibraryUiState = copy(
+        selectMode = false,
+        selectedIds = emptySet(),
+        organise = null,
+        deleteConfirm = null,
+        selectNotice = null,
+    )
+
+    /** Tapping a visible row toggles it; rows hidden by the current view cannot be picked (T-107). */
+    fun toggleSelected(id: Long): LibraryUiState {
+        if (!selectMode || organise?.saving == true || deleteConfirm?.deleting == true) return this
+        if (visibleItems.none { it.id == id }) return this
+        val next = if (id in selectedIds) selectedIds - id else selectedIds + id
+        return copy(selectedIds = next, selectNotice = null)
+    }
+
+    /** Select all picks every row the list currently shows (T-107). */
+    fun selectAllVisible(): LibraryUiState {
+        if (!selectMode || organise?.saving == true || deleteConfirm?.deleting == true) return this
+        val all = visibleItems.mapTo(LinkedHashSet()) { it.id }
+        if (all.isEmpty() || selectedIds.containsAll(all)) return this
+        return copy(selectedIds = selectedIds + all, selectNotice = null)
+    }
+
+    /** Clear empties the selection and leaves Select mode open (T-107). */
+    fun clearSelection(): LibraryUiState {
+        if (!selectMode || organise?.saving == true || deleteConfirm?.deleting == true) return this
+        if (selectedIds.isEmpty()) return this
+        return copy(selectedIds = emptySet(), selectNotice = null)
+    }
+
+    /** Opening Group, Tag or Status needs at least one selected title (T-107). */
+    fun openOrganise(kind: SelectOrganiseKind): LibraryUiState {
+        if (!selectMode || selectedCount == 0 || organise?.saving == true || deleteConfirm?.deleting == true) return this
+        return copy(
+            organise = SelectOrganiseState(kind = kind),
+            deleteConfirm = null,
+            selectNotice = null,
+        )
+    }
+
+    /** Closing the organisation sheet is ignored while a save is in flight (T-107). */
+    fun closeOrganise(): LibraryUiState {
+        val sheet = organise ?: return this
+        if (sheet.saving) return this
+        return copy(organise = null)
+    }
+
+    /** Typing a new name clears any picked chip and the old failure notice (T-107). */
+    fun withOrganiseQuery(query: String): LibraryUiState {
+        val sheet = organise ?: return this
+        if (sheet.saving) return this
+        return copy(
+            organise = sheet.copy(
+                query = organiseNameInput(query),
+                selectedId = null,
+                failed = false,
+            ),
+        )
+    }
+
+    /** Picking an existing option clears the new-name draft; tapping it again unpicks it (T-107). */
+    fun selectOrganiseOption(id: Long): LibraryUiState {
+        val sheet = organise ?: return this
+        if (sheet.saving) return this
+        if (organiseOptions.none { it.id == id }) return this
+        val wasPicked = sheet.selectedId == id && sheet.query.isEmpty()
+        return copy(
+            organise = sheet.copy(
+                selectedId = if (wasPicked) null else id,
+                query = "",
+                failed = false,
+            ),
+        )
+    }
+
+    fun organiseStarted(): LibraryUiState {
+        val sheet = organise ?: return this
+        return copy(organise = sheet.copy(saving = true, failed = false))
+    }
+
+    fun organiseFailed(): LibraryUiState {
+        val sheet = organise ?: return this
+        return copy(organise = sheet.copy(saving = false, failed = true))
+    }
+
+    fun organiseSucceeded(notice: SelectNotice): LibraryUiState =
+        copy(organise = null, selectNotice = notice)
+
+    /** Opening the delete confirmation needs a selection and clears any earlier result line (T-107). */
+    fun requestDelete(): LibraryUiState {
+        val count = selectedCount
+        if (!selectMode || count == 0 || organise?.saving == true || deleteConfirm?.deleting == true) return this
+        return copy(
+            deleteConfirm = DeleteConfirmState(count = count),
+            organise = null,
+            selectNotice = null,
+        )
+    }
+
+    /** Cancel and scrim are ignored while deletion is running (T-107). */
+    fun cancelDelete(): LibraryUiState {
+        val confirm = deleteConfirm ?: return this
+        if (confirm.deleting) return this
+        return copy(deleteConfirm = null)
+    }
+
+    fun deleteStarted(): LibraryUiState {
+        val confirm = deleteConfirm ?: return this
+        return copy(deleteConfirm = confirm.copy(deleting = true, failed = false))
+    }
+
+    fun deleteFailed(): LibraryUiState {
+        val confirm = deleteConfirm ?: return this
+        return copy(deleteConfirm = confirm.copy(deleting = false, failed = true))
+    }
+
+    /** Deletion finished: drop the targeted ids, close the dialog and report the deleted count (T-107). */
+    fun deleteSucceeded(targetedIds: Set<Long>, deletedCount: Int): LibraryUiState = copy(
+        selectedIds = selectedIds - targetedIds,
+        deleteConfirm = null,
+        selectNotice = if (selectMode && deletedCount > 0) {
+            SelectNotice(kind = SelectNoticeKind.DELETED, count = deletedCount)
+        } else {
+            null
+        },
+    )
+
+    fun dismissSelectNotice(): LibraryUiState =
+        if (selectNotice == null) this else copy(selectNotice = null)
 
     /** All groups clears the filter; an unknown group id is ignored. */
     fun selectGroup(groupId: Long?): LibraryUiState = copy(
