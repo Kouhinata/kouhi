@@ -16,6 +16,7 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.key
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
@@ -31,14 +32,18 @@ import io.github.kouhinata.kouhi.core.design.KouhiTab
 import io.github.kouhinata.kouhi.core.design.KouhiTheme
 import io.github.kouhinata.kouhi.core.design.kouhiTopGround
 import io.github.kouhinata.kouhi.feature.library.AddSheet
+import io.github.kouhinata.kouhi.feature.library.DeleteConfirmDialog
 import io.github.kouhinata.kouhi.feature.library.DuplicatePromptSheet
 import io.github.kouhinata.kouhi.feature.library.FilterSheet
 import io.github.kouhinata.kouhi.feature.library.FolderOptionsSheet
 import io.github.kouhinata.kouhi.feature.library.FolderProgressSheet
 import io.github.kouhinata.kouhi.feature.library.LibraryScreen
+import io.github.kouhinata.kouhi.feature.library.LibrarySelectButton
+import io.github.kouhinata.kouhi.feature.library.LibrarySelectMode
 import io.github.kouhinata.kouhi.feature.library.LibrarySortButton
 import io.github.kouhinata.kouhi.feature.library.LibraryViewModel
 import io.github.kouhinata.kouhi.feature.library.PasteTextSheet
+import io.github.kouhinata.kouhi.feature.library.SelectOrganiseSheet
 import io.github.kouhinata.kouhi.feature.library.SkippedFilesSheet
 import io.github.kouhinata.kouhi.feature.library.SortSheet
 
@@ -54,6 +59,23 @@ fun KouhiApp(
     val context = LocalContext.current
     val libraryViewModel: LibraryViewModel = hiltViewModel()
     val libraryState by libraryViewModel.state.collectAsState()
+    val selectingLibrary = selectedTab == KouhiTab.Library && libraryState.selectMode
+    val shareTitles: () -> Unit = {
+        val text = libraryViewModel.shareSelectedText()
+        if (text != null) {
+            val send = Intent(Intent.ACTION_SEND).apply {
+                type = "text/plain"
+                putExtra(Intent.EXTRA_TEXT, text)
+                putExtra(Intent.EXTRA_SUBJECT, context.getString(R.string.library_share_subject))
+            }
+            try {
+                context.startActivity(
+                    Intent.createChooser(send, context.getString(R.string.library_share_chooser)),
+                )
+            } catch (_: Exception) {
+            }
+        }
+    }
     val picker = rememberLauncherForActivityResult(ActivityResultContracts.OpenMultipleDocuments()) { uris ->
         if (uris.isNotEmpty()) {
             onSelectTab(KouhiTab.Library)
@@ -84,30 +106,49 @@ fun KouhiApp(
                     .kouhiTopGround(colors)
                     .statusBarsPadding(),
             ) {
-                KouhiMasthead(
-                    actions = {
-                        if (selectedTab == KouhiTab.Library && libraryState.items.isNotEmpty()) {
-                            LibrarySortButton(
-                                active = libraryState.isCustomSort,
-                                onClick = libraryViewModel::openSortSheet,
-                            )
-                        }
-                    },
-                )
-                when (selectedTab) {
-                    KouhiTab.Library -> LibraryScreen(
-                        state = libraryState,
-                        onAddClick = libraryViewModel::openAddSheet,
-                        onSelectGroup = libraryViewModel::selectGroup,
-                        onQueryChange = libraryViewModel::updateSearchQuery,
-                        onClearSearch = libraryViewModel::clearSearch,
-                        onOpenFilter = libraryViewModel::openFilterSheet,
-                        onClearFilters = libraryViewModel::clearFilters,
-                        onClearSearchAndFilters = libraryViewModel::clearSearchAndFilters,
-                        onDismissFailures = libraryViewModel::dismissFailures,
-                        onDismissUngrouped = libraryViewModel::dismissUngrouped,
-                        modifier = Modifier.weight(1f),
+                if (!selectingLibrary) {
+                    KouhiMasthead(
+                        actions = {
+                            if (selectedTab == KouhiTab.Library && libraryState.items.isNotEmpty()) {
+                                if (libraryState.visibleItems.isNotEmpty()) {
+                                    LibrarySelectButton(onClick = libraryViewModel::enterSelectMode)
+                                }
+                                LibrarySortButton(
+                                    active = libraryState.isCustomSort,
+                                    onClick = libraryViewModel::openSortSheet,
+                                )
+                            }
+                        },
                     )
+                }
+                when (selectedTab) {
+                    KouhiTab.Library -> if (libraryState.selectMode) {
+                        LibrarySelectMode(
+                            state = libraryState,
+                            onExit = libraryViewModel::exitSelectMode,
+                            onToggle = libraryViewModel::toggleSelected,
+                            onSelectAll = libraryViewModel::selectAllVisible,
+                            onClear = libraryViewModel::clearSelection,
+                            onOrganise = libraryViewModel::openOrganise,
+                            onShare = shareTitles,
+                            onDelete = libraryViewModel::requestDelete,
+                            modifier = Modifier.weight(1f),
+                        )
+                    } else {
+                        LibraryScreen(
+                            state = libraryState,
+                            onAddClick = libraryViewModel::openAddSheet,
+                            onSelectGroup = libraryViewModel::selectGroup,
+                            onQueryChange = libraryViewModel::updateSearchQuery,
+                            onClearSearch = libraryViewModel::clearSearch,
+                            onOpenFilter = libraryViewModel::openFilterSheet,
+                            onClearFilters = libraryViewModel::clearFilters,
+                            onClearSearchAndFilters = libraryViewModel::clearSearchAndFilters,
+                            onDismissFailures = libraryViewModel::dismissFailures,
+                            onDismissUngrouped = libraryViewModel::dismissUngrouped,
+                            modifier = Modifier.weight(1f),
+                        )
+                    }
                     KouhiTab.Discover -> DiscoverScreen(modifier = Modifier.weight(1f))
                     KouhiTab.History -> HistoryScreen(modifier = Modifier.weight(1f))
                     KouhiTab.Settings -> SettingsScreen(
@@ -116,11 +157,13 @@ fun KouhiApp(
                     )
                 }
             }
-            KouhiBottomNav(
-                selected = selectedTab,
-                onSelect = onSelectTab,
-                onAddClick = libraryViewModel::openAddSheet,
-            )
+            if (!selectingLibrary) {
+                KouhiBottomNav(
+                    selected = selectedTab,
+                    onSelect = onSelectTab,
+                    onAddClick = libraryViewModel::openAddSheet,
+                )
+            }
         }
         if (libraryState.showAddSheet) {
             AddSheet(
@@ -191,6 +234,24 @@ fun KouhiApp(
                 onSelectTag = libraryViewModel::selectFilterTag,
                 onClearFilters = libraryViewModel::clearFilters,
                 onDismiss = libraryViewModel::closeFilterSheet,
+            )
+        }
+        libraryState.organise?.let { sheet ->
+            key(sheet.kind) {
+                SelectOrganiseSheet(
+                    state = libraryState,
+                    onQueryChange = libraryViewModel::updateOrganiseQuery,
+                    onSelectOption = libraryViewModel::selectOrganiseOption,
+                    onApply = libraryViewModel::applyOrganise,
+                    onDismiss = libraryViewModel::closeOrganise,
+                )
+            }
+        }
+        libraryState.deleteConfirm?.let { confirm ->
+            DeleteConfirmDialog(
+                confirm = confirm,
+                onCancel = libraryViewModel::cancelDelete,
+                onConfirm = libraryViewModel::confirmDelete,
             )
         }
     }

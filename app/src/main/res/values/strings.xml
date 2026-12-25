@@ -31,4 +31,7 @@
     <string name="settings_theme_label">Theme</string>
     <string name="settings_theme_note">Lacquer night in the dark, Paper day in the light.</string>
     <string name="settings_theme_value">Follows system</string>
+
+    <string name="library_share_chooser">Share titles</string>
+    <string name="library_share_subject">Titles from Kouhi</string>
 </resources>
