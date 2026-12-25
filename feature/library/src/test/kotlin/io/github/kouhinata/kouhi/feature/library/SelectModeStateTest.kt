@@ -276,6 +276,60 @@ class SelectModeStateTest {
     }
 
     @Test
+    fun filteredSelectViewIsReportedAndShowAllRestoresEveryRow() {
+        val rows = listOf(
+            item(1, title = "Alpha", groupIds = setOf(10L)),
+            item(2, title = "Beta", groupIds = setOf(20L)),
+            item(3, title = "Gamma"),
+        )
+        val groups = listOf(
+            LibraryGroupUi(id = 10L, name = "Shelf", itemCount = 1),
+            LibraryGroupUi(id = 20L, name = "Other", itemCount = 1),
+        )
+        val base = LibraryUiState().withLibrary(rows, groups).enterSelectMode()
+        assertFalse(base.selectFiltered)
+        assertEquals(base, base.showAllInSelect())
+
+        val searched = base.withSearchQuery("Alpha").toggleSelected(1L)
+        assertTrue(searched.selectFiltered)
+        assertEquals(1, searched.selectableItems.size)
+        val shownFromSearch = searched.showAllInSelect()
+        assertFalse(shownFromSearch.selectFiltered)
+        assertEquals("", shownFromSearch.searchQuery)
+        assertEquals(3, shownFromSearch.selectableItems.size)
+        assertTrue(shownFromSearch.selectMode)
+        assertEquals(setOf(1L), shownFromSearch.selectedIds)
+
+        val grouped = base.selectGroup(10L)
+        assertTrue(grouped.selectFiltered)
+        assertEquals(listOf(1L), grouped.selectableItems.map { it.id })
+        val shownFromGroup = grouped.showAllInSelect()
+        assertNull(shownFromGroup.selectedGroupId)
+        assertFalse(shownFromGroup.selectFiltered)
+        assertEquals(3, shownFromGroup.selectableItems.size)
+
+        val kindFiltered = base.selectFilterKind(LibraryKind.BOOK)
+        assertTrue(kindFiltered.selectFiltered)
+        val shownFromFilter = kindFiltered.showAllInSelect()
+        assertFalse(shownFromFilter.selectFiltered)
+        assertEquals(LibraryFilter(), shownFromFilter.filter)
+
+        val busy = base.withSearchQuery("Alpha").toggleSelected(1L)
+            .openOrganise(SelectOrganiseKind.GROUP)
+            .organiseStarted()
+        assertEquals(busy, busy.showAllInSelect())
+
+        val deleting = base.withSearchQuery("Alpha").toggleSelected(1L)
+            .requestDelete()
+            .deleteStarted()
+        assertEquals(deleting, deleting.showAllInSelect())
+
+        val outside = base.exitSelectMode().withSearchQuery("Alpha")
+        assertFalse(outside.selectFiltered)
+        assertEquals(outside, outside.showAllInSelect())
+    }
+
+    @Test
     fun noticeClearsOnSelectionChangesAndActions() {
         val notice = SelectNotice(kind = SelectNoticeKind.STATUS, count = 1, name = "Reading")
         val base = state(item(1), item(2))

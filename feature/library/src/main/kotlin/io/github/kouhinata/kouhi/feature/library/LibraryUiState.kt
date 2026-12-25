@@ -410,6 +410,10 @@ data class LibraryUiState(
     /** Clear is available only while at least one row is picked (T-107). */
     val canClearSelection: Boolean get() = selectMode && selectedIds.isNotEmpty()
 
+    /** True while search, a group or filters narrow the rows Select mode can pick (T-107). */
+    val selectFiltered: Boolean
+        get() = selectMode && (selectedGroupId != null || hasActiveSearch || filter.isActive)
+
     /** Action buttons work only with a selection and while no sheet action is in flight (T-107). */
     val canActOnSelection: Boolean
         get() = selectMode &&
@@ -580,6 +584,13 @@ data class LibraryUiState(
         if (!selectMode || organise?.saving == true || deleteConfirm?.deleting == true) return this
         if (selectedIds.isEmpty()) return this
         return copy(selectedIds = emptySet(), selectNotice = null)
+    }
+
+    /** Clears search, group and filters from Select mode so every title can be picked; selection stays (T-107). */
+    fun showAllInSelect(): LibraryUiState {
+        if (!selectMode || organise?.saving == true || deleteConfirm?.deleting == true) return this
+        if (selectedGroupId == null && !hasActiveSearch && !filter.isActive) return this
+        return copy(selectedGroupId = null, searchQuery = "", filter = LibraryFilter())
     }
 
     /** Opening Group, Tag or Status needs at least one selected title (T-107). */

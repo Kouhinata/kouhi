@@ -286,4 +286,67 @@ class LibraryOrganisationSchemaTest {
             assertEquals("ok", connection.queryText("PRAGMA integrity_check"))
         }
     }
+
+    @Test
+    fun transactionsRollBackPartialChunkedDeletesAndOrganiseWrites() {
+        withConnection("transactions.db") { connection ->
+            val tagId = connection.insert("INSERT INTO tag (name) VALUES (?)", "Fantasy")
+            val ids = (1..4).map { index -> connection.insertItem("Item $index") }
+            connection.insert("INSERT INTO item_tag (item_id, tag_id) VALUES (?, ?)", ids[0], tagId)
+            connection.execute(
+                "CREATE TRIGGER fail_delete BEFORE DELETE ON item WHEN OLD.id = ? " +
+                    "BEGIN SELECT RAISE(ABORT, 'blocked'); END",
+                ids[2],
+            )
+
+            // Two chunks inside one transaction: the second fails, so the first chunk rolls back too.
+            connection.execSQL("BEGIN IMMEDIATE")
+            connection.execute("DELETE FROM item WHERE id IN (?, ?)", ids[0], ids[1])
+            expectThrows(Throwable::class.java) {
+                connection.execute("DELETE FROM item WHERE id IN (?, ?)", ids[2], ids[3])
+            }
+            connection.execSQL("ROLLBACK")
+            assertEquals(4L, connection.queryLong("SELECT count(*) FROM item"))
+            assertEquals(1L, connection.queryLong("SELECT count(*) FROM item_tag WHERE item_id = ${ids[0]}"))
+            connection.execSQL("DROP TRIGGER fail_delete")
+
+            // Creating a group and adding two members rolls back together when the second add fails.
+            connection.execute(
+                "CREATE TRIGGER fail_membership BEFORE INSERT ON item_group WHEN NEW.item_id = ? " +
+                    "BEGIN SELECT RAISE(ABORT, 'blocked'); END",
+                ids[1],
+            )
+            connection.execSQL("BEGIN IMMEDIATE")
+            val newGroup = connection.insert(
+                "INSERT INTO library_group (name, parent_id, sort_order, created_at) " +
+                    "VALUES ('New Shelf', NULL, 1, 11)",
+            )
+            connection.insert("INSERT INTO item_group (item_id, group_id) VALUES (?, ?)", ids[0], newGroup)
+            expectThrows(Throwable::class.java) {
+                connection.insert("INSERT INTO item_group (item_id, group_id) VALUES (?, ?)", ids[1], newGroup)
+            }
+            connection.execSQL("ROLLBACK")
+            assertEquals(0L, connection.queryLong("SELECT count(*) FROM library_group"))
+            assertEquals(0L, connection.queryLong("SELECT count(*) FROM item_group"))
+            connection.execSQL("DROP TRIGGER fail_membership")
+
+            // After the failure is gone, the same transaction commits cleanly.
+            connection.execSQL("BEGIN IMMEDIATE")
+            val committedGroup = connection.insert(
+                "INSERT INTO library_group (name, parent_id, sort_order, created_at) " +
+                    "VALUES ('New Shelf', NULL, 1, 11)",
+            )
+            for (itemId in listOf(ids[0], ids[1])) {
+                connection.insert(
+                    "INSERT OR IGNORE INTO item_group (item_id, group_id) VALUES (?, ?)",
+                    itemId,
+                    committedGroup,
+                )
+            }
+            connection.execSQL("COMMIT")
+            assertEquals(1L, connection.queryLong("SELECT count(*) FROM library_group"))
+            assertEquals(2L, connection.queryLong("SELECT count(*) FROM item_group WHERE group_id = $committedGroup"))
+            assertTrue(connection.queryStrings("PRAGMA foreign_key_check").isEmpty())
+        }
+    }
 }

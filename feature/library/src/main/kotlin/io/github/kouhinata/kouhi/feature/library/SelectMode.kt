@@ -116,6 +116,7 @@ fun LibrarySelectMode(
     onToggle: (Long) -> Unit,
     onSelectAll: () -> Unit,
     onClear: () -> Unit,
+    onShowAll: () -> Unit,
     onOrganise: (SelectOrganiseKind) -> Unit,
     onShare: () -> Unit,
     onDelete: () -> Unit,
@@ -131,9 +132,13 @@ fun LibrarySelectMode(
             selectedCount = state.selectedCount,
             canSelectAll = state.canSelectAll,
             canClear = state.canClearSelection,
+            filtered = state.selectFiltered,
+            visibleCount = rows.size,
+            totalCount = state.items.size,
             onExit = onExit,
             onSelectAll = onSelectAll,
             onClear = onClear,
+            onShowAll = onShowAll,
         )
         LazyColumn(
             modifier = Modifier
@@ -166,9 +171,13 @@ private fun SelectBar(
     selectedCount: Int,
     canSelectAll: Boolean,
     canClear: Boolean,
+    filtered: Boolean,
+    visibleCount: Int,
+    totalCount: Int,
     onExit: () -> Unit,
     onSelectAll: () -> Unit,
     onClear: () -> Unit,
+    onShowAll: () -> Unit,
 ) {
     val colors = KouhiTheme.colors
     val exitDescription = stringResource(R.string.select_exit)
@@ -225,6 +234,27 @@ private fun SelectBar(
                 enabled = canClear,
                 onClick = onClear,
             )
+        }
+        if (filtered) {
+            Row(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(start = 16.dp, end = 6.dp, bottom = 2.dp),
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(6.dp),
+            ) {
+                KouhiText(
+                    text = stringResource(R.string.select_filtered_summary, visibleCount, totalCount),
+                    style = KouhiType.captionItalic.copy(lineHeight = 15.525.sp),
+                    color = colors.muted,
+                    modifier = Modifier.weight(1f),
+                )
+                SelectTextButton(
+                    text = stringResource(R.string.select_show_all),
+                    enabled = true,
+                    onClick = onShowAll,
+                )
+            }
         }
         Box(
             modifier = Modifier

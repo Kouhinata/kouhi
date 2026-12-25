@@ -129,6 +129,7 @@ fun KouhiApp(
                             onToggle = libraryViewModel::toggleSelected,
                             onSelectAll = libraryViewModel::selectAllVisible,
                             onClear = libraryViewModel::clearSelection,
+                            onShowAll = libraryViewModel::showAllInSelect,
                             onOrganise = libraryViewModel::openOrganise,
                             onShare = shareTitles,
                             onDelete = libraryViewModel::requestDelete,
