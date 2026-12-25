@@ -255,7 +255,7 @@ class LibraryViewModel @Inject constructor(
                     } catch (error: CancellationException) {
                         throw error
                     } catch (error: Throwable) {
-                        failures = listOf(ImportFailureItem(folderLabel(treeUri), failureFor(error)))
+                        failures = failures + ImportFailureItem(folderLabel(treeUri), failureFor(error))
                     }
                 }
             } catch (_: CancellationException) {
