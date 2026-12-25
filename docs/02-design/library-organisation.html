@@ -308,7 +308,7 @@ h1{font:500 clamp(32px,5vw,48px)/1.02 var(--font-display);letter-spacing:var(--l
     <div>
       <div class="kicker"><svg class="kmark" aria-hidden="true"><use href="#logo-mark"/></svg>Kouhi · T-105 mockup for approval</div>
       <h1>Library list and organisation</h1>
-      <p class="tagline">The Library list with covers, group labels, tags, user-defined status and reading progress, plus group browsing. Screen 1 is live: tap the group chips to filter. Switch the theme to check both sides.</p>
+      <p class="tagline">The Library list with covers, group labels, tags, user-defined reading status and progress, plus group browsing. Screen 1 is live: tap the group chips to filter. Switch the theme to check both sides.</p>
     </div>
     <div class="headside">
       <div class="themeswitch" role="group" aria-label="Preview theme">
@@ -349,7 +349,7 @@ h1{font:500 clamp(32px,5vw,48px)/1.02 var(--font-display);letter-spacing:var(--l
                   <span class="by">Ilse Marchetti</span>
                   <span class="grp"><svg class="ic" aria-hidden="true"><use href="#ic-folder"/></svg><span class="grpname">Novels</span></span>
                   <span class="chips">
-                    <span class="chip gold"><svg class="ic" aria-hidden="true"><use href="#ic-flag"/></svg><span>Ongoing</span></span>
+                    <span class="chip gold"><svg class="ic" aria-hidden="true"><use href="#ic-flag"/></svg><span>Reading</span></span>
                     <span class="chip"><svg class="ic" aria-hidden="true"><use href="#ic-tag"/></svg><span>Literary fantasy</span></span>
                   </span>
                 </span>
@@ -387,8 +387,8 @@ h1{font:500 clamp(32px,5vw,48px)/1.02 var(--font-display);letter-spacing:var(--l
                   <span class="by">Studio Kagerou</span>
                   <span class="grp"><svg class="ic" aria-hidden="true"><use href="#ic-folder"/></svg><span class="grpname">Anime</span></span>
                   <span class="chips">
-                    <span class="chip gold"><svg class="ic" aria-hidden="true"><use href="#ic-flag"/></svg><span>Ongoing</span></span>
-                    <span class="chip"><svg class="ic" aria-hidden="true"><use href="#ic-tag"/></svg><span>Favourites</span></span>
+                    <span class="chip gold"><svg class="ic" aria-hidden="true"><use href="#ic-flag"/></svg><span>Reading</span></span>
+                    <span class="chip"><svg class="ic" aria-hidden="true"><use href="#ic-tag"/></svg><span>Mystery</span></span>
                     <span class="chip"><svg class="ic" aria-hidden="true"><use href="#ic-tag"/></svg><span>Supernatural</span></span>
                     <span class="chip more"><span>+1</span></span>
                   </span>
@@ -412,7 +412,7 @@ h1{font:500 clamp(32px,5vw,48px)/1.02 var(--font-display);letter-spacing:var(--l
                   <span class="grp"><svg class="ic" aria-hidden="true"><use href="#ic-folder"/></svg><span class="grpname">Donghua</span></span>
                   <span class="chips">
                     <span class="chip gold"><svg class="ic" aria-hidden="true"><use href="#ic-flag"/></svg><span>On hold</span></span>
-                    <span class="chip"><svg class="ic" aria-hidden="true"><use href="#ic-tag"/></svg><span>Favourites</span></span>
+                    <span class="chip"><svg class="ic" aria-hidden="true"><use href="#ic-tag"/></svg><span>Slice of life</span></span>
                   </span>
                 </span>
                 <span class="rp"><span class="kind">Video</span><span class="pct">25%</span><span class="rbar" aria-hidden="true"><i style="width:25%"></i></span></span>
@@ -463,7 +463,7 @@ h1{font:500 clamp(32px,5vw,48px)/1.02 var(--font-display);letter-spacing:var(--l
                   <span class="by">Ilse Marchetti</span>
                   <span class="grp"><svg class="ic" aria-hidden="true"><use href="#ic-folder"/></svg><span class="grpname">Novels</span></span>
                   <span class="chips">
-                    <span class="chip gold"><svg class="ic" aria-hidden="true"><use href="#ic-flag"/></svg><span>Ongoing</span></span>
+                    <span class="chip gold"><svg class="ic" aria-hidden="true"><use href="#ic-flag"/></svg><span>Reading</span></span>
                     <span class="chip"><svg class="ic" aria-hidden="true"><use href="#ic-tag"/></svg><span>Literary fantasy</span></span>
                   </span>
                 </span>
@@ -588,7 +588,7 @@ h1{font:500 clamp(32px,5vw,48px)/1.02 var(--font-display);letter-spacing:var(--l
     <ul>
       <li><b>Scope.</b> T-105 adds the Library list itself: covers, group labels, group browsing, tags, user-defined status chips and reading progress. Search, sort and the filter sheet come with T-106; choosing and changing group, tag or status comes with Select mode in T-107; the full details open in T-108. Rows do not pretend to open anything yet.</li>
       <li><b>Status tabs left out.</b> The All, Reading, Watching and Done tabs from the approved Library mockup are not in T-105 (owner change, 2026-12-25): reading progress is not built yet, so the tabs would be dead controls (K-08). Unopened titles must never count as Reading or Watching. The masthead goes straight to the list and group strip; the tabs come back in a later task once progress really works.</li>
-      <li><b>Status is one user-defined list.</b> You name and order your own statuses (for example Ongoing, On hold, Favourite), and a title has at most one status. Nothing is seeded or built in, so no status chip appears until you create and assign one in Select mode (T-107). The chips in this mockup are sample names. Reading progress stays separate.</li>
+      <li><b>Status is your reading state, one user-defined list.</b> You name and order your own statuses (for example Reading, On hold, Plan to read, Dropped), and a title has at most one status. Nothing is seeded or built in, so no status chip appears until you create and assign one in Select mode (T-107). The status chips in this mockup are sample reading-state names. Status is separate from reading progress, and publication status is not part of it.</li>
       <li><b>Group browsing.</b> When the library has groups, a strip of group chips sits under the masthead: All groups, then each group with its count. Tapping a chip narrows the list to that group; tapping All groups clears it. The strip scrolls sideways when there are more groups than fit, and hides when the library has no groups. Each chip counts the titles in that group; All groups counts every title.</li>
       <li><b>Row layout.</b> Each row has the approved 40 × 56 cover, title on one line with ellipsis, author when known, the folder-icon group label, and a status chip (flag icon) plus up to two tag chips (tag icon) with a +N chip for the rest. The right column shows kind; when progress exists it shows percent and the 56px bar, otherwise the format. No group, tag or status line is drawn when it is empty.</li>
       <li><b>Covers.</b> A real saved cover fills the 40 × 56 frame. A title without a cover uses the approved lacquer jacket placeholder from the folder import mockup, never a broken image or an invented cover.</li>
