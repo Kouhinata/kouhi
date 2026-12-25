@@ -47,9 +47,15 @@ fun KouhiBrandLockup(modifier: Modifier = Modifier) {
     }
 }
 
-/** The 48dp masthead: the brand lockup and no other text, per TOKENS.md section 8. */
+/**
+ * The 48dp masthead: the brand lockup and an optional trailing action on the end edge
+ * (Library hosts its Sort button here). No other text, per TOKENS.md section 8.
+ */
 @Composable
-fun KouhiMasthead(modifier: Modifier = Modifier) {
+fun KouhiMasthead(
+    modifier: Modifier = Modifier,
+    actions: @Composable () -> Unit = {},
+) {
     Row(
         modifier = modifier
             .fillMaxWidth()
@@ -58,5 +64,7 @@ fun KouhiMasthead(modifier: Modifier = Modifier) {
         verticalAlignment = Alignment.CenterVertically,
     ) {
         KouhiBrandLockup()
+        Spacer(Modifier.weight(1f))
+        actions()
     }
 }

@@ -13,6 +13,7 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.widthIn
@@ -36,6 +37,7 @@ import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.selected
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
@@ -51,7 +53,8 @@ import io.github.kouhinata.kouhi.core.design.R as DesignR
 import io.github.kouhinata.kouhi.core.documents.importing.message
 
 /**
- * Library list with group browsing, covers, status, tags and progress (FR-001, FR-002, US-02, T-105).
+ * Library list with group browsing, covers, status, tags and progress (FR-001, FR-002, US-02, T-105),
+ * plus live search, sort and filters (FR-005, T-106).
  * Progress-dependent tabs are left out until progress works (owner change, K-08).
  */
 @Composable
@@ -59,6 +62,11 @@ fun LibraryScreen(
     state: LibraryUiState,
     onAddClick: () -> Unit,
     onSelectGroup: (Long?) -> Unit,
+    onQueryChange: (String) -> Unit,
+    onClearSearch: () -> Unit,
+    onOpenFilter: () -> Unit,
+    onClearFilters: () -> Unit,
+    onClearSearchAndFilters: () -> Unit,
     onDismissFailures: () -> Unit,
     onDismissUngrouped: () -> Unit,
     modifier: Modifier = Modifier,
@@ -66,8 +74,10 @@ fun LibraryScreen(
     val colors = KouhiTheme.colors
     val resources = LocalResources.current
     val showStatus = state.isImporting || state.failures.isNotEmpty() || state.ungrouped.isNotEmpty()
-    val showEmpty = state.items.isEmpty() && !state.isImporting
+    val hasItems = state.items.isNotEmpty()
+    val showEmpty = !hasItems && !state.isImporting
     val visibleItems = state.visibleItems
+    val noResults = state.noResults
     val hasGroups = state.groups.isNotEmpty()
     val topPadding = if (!showStatus && visibleItems.isNotEmpty()) {
         if (hasGroups) 4.dp else 10.dp
@@ -75,7 +85,17 @@ fun LibraryScreen(
         0.dp
     }
     Column(modifier = modifier.fillMaxSize()) {
-        if (hasGroups && state.items.isNotEmpty()) {
+        if (hasItems) {
+            LibrarySearchRow(
+                query = state.searchQuery,
+                visibleCount = visibleItems.size,
+                filter = state.filter,
+                onQueryChange = onQueryChange,
+                onClearSearch = onClearSearch,
+                onOpenFilter = onOpenFilter,
+            )
+        }
+        if (hasGroups && hasItems) {
             LibraryGroupStrip(
                 groups = state.groups,
                 totalCount = state.items.size,
@@ -214,6 +234,15 @@ fun LibraryScreen(
                         },
                     )
                 }
+            } else if (noResults != null) {
+                item(key = "no-results") {
+                    NoResultsState(
+                        reason = noResults,
+                        onClearSearch = onClearSearch,
+                        onClearFilters = onClearFilters,
+                        onClearSearchAndFilters = onClearSearchAndFilters,
+                    )
+                }
             } else if (visibleItems.isNotEmpty()) {
                 itemsIndexed(visibleItems, key = { _, item -> item.id }) { index, item ->
                     val cover = rememberCover(item.coverPath)
@@ -233,6 +262,85 @@ fun LibraryScreen(
                 }
             }
         }
+    }
+}
+
+/** Explains why the list is empty and recovers in one tap (T-106). */
+@Composable
+private fun NoResultsState(
+    reason: LibraryNoResults,
+    onClearSearch: () -> Unit,
+    onClearFilters: () -> Unit,
+    onClearSearchAndFilters: () -> Unit,
+    modifier: Modifier = Modifier,
+) {
+    val titleRes = when (reason) {
+        LibraryNoResults.SEARCH -> R.string.library_no_results_search_title
+        LibraryNoResults.FILTERS -> R.string.library_no_results_filters_title
+        LibraryNoResults.SEARCH_AND_FILTERS -> R.string.library_no_results_both_title
+    }
+    val bodyRes = when (reason) {
+        LibraryNoResults.SEARCH -> R.string.library_no_results_search_body
+        LibraryNoResults.FILTERS -> R.string.library_no_results_filters_body
+        LibraryNoResults.SEARCH_AND_FILTERS -> R.string.library_no_results_both_body
+    }
+    val actionRes = when (reason) {
+        LibraryNoResults.SEARCH -> R.string.library_no_results_search_action
+        LibraryNoResults.FILTERS -> R.string.library_no_results_filters_action
+        LibraryNoResults.SEARCH_AND_FILTERS -> R.string.library_no_results_both_action
+    }
+    val action: () -> Unit = when (reason) {
+        LibraryNoResults.SEARCH -> onClearSearch
+        LibraryNoResults.FILTERS -> onClearFilters
+        LibraryNoResults.SEARCH_AND_FILTERS -> onClearSearchAndFilters
+    }
+    KouhiEmptyState(
+        title = stringResource(titleRes),
+        body = stringResource(bodyRes),
+        modifier = modifier.padding(start = 20.dp, end = 20.dp, top = 22.dp, bottom = 24.dp),
+        action = {
+            NoResultsActionButton(
+                text = stringResource(actionRes),
+                onClick = action,
+            )
+        },
+    )
+}
+
+/**
+ * The quiet-button look for the no-results action, but the label may wrap at large font
+ * sizes so "Clear search and filters" is never clipped (T-106).
+ */
+@Composable
+private fun NoResultsActionButton(
+    text: String,
+    onClick: () -> Unit,
+    modifier: Modifier = Modifier,
+) {
+    val colors = KouhiTheme.colors
+    val gradients = KouhiTheme.gradients
+    val shape = RoundedCornerShape(4.dp)
+    Row(
+        modifier = modifier
+            .clip(shape)
+            .background(Brush.verticalGradient(*gradients.field.toTypedArray()), shape)
+            .border(1.dp, colors.lineSoft, shape)
+            .clickable(role = Role.Button, onClick = onClick)
+            .heightIn(min = 48.dp)
+            .padding(horizontal = 14.dp, vertical = 8.dp),
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.Center,
+    ) {
+        KouhiText(
+            text = text,
+            style = KouhiType.uiSmall.copy(
+                fontWeight = FontWeight.SemiBold,
+                lineHeight = 18.sp,
+                letterSpacing = 0.0625.sp,
+            ),
+            color = colors.goldHi,
+            textAlign = TextAlign.Center,
+        )
     }
 }
 
@@ -347,7 +455,7 @@ private fun GroupChip(
 }
 
 @StringRes
-private fun LibraryKind.labelRes(): Int = when (this) {
+internal fun LibraryKind.labelRes(): Int = when (this) {
     LibraryKind.BOOK -> R.string.library_kind_book
     LibraryKind.COMIC -> R.string.library_kind_comic
     LibraryKind.VIDEO -> R.string.library_kind_video

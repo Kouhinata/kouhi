@@ -32,12 +32,15 @@ import io.github.kouhinata.kouhi.core.design.KouhiTheme
 import io.github.kouhinata.kouhi.core.design.kouhiTopGround
 import io.github.kouhinata.kouhi.feature.library.AddSheet
 import io.github.kouhinata.kouhi.feature.library.DuplicatePromptSheet
+import io.github.kouhinata.kouhi.feature.library.FilterSheet
 import io.github.kouhinata.kouhi.feature.library.FolderOptionsSheet
 import io.github.kouhinata.kouhi.feature.library.FolderProgressSheet
 import io.github.kouhinata.kouhi.feature.library.LibraryScreen
+import io.github.kouhinata.kouhi.feature.library.LibrarySortButton
 import io.github.kouhinata.kouhi.feature.library.LibraryViewModel
 import io.github.kouhinata.kouhi.feature.library.PasteTextSheet
 import io.github.kouhinata.kouhi.feature.library.SkippedFilesSheet
+import io.github.kouhinata.kouhi.feature.library.SortSheet
 
 /** App shell: masthead, the four destinations, the bottom navigation and the import sheets. */
 @Composable
@@ -81,12 +84,26 @@ fun KouhiApp(
                     .kouhiTopGround(colors)
                     .statusBarsPadding(),
             ) {
-                KouhiMasthead()
+                KouhiMasthead(
+                    actions = {
+                        if (selectedTab == KouhiTab.Library && libraryState.items.isNotEmpty()) {
+                            LibrarySortButton(
+                                active = libraryState.isCustomSort,
+                                onClick = libraryViewModel::openSortSheet,
+                            )
+                        }
+                    },
+                )
                 when (selectedTab) {
                     KouhiTab.Library -> LibraryScreen(
                         state = libraryState,
                         onAddClick = libraryViewModel::openAddSheet,
                         onSelectGroup = libraryViewModel::selectGroup,
+                        onQueryChange = libraryViewModel::updateSearchQuery,
+                        onClearSearch = libraryViewModel::clearSearch,
+                        onOpenFilter = libraryViewModel::openFilterSheet,
+                        onClearFilters = libraryViewModel::clearFilters,
+                        onClearSearchAndFilters = libraryViewModel::clearSearchAndFilters,
                         onDismissFailures = libraryViewModel::dismissFailures,
                         onDismissUngrouped = libraryViewModel::dismissUngrouped,
                         modifier = Modifier.weight(1f),
@@ -157,6 +174,23 @@ fun KouhiApp(
             SkippedFilesSheet(
                 report = report,
                 onDismiss = libraryViewModel::dismissSkipped,
+            )
+        }
+        if (libraryState.showSortSheet) {
+            SortSheet(
+                sort = libraryState.sort,
+                onSelectSort = libraryViewModel::selectSort,
+                onDismiss = libraryViewModel::closeSortSheet,
+            )
+        }
+        if (libraryState.showFilterSheet) {
+            FilterSheet(
+                state = libraryState,
+                onSelectKind = libraryViewModel::selectFilterKind,
+                onSelectStatus = libraryViewModel::selectFilterStatus,
+                onSelectTag = libraryViewModel::selectFilterTag,
+                onClearFilters = libraryViewModel::clearFilters,
+                onDismiss = libraryViewModel::closeFilterSheet,
             )
         }
     }
