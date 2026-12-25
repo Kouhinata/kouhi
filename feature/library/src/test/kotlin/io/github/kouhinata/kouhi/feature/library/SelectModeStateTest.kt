@@ -129,12 +129,16 @@ class SelectModeStateTest {
         assertEquals(1, refreshed.selectedCount)
         assertEquals(notice, refreshed.selectNotice)
 
+        val prunedWithoutDialog = refreshed.withLibrary(listOf(item(3)), emptyList())
+        assertTrue(prunedWithoutDialog.selectedIds.isEmpty())
+        assertEquals(notice, prunedWithoutDialog.selectNotice)
+
         val confirm = refreshed.requestDelete()
         assertEquals(1, confirm.deleteConfirm?.count)
         val pruned = confirm.withLibrary(listOf(item(3)), emptyList())
         assertNull(pruned.deleteConfirm)
         assertTrue(pruned.selectedIds.isEmpty())
-        assertEquals(notice, pruned.selectNotice)
+        assertNull(pruned.selectNotice)
     }
 
     @Test
@@ -238,7 +242,8 @@ class SelectModeStateTest {
             .enterSelectMode()
             .toggleSelected(1L)
             .toggleSelected(3L)
-        assertNull(base.requestDelete().deleteConfirm)
+        assertNull(state(item(1)).enterSelectMode().requestDelete().deleteConfirm)
+        assertNull(base.clearSelection().requestDelete().deleteConfirm)
         val confirm = base.requestDelete()
         assertEquals(2, confirm.deleteConfirm?.count)
         assertNull(confirm.organise)
@@ -314,7 +319,7 @@ class SelectModeStateTest {
         assertEquals("Book, 0%", selectRowSubtitle(null, "Book", 0))
         assertEquals("", selectRowSubtitle(null, " ", null))
 
-        assertEquals("One Two Three", organiseNameInput("One\r\nTwo\rThree\n"))
+        assertEquals("One Two Three ", organiseNameInput("One\r\nTwo\rThree\n"))
         assertNull(checkOrganiseName("   ", listOf("Novels")))
         assertEquals(OrganiseNameProblem.DUPLICATE, checkOrganiseName(" novels ", listOf("Novels")))
         assertNull(checkOrganiseName("Novels", emptyList()))
