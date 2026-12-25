@@ -1,0 +1,786 @@
+<!doctype html>
+<html lang="en" data-theme="dark">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Kouhi · Library search, sort and filter (T-106 mockup)</title>
+<style>
+/* ===== Tokens: copied from docs/02-design/tokens.css (Direction D · Impression, approved) ===== */
+:root,[data-theme="dark"]{
+  --bg:#06140F;--bg-deep:#030C08;--card:#103028;--card-2:#153A2F;--card-3:#0C241D;--field:#0E2A22;--field-2:#0C261F;
+  --text:#F2ECD9;--muted:#A89F80;--faint:#9A9078;--ink:#0F2A22;
+  --gold:#C89B4A;--gold-hi:#E4BD6E;--gold-lo:#BF8F3D;--gold-ink:#1B1204;
+  --verm:#FF5A36;--lime:#D9FF5C;--focus:#E4BD6E;
+  --line:rgba(200,155,74,.36);--line-soft:rgba(200,155,74,.18);--line-row:rgba(200,155,74,.13);--line-row-soft:rgba(200,155,74,.11);
+  --wash:rgba(200,155,74,.08);--wash-strong:rgba(200,155,74,.12);--wash-press:rgba(200,155,74,.2);
+  --bar-track:rgba(242,236,217,.16);--sheet-scrim:rgba(2,10,7,.68);
+  --grad-panel:linear-gradient(180deg,#163D31 0%,#0F2C24 58%,#0B231C 100%);
+  --grad-nav:linear-gradient(180deg,#103127 0%,#0A1F19 58%,#081812 100%);
+  --grad-field:linear-gradient(180deg,#133529 0%,#0E2A22 100%);
+  --grad-sheet:linear-gradient(180deg,#1A4638 0%,#0F2C24 46%,#081C16 100%);
+  --grad-gold:linear-gradient(180deg,#E6BE72 0%,#C89B4A 56%,#B08036 100%);
+  --shadow-panel:inset 0 1px 0 rgba(242,236,217,.09),0 16px 30px -18px rgba(0,0,0,.92);
+  --shadow-sheet:0 -18px 44px -14px rgba(0,0,0,.95),inset 0 1px 0 rgba(242,236,217,.1);
+  --shadow-cover:0 4px 8px -3px rgba(0,0,0,.85),0 0 0 1px rgba(200,155,74,.4);
+  --shadow-phone:0 0 0 5px #0B221B,0 0 0 6px rgba(200,155,74,.5),0 0 0 11px #04100B,0 36px 70px -24px rgba(0,0,0,.95);
+  --shadow-gold:inset 0 1px 0 rgba(255,255,255,.38),inset 0 -1px 0 rgba(0,0,0,.28),0 6px 12px -6px rgba(0,0,0,.85);
+  --font-serif:"Iowan Old Style","Palatino Linotype","Palatino","Book Antiqua","Noto Serif","Droid Serif",Georgia,serif;
+  --font-display:"Bodoni 72","Didot","Bodoni MT","Iowan Old Style","Palatino Linotype","Noto Serif",Georgia,serif;
+  --fs-title:20px;--fs-ui-s:12.5px;--fs-caption:11.5px;--fs-micro:10.5px;
+  --r-xs:2px;--r-s:4px;--r-m:6px;--r-full:999px;--r-shell:36px;
+  --status-h:34px;--dur-base:200ms;--ease:cubic-bezier(.2,.7,.2,1);
+}
+[data-theme="light"]{
+  --bg:#F2ECD9;--bg-deep:#E6DDC4;--card:#FAF4E4;--card-2:#FFF9ED;--card-3:#EDE4CE;--field:#F0E8D6;--field-2:#EAE0CA;
+  --text:#0F2A22;--muted:#5A5948;--faint:#6B6552;--ink:#0F2A22;
+  --gold:#7A5A1E;--gold-hi:#5E4414;--gold-lo:#6B4E16;--gold-ink:#1B1204;
+  --verm:#B43620;--lime:#4F6B00;--focus:#5E4414;
+  --line:rgba(122,90,30,.42);--line-soft:rgba(122,90,30,.20);--line-row:rgba(122,90,30,.16);--line-row-soft:rgba(122,90,30,.12);
+  --wash:rgba(122,90,30,.07);--wash-strong:rgba(122,90,30,.11);--wash-press:rgba(122,90,30,.18);
+  --bar-track:rgba(15,42,34,.16);--sheet-scrim:rgba(15,42,34,.42);
+  --grad-panel:linear-gradient(180deg,#FFF9ED 0%,#F6EFDF 58%,#EEE5D0 100%);
+  --grad-nav:linear-gradient(180deg,#FBF5E7 0%,#F3EBD9 58%,#EDE3CC 100%);
+  --grad-field:linear-gradient(180deg,#FFFBF1 0%,#F5EEDC 100%);
+  --grad-sheet:linear-gradient(180deg,#FFF9ED 0%,#F4ECDA 46%,#EDE3CC 100%);
+  --grad-gold:linear-gradient(180deg,#E6BE72 0%,#C89B4A 56%,#B08036 100%);
+  --shadow-panel:inset 0 1px 0 rgba(255,255,255,.85),0 12px 24px -16px rgba(63,47,17,.35);
+  --shadow-sheet:0 -18px 40px -18px rgba(40,30,8,.45),inset 0 1px 0 rgba(255,255,255,.9);
+  --shadow-cover:0 4px 8px -3px rgba(48,35,10,.35),0 0 0 1px rgba(122,90,30,.45);
+  --shadow-phone:0 0 0 5px #E6DCC2,0 0 0 6px rgba(122,90,30,.55),0 0 0 11px #D9CEB3,0 36px 70px -24px rgba(56,42,12,.55);
+  --shadow-gold:inset 0 1px 0 rgba(255,255,255,.38),inset 0 -1px 0 rgba(0,0,0,.28),0 6px 12px -6px rgba(60,42,10,.45);
+}
+
+/* ===== Preview page ===== */
+html,body{margin:0}
+html{background:var(--bg-deep)}
+body{min-height:100vh;background-color:var(--bg-deep);color:var(--text);font-family:var(--font-serif);-webkit-font-smoothing:antialiased;padding:24px 14px 56px;
+  background-image:radial-gradient(70% 36% at 84% 0%,var(--wash),transparent 70%);background-repeat:no-repeat;background-attachment:fixed;
+  transition:background-color var(--dur-base) var(--ease),color var(--dur-base) var(--ease)}
+button{font:inherit;color:inherit}
+[hidden]{display:none !important}
+:focus-visible{outline:2px solid var(--focus);outline-offset:2px}
+.page{max-width:1320px;margin:0 auto}
+.kicker{display:flex;align-items:center;gap:9px;font:italic 400 13.5px var(--font-serif);color:var(--gold-hi);margin-bottom:8px}
+.kmark{display:block;flex:none;width:24px;height:24px}
+.head{display:flex;flex-wrap:wrap;gap:18px 28px;align-items:flex-end;justify-content:space-between;max-width:960px;margin:0 auto 22px}
+h1{font:500 clamp(32px,5vw,48px)/1.02 var(--font-display);letter-spacing:-.005em;margin:0 0 10px;color:var(--text)}
+.tagline{font:400 15.5px/1.56 var(--font-serif);color:var(--muted);margin:0;max-width:640px}
+.headside{display:flex;flex-direction:column;align-items:flex-end;gap:8px}
+.themeswitch{display:flex;gap:6px;align-items:center}
+.themebtn{display:inline-flex;align-items:center;gap:7px;height:48px;padding:0 14px;border-radius:var(--r-s);border:1px solid var(--line-soft);background:var(--field);color:var(--muted);font:500 13.5px var(--font-serif);cursor:pointer}
+.themebtn .ic{width:16px;height:16px}
+.themebtn[aria-pressed="true"]{background:var(--grad-panel);color:var(--text);border-color:var(--gold);box-shadow:var(--shadow-panel)}
+.meta-line{font:italic 400 12px/1.4 var(--font-serif);color:var(--faint);text-align:right;margin:0}
+.stage{display:flex;flex-wrap:wrap;gap:34px 30px;justify-content:center;align-items:flex-start}
+.frame{width:100%;max-width:390px;display:flex;flex-direction:column;align-items:stretch}
+.phone-wrap{width:100%;max-width:390px;position:relative}
+.phone{width:390px;height:844px;transform-origin:top left;position:relative;overflow:hidden;border-radius:var(--r-shell);background:var(--bg);color:var(--text);font-family:var(--font-serif);box-shadow:var(--shadow-phone);transition:background-color var(--dur-base) var(--ease),color var(--dur-base) var(--ease)}
+.phone button:focus-visible{outline:2px solid var(--focus);outline-offset:2px}
+.status{box-sizing:border-box;height:var(--status-h);display:flex;align-items:center;justify-content:space-between;padding:6px 22px 0;font:600 12px var(--font-serif);position:relative;z-index:4;color:var(--text);flex:none}
+.status .st-icons{display:flex;gap:5px;align-items:center}
+.status svg{display:block;flex:none}
+.ic{display:block;width:20px;height:20px;stroke:currentColor;fill:none;stroke-width:1.6;stroke-linecap:round;stroke-linejoin:round;flex:none}
+.caption{font:italic 400 12.5px/1.5 var(--font-serif);color:var(--muted);text-align:center;margin:12px auto 0;max-width:352px}
+.caption b{font-style:normal;font-weight:600;color:var(--gold-hi)}
+
+/* ===== Phone chrome ===== */
+.libpage{position:absolute;inset:var(--status-h) 0 0 0;display:flex;flex-direction:column;background:radial-gradient(120% 38% at 50% 0%,var(--wash-strong),transparent 64%),var(--bg)}
+.mast{display:flex;align-items:center;justify-content:space-between;padding:0 6px 0 16px;height:48px;flex:none;position:relative;z-index:4}
+.brand{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:1px;height:48px;padding:0 7px;margin:0 -7px;color:var(--text)}
+.brand .kmark{width:29px;height:29px;filter:drop-shadow(0 2px 3px rgba(0,0,0,.5))}
+.brand strong{font:600 var(--fs-micro)/1 var(--font-display);letter-spacing:.13em;color:var(--text)}
+.mtools{display:flex;align-items:center;gap:2px}
+.ibtn{width:48px;height:48px;display:grid;place-items:center;border-radius:var(--r-m);border:1px solid transparent;background:transparent;color:var(--muted);cursor:pointer;padding:0}
+.ibtn .ic{width:20px;height:20px;color:var(--gold-hi)}
+.ibtn.on{background:var(--wash-strong);border-color:var(--gold);color:var(--text)}
+
+/* ===== Search row (new in T-106) ===== */
+.searchrow{display:flex;align-items:center;gap:8px;margin:2px 16px 0;flex:none;height:50px}
+.search{flex:1;min-width:0;height:50px;display:flex;align-items:center;gap:9px;border-radius:var(--r-m);padding:0 0 0 13px;background:var(--grad-field);border:1px solid var(--line-soft);box-shadow:inset 0 1px 0 var(--line-row-soft);color:var(--text)}
+.search:focus-within{border-color:var(--gold)}
+.search>.ic{width:18px;height:18px;color:var(--gold);flex:none}
+.search input{flex:1;min-width:0;height:48px;border:0;background:transparent;font:400 14.5px var(--font-serif);color:var(--text);padding:0;outline-offset:-2px;border-radius:var(--r-s)}
+.search input::placeholder{color:var(--muted);opacity:1;font-style:italic}
+.search input:focus{outline:none}
+.search .clr{width:44px;height:48px;flex:none;display:grid;place-items:center;border:0;background:transparent;color:var(--muted);cursor:pointer;padding:0}
+.search .clr .ic{width:15px;height:15px}
+.search .count{font:700 var(--fs-caption)/1 var(--font-serif);color:var(--gold-hi);font-variant-numeric:tabular-nums;padding:0 12px 0 9px;border-left:1px solid var(--line-soft);white-space:nowrap;align-self:stretch;display:flex;align-items:center;min-width:36px;box-sizing:border-box;justify-content:center}
+.search .count.zero{color:var(--verm)}
+.fbtn{position:relative;width:48px;height:48px;flex:none;border-radius:var(--r-m);border:1px solid var(--line-soft);background:var(--grad-field);color:var(--gold-hi);display:grid;place-items:center;cursor:pointer;padding:0}
+.fbtn .ic{width:20px;height:20px;color:var(--gold-hi)}
+.fbtn.on{border-color:var(--gold);background:var(--wash-strong)}
+.fbadge{position:absolute;top:3px;right:3px;min-width:16px;height:16px;padding:0 3px;box-sizing:border-box;border-radius:var(--r-full);background:var(--verm);color:var(--gold-ink);font:700 10px/16px var(--font-serif);font-variant-numeric:tabular-nums;text-align:center}
+
+/* ===== Group strip (T-105, unchanged) ===== */
+.gstrip{display:flex;gap:2px;align-items:center;flex:none;height:58px;padding:8px 7px 0;overflow-x:auto;overflow-y:hidden;scrollbar-width:none;position:relative;z-index:2}
+.gstrip::-webkit-scrollbar{width:0;height:0}
+.gchip{flex:none;height:48px;padding:0 3px;border:0;background:transparent;cursor:pointer;display:flex;align-items:center;border-radius:var(--r-s)}
+.gchip .pill{display:inline-flex;align-items:center;gap:5px;height:32px;padding:0 11px;border-radius:var(--r-s);border:1px solid var(--line-soft);background:var(--grad-field);color:var(--muted);font:600 12px/1 var(--font-serif);white-space:nowrap}
+.gchip .pill .ic{width:13px;height:13px;color:var(--gold);stroke-width:1.7;opacity:.85}
+.gchip .pill b{font-weight:600;font-size:11px;color:var(--gold);font-variant-numeric:tabular-nums}
+.gchip.on .pill{background:var(--wash-strong);border-color:var(--gold);color:var(--text)}
+.gchip.on .pill .ic{color:var(--gold-hi);opacity:1}
+.gchip.on .pill b{color:var(--verm)}
+
+/* ===== Library rows (T-105) ===== */
+.liblist{flex:1;min-height:0;overflow-y:auto;overflow-x:hidden;padding:4px 0 12px;scrollbar-width:none}
+.liblist::-webkit-scrollbar{width:0;height:0}
+.lrows{margin:0 16px}
+.lrow{display:flex;align-items:center;gap:12px;width:100%;min-height:60px;padding:8px 2px;border-bottom:1px solid var(--line-row);text-align:left}
+.lrow:last-child{border-bottom:0}
+.cv{position:relative;width:40px;height:56px;flex:none;border-radius:var(--r-xs);overflow:hidden;box-shadow:var(--shadow-cover);background:var(--card-3)}
+.cv svg{display:block;width:100%;height:100%}
+.cv.ph{background:linear-gradient(160deg,#1D4A3C,#0C241D 55%,#103028)}
+[data-theme="light"] .cv.ph{background:linear-gradient(160deg,#2C6B56,#143B30 55%,#1B4638)}
+.cv.ph::before{content:"";position:absolute;left:5px;top:0;bottom:0;width:1px;background:rgba(242,236,217,.25)}
+.cv.ph::after{content:"";position:absolute;left:11px;right:7px;top:14px;height:2px;background:rgba(228,189,110,.55);box-shadow:0 7px 0 -1px rgba(242,236,217,.22),0 14px 0 -1px rgba(242,236,217,.14)}
+.lb{flex:1;min-width:0;display:flex;flex-direction:column;align-items:flex-start}
+.lb .ttl{display:block;max-width:100%;font:600 15.5px/1.25 var(--font-serif);color:var(--text);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.lb .by{display:block;max-width:100%;font:400 12.5px/1.3 var(--font-serif);color:var(--muted);margin-top:2px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.lb .grp{display:flex;align-items:center;gap:4px;max-width:100%;margin-top:3px;font:500 var(--fs-caption)/1.3 var(--font-serif);color:var(--gold-hi);min-width:0}
+.lb .grp .ic{width:12px;height:12px;color:var(--gold);stroke-width:1.7}
+.lb .grpname{min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.lb .chips{display:flex;flex-wrap:wrap;gap:4px;margin-top:5px;max-width:100%}
+.chip{display:inline-flex;align-items:center;gap:4px;min-height:26px;max-width:100%;box-sizing:border-box;padding:2px 8px;border-radius:var(--r-s);border:1px solid var(--line-soft);background:var(--field);font:600 var(--fs-caption)/1.25 var(--font-serif);color:var(--muted);white-space:nowrap}
+.chip .ic{width:12px;height:12px;stroke-width:1.7;flex:none}
+.chip span{min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.chip.gold{color:var(--gold-hi);border-color:var(--line)}
+.chip.more{padding:2px 7px}
+.rp{flex:none;width:64px;display:flex;flex-direction:column;align-items:flex-end;gap:4px}
+.rp .kind{font:italic 400 var(--fs-caption)/1.1 var(--font-serif);color:var(--muted);white-space:nowrap}
+.rp .pct{font:700 13.5px/1 var(--font-serif);color:var(--gold-hi);font-variant-numeric:tabular-nums}
+.rp .fmt{font:700 var(--fs-caption)/1.2 var(--font-serif);color:var(--gold-hi);letter-spacing:.02em;margin-top:2px}
+.rbar{width:56px;height:2.5px;border-radius:var(--r-xs);background:var(--bar-track);overflow:hidden}
+.rbar i{display:block;height:100%;background:var(--verm);border-radius:var(--r-xs)}
+
+/* ===== Empty / no results ===== */
+.empty{margin:22px 20px 0;padding:22px 18px;border:1px dashed var(--line-soft);border-radius:var(--r-m);text-align:center;color:var(--muted)}
+.empty b{display:block;font:600 16px/1.3 var(--font-serif);color:var(--text);margin-bottom:4px}
+.empty p{font:italic 400 12.5px/1.5 var(--font-serif);margin:0}
+.qbtn{display:inline-flex;align-items:center;justify-content:center;gap:6px;height:48px;padding:0 14px;border-radius:var(--r-s);border:1px solid var(--line-soft);background:var(--grad-field);color:var(--gold-hi);font:600 12.5px/1.15 var(--font-serif);cursor:pointer;white-space:nowrap}
+.empty .qbtn{margin-top:14px}
+
+/* ===== Bottom navigation (T-105) ===== */
+.bnav{display:flex;align-items:flex-start;flex:none;min-height:78px;padding:5px 4px 0;background:var(--grad-nav);border-top:1px solid var(--line)}
+.bn{flex:1;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px;color:var(--muted);font:500 11px/1.1 var(--font-serif);padding-top:4px}
+.bn .ic{width:20px;height:20px;color:var(--gold);opacity:.78}
+.bn.on{color:var(--text)}.bn.on .ic{color:var(--gold-hi);opacity:1}
+.bnadd{width:64px;height:58px;display:grid;place-items:center;flex:none}
+.bnadd span{width:52px;height:52px;border-radius:50%;display:grid;place-items:center;background:var(--grad-gold);color:var(--gold-ink);box-shadow:var(--shadow-gold)}
+.bnadd .ic{width:22px;height:22px;stroke-width:2}
+
+/* ===== Sheets (sort + filter, T-106) ===== */
+.scrim{position:absolute;inset:0;background:var(--sheet-scrim);z-index:50}
+.sheet{position:absolute;left:0;right:0;bottom:0;z-index:60;border-radius:14px 14px 0 0;background:var(--grad-sheet);border:1px solid var(--line);border-bottom:0;box-shadow:var(--shadow-sheet);padding:8px 0 20px;display:flex;flex-direction:column;max-height:88%;box-sizing:border-box}
+.handle{display:block;width:38px;height:4px;border-radius:var(--r-s);background:var(--line);margin:0 auto 8px;flex:none}
+.sheet-head{display:flex;align-items:center;gap:10px;padding:0 8px 8px 20px;flex:none}
+.sheet-title{flex:1;min-width:0}
+.sheet-title h3{font:500 var(--fs-title)/1.15 var(--font-display);margin:0;color:var(--text)}
+.sheet-title p{font:italic 400 var(--fs-caption)/1.4 var(--font-serif);color:var(--muted);margin:3px 0 0}
+.sheet-close{width:48px;height:48px;flex:none;display:grid;place-items:center;border-radius:var(--r-full);border:0;background:transparent;color:var(--gold-hi);cursor:pointer;padding:0}
+.sheet-close .ic{width:21px;height:21px;color:var(--gold-hi)}
+.sheet-body{overflow-y:auto;padding:2px 16px 0;flex:1;min-height:0;scrollbar-width:none}
+.sheet-body::-webkit-scrollbar{width:0;height:0}
+.sortlist{padding:0 8px}
+.sortrow{display:flex;align-items:center;gap:10px;width:100%;min-height:56px;padding:8px 12px;border:0;border-radius:var(--r-m);background:transparent;color:var(--text);font:500 15px/1.25 var(--font-serif);text-align:left;cursor:pointer}
+.sortrow:hover{background:var(--wash)}
+.sortrow.on{background:var(--wash-strong);font-weight:600}
+.sortrow .ic{margin-left:auto;width:18px;height:18px;color:var(--gold-hi);visibility:hidden}
+.sortrow.on .ic{visibility:visible}
+.sect{margin:6px 0 12px}
+.sect-h{font:600 11px/1.2 var(--font-serif);letter-spacing:.09em;text-transform:uppercase;color:var(--gold-hi);margin:0 2px 6px}
+.fwrap{display:flex;flex-wrap:wrap;gap:4px 6px}
+.fchip{height:48px;padding:0;border:0;background:transparent;cursor:pointer;display:inline-flex;align-items:center;border-radius:var(--r-s)}
+.fchip .pill{display:inline-flex;align-items:center;gap:5px;height:34px;padding:0 12px;border-radius:var(--r-s);border:1px solid var(--line-soft);background:var(--grad-field);color:var(--muted);font:600 12.5px/1 var(--font-serif);white-space:nowrap}
+.fchip .pill .ic{width:13px;height:13px;color:var(--gold);stroke-width:1.8}
+.fchip.on .pill{background:var(--wash-strong);border-color:var(--gold);color:var(--text)}
+.fchip.on .pill .ic{color:var(--verm)}
+.sheet-foot{border-top:1px solid var(--line-soft);padding:10px 16px 0;flex:none}
+.foot-note{font:italic 400 12px/1.4 var(--font-serif);color:var(--muted);margin:0 0 8px}
+.foot-row{display:flex;gap:10px;width:100%}
+.cta{flex:1;display:inline-flex;align-items:center;justify-content:center;gap:8px;height:48px;padding:0 16px;border:0;border-radius:var(--r-s);background:var(--grad-gold);color:var(--gold-ink);font:700 13px/1 var(--font-serif);letter-spacing:.015em;cursor:pointer;box-shadow:var(--shadow-gold);white-space:nowrap}
+.cta[disabled]{opacity:.55;cursor:not-allowed;box-shadow:none}
+
+/* ===== Approval notes ===== */
+.notes{max-width:960px;margin:36px auto 0;padding:20px 22px 8px;border:1px solid var(--line-soft);border-radius:var(--r-m);background:var(--card);box-shadow:var(--shadow-panel)}
+.notes h2{font:500 22px/1.15 var(--font-display);margin:0 0 10px;color:var(--text)}
+.notes ul{margin:0;padding:0 0 0 18px}
+.notes li{font:400 14px/1.55 var(--font-serif);color:var(--text);margin-bottom:8px}
+.notes li b{color:var(--gold-hi);font-weight:600}
+.notes .ask{margin:12px 0 8px;font:italic 400 13px/1.5 var(--font-serif);color:var(--muted)}
+@media (max-width:420px){body{padding:18px 10px 40px}}
+</style>
+</head>
+<body>
+<svg width="0" height="0" style="position:absolute;overflow:hidden" aria-hidden="true" focusable="false">
+  <symbol id="logo-mark" viewBox="0 0 64 64">
+    <rect x="9" y="11" width="48" height="48" rx="14" fill="#FF5A36"/>
+    <rect x="5" y="5" width="48" height="48" rx="14" fill="#0D3A31" stroke="#C89B4A" stroke-width="3"/>
+    <circle cx="44" cy="14" r="4" fill="#FF5A36"/>
+    <mask id="km-logo"><rect x="5" y="5" width="48" height="48" fill="#fff"/><circle cx="36" cy="24" r="13.5" fill="#000"/></mask>
+    <circle cx="27" cy="31" r="14" fill="#C89B4A" mask="url(#km-logo)"/>
+    <text x="28.5" y="38" text-anchor="middle" font-family="'Noto Serif CJK SC','Noto Serif CJK JP','Songti SC','STSong','Source Han Serif SC',serif" font-size="24" font-weight="700" fill="#F2ECD9">妃</text>
+  </symbol>
+  <symbol id="st-signal" viewBox="0 0 14 12"><path d="M1 11h2V8H1zM4.5 11h2V6h-2zM8 11h2V3.5H8zM11.5 11h2V1h-2z" fill="currentColor"/></symbol>
+  <symbol id="st-wifi" viewBox="0 0 16 12" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M1 4.3a10 10 0 0 1 14 0M3.4 6.8a6.6 6.6 0 0 1 9.2 0M5.8 9.3a3.2 3.2 0 0 1 4.4 0"/><circle cx="8" cy="11" r=".8" fill="currentColor"/></symbol>
+  <symbol id="st-batt" viewBox="0 0 24 12"><rect x="1" y="1.5" width="18" height="9" rx="2.4" fill="none" stroke="currentColor" stroke-width="1.2"/><rect x="3" y="3.5" width="12" height="5" rx="1" fill="currentColor"/><rect x="20.4" y="4.2" width="1.8" height="3.6" rx=".9" fill="currentColor"/></symbol>
+  <symbol id="ic-book" viewBox="0 0 24 24"><path d="M12 6.5C10 5 7.5 4.5 4 4.5v13c3.5 0 6 .5 8 2 2-1.5 4.5-2 8-2v-13c-3.5 0-6 .5-8 2zM12 6.5v13"/></symbol>
+  <symbol id="ic-compass" viewBox="0 0 24 24"><circle cx="12" cy="12" r="8.5"/><path d="m15 9-1.8 4.2L9 15l1.8-4.2z"/></symbol>
+  <symbol id="ic-history" viewBox="0 0 24 24"><path d="M4 12a8 8 0 1 0 2.3-5.6M4 4.5v4h4"/><path d="M12 8v4.2l2.8 1.8"/></symbol>
+  <symbol id="ic-gear" viewBox="0 0 24 24"><circle cx="12" cy="12" r="3"/><path d="M19 12a7 7 0 0 0-.1-1.2l2-1.6-2-3.4-2.4 1a7 7 0 0 0-2-1.2L14 3h-4l-.5 2.6a7 7 0 0 0-2 1.2l-2.4-1-2 3.4 2 1.6A7 7 0 0 0 5 12c0 .4 0 .8.1 1.2l-2 1.6 2 3.4 2.4-1a7 7 0 0 0 2 1.2L10 21h4l.5-2.6a7 7 0 0 0 2-1.2l2.4 1 2-3.4-2-1.6c.1-.4.1-.8.1-1.2z"/></symbol>
+  <symbol id="ic-plus" viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></symbol>
+  <symbol id="ic-search" viewBox="0 0 24 24"><circle cx="10.5" cy="10.5" r="6.5"/><path d="m15.5 15.5 4.5 4.5"/></symbol>
+  <symbol id="ic-filter" viewBox="0 0 24 24"><path d="M4 7h16M7 12h10M10 17h4"/></symbol>
+  <symbol id="ic-sort" viewBox="0 0 24 24"><path d="M7 5v14M7 19l-3-3M7 19l3-3M13 7h7M13 12h5M13 17h3"/></symbol>
+  <symbol id="ic-close" viewBox="0 0 24 24"><path d="M6 6l12 12M18 6 6 18"/></symbol>
+  <symbol id="ic-check" viewBox="0 0 24 24"><path d="m5 12.5 4.5 4.5L19 7"/></symbol>
+  <symbol id="ic-folder" viewBox="0 0 24 24"><path d="M3.5 7.5h6l2 2h9v10h-17z"/></symbol>
+  <symbol id="ic-tag" viewBox="0 0 24 24"><path d="M4 11V5h6l10 10-6 6zM8 8h.01"/></symbol>
+  <symbol id="ic-flag" viewBox="0 0 24 24"><path d="M6 21V4M6 5h11l-2 3.5L17 12H6"/></symbol>
+  <symbol id="ic-moon" viewBox="0 0 24 24"><path d="M19 14.5A8 8 0 0 1 9.5 5a8 8 0 1 0 9.5 9.5z"/></symbol>
+  <symbol id="ic-sun" viewBox="0 0 24 24"><circle cx="12" cy="12" r="4"/><path d="M12 3v2M12 19v2M3 12h2M19 12h2M5.6 5.6l1.4 1.4M17 17l1.4 1.4M18.4 5.6 17 7M7 17l-1.4 1.4"/></symbol>
+  <symbol id="cover-orchard" viewBox="0 0 104 146">
+    <rect width="104" height="146" fill="#0E2D24"/><rect width="104" height="58" fill="#143F32"/>
+    <path d="M22 106 V72 A30 30 0 0 1 82 72 V106 Z" fill="#0B241C"/>
+    <circle cx="58" cy="66" r="14" fill="#FF5A36"/><circle cx="53" cy="61" r="9" fill="#FF7A58" opacity=".5"/>
+    <path d="M22 106 V72 A30 30 0 0 1 82 72 V106 Z" fill="none" stroke="#E4BD6E" stroke-width="1.4"/>
+    <path d="M22 76 H82 M22 91 H82 M41 66 V106 M52 42 V106 M63 66 V106" fill="none" stroke="#C89B4A" stroke-width=".9" opacity=".9"/>
+    <circle cx="52" cy="41" r="2" fill="#E4BD6E"/><path d="M52 42 V44" stroke="#E4BD6E" stroke-width="2"/>
+    <path d="M0 122 Q52 106 104 122 V146 H0 Z" fill="#071A14"/>
+    <path d="M12 128 Q52 115 92 128 M16 134 Q52 123 88 134" fill="none" stroke="#C89B4A" stroke-width=".8" opacity=".65"/>
+    <circle cx="28" cy="127" r="2.2" fill="#FF5A36"/><circle cx="46" cy="123" r="2.2" fill="#FF5A36"/><circle cx="64" cy="122" r="2.2" fill="#FF5A36"/><circle cx="80" cy="126" r="2.2" fill="#FF5A36"/>
+    <rect x="4.5" y="4.5" width="95" height="137" fill="none" stroke="#C89B4A" stroke-width="1" opacity=".75"/>
+  </symbol>
+  <symbol id="cover-salt" viewBox="0 0 104 146">
+    <rect width="104" height="146" fill="#F2532F"/><rect x="4.5" y="4.5" width="95" height="137" fill="none" stroke="#1B1204" stroke-width="1" opacity=".5"/>
+    <circle cx="52" cy="58" r="33" fill="none" stroke="#F2ECD9" stroke-width=".8" opacity=".75"/><circle cx="52" cy="58" r="27" fill="#0B241C"/><circle cx="52" cy="58" r="8" fill="#C89B4A"/>
+    <path d="M25 29 l5 5 -5 5 -5 -5z" fill="#F2ECD9"/><path d="M77 33 l4 4 -4 4 -4 -4z" fill="#F2ECD9"/>
+    <path d="M10 94 Q24 86 38 94 T66 94 T94 94" fill="none" stroke="#F2ECD9" stroke-width="1.6"/>
+    <path d="M0 108 H104 V146 H0 Z" fill="#0B241C"/><path d="M0 108 H104" stroke="#C89B4A" stroke-width="1"/>
+    <text x="52" y="124" text-anchor="middle" font-family="Georgia,serif" font-size="7" fill="#F2ECD9" letter-spacing=".8">SALT &amp; EMBER</text>
+    <text x="52" y="135" text-anchor="middle" font-family="Georgia,serif" font-size="4.4" fill="#C89B4A" font-style="italic">Yara Benítez</text>
+  </symbol>
+  <symbol id="cover-nine" viewBox="0 0 104 146">
+    <rect width="104" height="146" fill="#0A241C"/><rect x="4.5" y="4.5" width="70" height="137" fill="none" stroke="#C89B4A" stroke-width="1" opacity=".8"/>
+    <circle cx="42" cy="40" r="14" fill="#FF5A36"/>
+    <g fill="none" stroke="#C89B4A"><circle cx="42" cy="108" r="38" stroke-width=".8" opacity=".35"/><circle cx="42" cy="108" r="32" stroke-width=".9" opacity=".45"/><circle cx="42" cy="108" r="26" stroke-width="1" opacity=".6"/><circle cx="42" cy="108" r="20" stroke-width="1.1" opacity=".75"/><circle cx="42" cy="108" r="14" stroke-width="1.2" opacity=".9"/><circle cx="42" cy="108" r="8" stroke-width="1.4" stroke="#E4BD6E"/></g>
+    <rect x="77" y="4.5" width="22.5" height="137" fill="#F2ECD9"/><rect x="77" y="4.5" width="22.5" height="137" fill="none" stroke="#C89B4A" stroke-width=".6"/>
+    <text transform="translate(91.5 76) rotate(90)" x="0" y="0" text-anchor="middle" font-family="Georgia,serif" font-size="6.6" fill="#0F2A22" letter-spacing="1.2">NINE TIDES OF SORA</text>
+    <rect x="80" y="12" width="16.5" height="16.5" fill="#FF5A36"/><text x="88.2" y="24.2" text-anchor="middle" font-family="Georgia,serif" font-size="8.5" font-weight="700" fill="#0B140F">12</text>
+  </symbol>
+  <symbol id="cover-lanterns" viewBox="0 0 104 146">
+    <rect width="104" height="146" fill="#0B1F1A"/><rect y="98" width="104" height="48" fill="#07140F"/>
+    <circle cx="38" cy="62" r="34" fill="#C89B4A" opacity=".17"/><circle cx="38" cy="62" r="22" fill="#E4BD6E" opacity=".2"/>
+    <rect x="4.5" y="4.5" width="95" height="137" fill="none" stroke="#C89B4A" stroke-width="1" opacity=".7"/>
+    <path d="M38 5 V34 M74 5 V56" stroke="#C89B4A" stroke-width=".8"/>
+    <rect x="30" y="34" width="16" height="5" rx="1" fill="#C89B4A"/><rect x="25" y="39" width="26" height="42" rx="12" fill="#F2ECD9"/><rect x="30" y="81" width="16" height="5" rx="1" fill="#C89B4A"/>
+    <rect x="67" y="56" width="14" height="4.5" rx="1" fill="#C89B4A"/><rect x="63" y="60.5" width="22" height="36" rx="10" fill="#FF5A36"/><rect x="67" y="96.5" width="14" height="4.5" rx="1" fill="#C89B4A"/>
+    <text x="52" y="125" text-anchor="middle" font-family="Georgia,serif" font-size="6.4" fill="#F2ECD9" letter-spacing=".8">PAPER LANTERNS</text>
+  </symbol>
+  <symbol id="cover-monsoon" viewBox="0 0 104 146">
+    <rect width="104" height="146" fill="#071B15"/><circle cx="64" cy="54" r="28" fill="#C89B4A" opacity=".16"/><circle cx="64" cy="54" r="18" fill="#F2ECD9" opacity=".92"/>
+    <path d="M0 116 H104 V146 H0 Z" fill="#030F0B"/><path d="M34 104 C34 92 46 86 52 76 C58 86 70 92 70 104 Z" fill="#030F0B"/>
+    <rect x="4.5" y="4.5" width="95" height="137" fill="none" stroke="#C89B4A" stroke-width="1" opacity=".75"/>
+    <text x="34" y="17" text-anchor="middle" font-family="Georgia,serif" font-size="5.6" fill="#F2ECD9" letter-spacing=".8">THE LONGEST</text>
+    <text x="34" y="24.5" text-anchor="middle" font-family="Georgia,serif" font-size="5.6" fill="#F2ECD9" letter-spacing=".8">MONSOON</text>
+  </symbol>
+  <symbol id="cover-static" viewBox="0 0 104 146">
+    <rect width="104" height="146" fill="#EFE7D2"/><rect x="4.5" y="4.5" width="95" height="137" fill="none" stroke="#0F2A22" stroke-width="1" opacity=".55"/>
+    <text x="52" y="18" text-anchor="middle" font-family="Georgia,serif" font-size="6" fill="#0F2A22" letter-spacing=".8">STATIC GARDEN</text>
+    <circle cx="75" cy="48" r="10" fill="#FF5A36"/><circle cx="52" cy="84" r="28" fill="#0F2A22"/>
+    <path d="M41 106 V86 A11 11 0 0 1 63 86 V106 Z" fill="#EFE7D2"/><path d="M47 106 V87 A5 5 0 0 1 57 87 V106 Z" fill="#0F2A22"/>
+  </symbol>
+</svg>
+
+<div class="page">
+  <header class="head">
+    <div>
+      <div class="kicker"><svg class="kmark" aria-hidden="true"><use href="#logo-mark"/></svg>Kouhi · T-106 mockup for approval</div>
+      <h1>Library search, sort and filter</h1>
+      <p class="tagline">Search as you type with a live title count, a sort sheet and a filter sheet on the approved Library. Frame 1 is live: type, open the sort and filter sheets, and switch the theme to check both sides.</p>
+    </div>
+    <div class="headside">
+      <div class="themeswitch" role="group" aria-label="Preview theme">
+        <button class="themebtn" type="button" data-set-theme="dark" aria-pressed="true"><svg class="ic" aria-hidden="true"><use href="#ic-moon"/></svg>Lacquer</button>
+        <button class="themebtn" type="button" data-set-theme="light" aria-pressed="false"><svg class="ic" aria-hidden="true"><use href="#ic-sun"/></svg>Paper</button>
+      </div>
+      <p class="meta-line">Direction D, Impression, 390 × 844</p>
+    </div>
+  </header>
+  <main class="stage">
+    <!-- ===== 1 · Live: Library with search, sort and filter ===== -->
+    <section class="frame">
+      <div class="phone-wrap"><div class="phone" id="livePhone" aria-label="Live Library with search, sort and filter">
+        <div class="status"><span>09:41</span><span class="st-icons">
+          <svg width="14" height="12" viewBox="0 0 14 12" aria-hidden="true"><use href="#st-signal"/></svg>
+          <svg width="15" height="12" viewBox="0 0 16 12" aria-hidden="true"><use href="#st-wifi"/></svg>
+          <svg width="22" height="12" viewBox="0 0 24 12" aria-hidden="true"><use href="#st-batt"/></svg>
+        </span></div>
+        <div class="libpage">
+          <div class="mast">
+            <span class="brand"><svg class="kmark" aria-hidden="true"><use href="#logo-mark"/></svg><strong>KOUHI</strong></span>
+            <div class="mtools">
+              <button class="ibtn" id="liveSortBtn" type="button" aria-label="Sort library"><svg class="ic" aria-hidden="true"><use href="#ic-sort"/></svg></button>
+            </div>
+          </div>
+          <div class="searchrow">
+            <div class="search">
+              <svg class="ic" aria-hidden="true"><use href="#ic-search"/></svg>
+              <input id="liveSearch" type="text" placeholder="Search titles" aria-label="Search titles" autocomplete="off" spellcheck="false">
+              <button class="clr" id="liveClear" type="button" aria-label="Clear search" hidden><svg class="ic" aria-hidden="true"><use href="#ic-close"/></svg></button>
+              <span class="count" id="liveCount" aria-live="polite">8</span>
+            </div>
+            <button class="fbtn" id="liveFilterBtn" type="button" aria-label="Filter library"><svg class="ic" aria-hidden="true"><use href="#ic-filter"/></svg><span class="fbadge" id="liveBadge" hidden>1</span></button>
+          </div>
+          <div class="gstrip" id="liveStrip" role="group" aria-label="Browse by group"></div>
+          <div class="liblist">
+            <div class="lrows" id="liveRows"></div>
+            <div class="empty" id="liveEmpty" hidden><b id="liveEmptyTitle"></b><p id="liveEmptyBody"></p><div id="liveEmptyAction"></div></div>
+          </div>
+          <nav class="bnav" aria-label="Main navigation">
+            <span class="bn on"><svg class="ic" aria-hidden="true"><use href="#ic-book"/></svg><span class="lbl">Library</span></span>
+            <span class="bn"><svg class="ic" aria-hidden="true"><use href="#ic-compass"/></svg><span class="lbl">Discover</span></span>
+            <span class="bnadd"><span><svg class="ic" aria-hidden="true"><use href="#ic-plus"/></svg></span></span>
+            <span class="bn"><svg class="ic" aria-hidden="true"><use href="#ic-history"/></svg><span class="lbl">History</span></span>
+            <span class="bn"><svg class="ic" aria-hidden="true"><use href="#ic-gear"/></svg><span class="lbl">Settings</span></span>
+          </nav>
+        </div>
+        <div class="scrim" id="liveSortScrim" hidden></div>
+        <div class="sheet" id="liveSortSheet" role="dialog" aria-modal="true" aria-labelledby="liveSortTitle" hidden>
+          <span class="handle"></span>
+          <div class="sheet-head">
+            <div class="sheet-title"><h3 id="liveSortTitle">Sort library</h3><p>Choose how titles are ordered.</p></div>
+            <button class="sheet-close" id="liveSortClose" type="button" aria-label="Close sort sheet"><svg class="ic" aria-hidden="true"><use href="#ic-close"/></svg></button>
+          </div>
+          <div class="sheet-body"><div class="sortlist" id="liveSortList"></div></div>
+        </div>
+        <div class="scrim" id="liveFilterScrim" hidden></div>
+        <div class="sheet" id="liveFilterSheet" role="dialog" aria-modal="true" aria-labelledby="liveFilterTitle" hidden>
+          <span class="handle"></span>
+          <div class="sheet-head">
+            <div class="sheet-title"><h3 id="liveFilterTitle">Filter library</h3><p>Narrow the list by kind, status or tag.</p></div>
+            <button class="sheet-close" id="liveFilterClose" type="button" aria-label="Close filter sheet"><svg class="ic" aria-hidden="true"><use href="#ic-close"/></svg></button>
+          </div>
+          <div class="sheet-body" id="liveFilterBody"></div>
+          <div class="sheet-foot">
+            <p class="foot-note" id="liveFootNote" hidden>No titles match these filters.</p>
+            <div class="foot-row">
+              <button class="qbtn" id="liveFilterClear" type="button" hidden>Clear filters</button>
+              <button class="cta" id="liveFilterShow" type="button">Show 8 titles</button>
+            </div>
+          </div>
+        </div>
+      </div></div>
+      <p class="caption"><b>1 · Live.</b> Type in Search titles to filter by title or author as you type; the count shows matching titles. Group chips, search, sort and filter all combine. Open the sort and filter sheets to try them; the sort button stays lit when an order other than Recently added is on, and the filter button carries the number of active filters.</p>
+    </section>
+
+    <!-- ===== 2 · Sort sheet ===== -->
+    <section class="frame">
+      <div class="phone-wrap"><div class="phone" aria-label="Sort sheet open over the Library">
+        <div class="status"><span>09:41</span><span class="st-icons">
+          <svg width="14" height="12" viewBox="0 0 14 12" aria-hidden="true"><use href="#st-signal"/></svg>
+          <svg width="15" height="12" viewBox="0 0 16 12" aria-hidden="true"><use href="#st-wifi"/></svg>
+          <svg width="22" height="12" viewBox="0 0 24 12" aria-hidden="true"><use href="#st-batt"/></svg>
+        </span></div>
+        <div class="libpage">
+          <div class="mast">
+            <span class="brand"><svg class="kmark" aria-hidden="true"><use href="#logo-mark"/></svg><strong>KOUHI</strong></span>
+            <div class="mtools"><span class="ibtn on" aria-hidden="true"><svg class="ic"><use href="#ic-sort"/></svg></span></div>
+          </div>
+          <div class="searchrow">
+            <div class="search"><svg class="ic" aria-hidden="true"><use href="#ic-search"/></svg><span style="flex:1;font:italic 400 14.5px var(--font-serif);color:var(--muted)">Search titles</span><span class="count">8</span></div>
+            <span class="fbtn" aria-hidden="true"><svg class="ic"><use href="#ic-filter"/></svg></span>
+          </div>
+          <div class="gstrip" id="sortStrip" role="group" aria-label="Browse by group"></div>
+          <div class="liblist"><div class="lrows" id="sortRows"></div></div>
+        </div>
+        <div class="scrim"></div>
+        <div class="sheet" role="dialog" aria-modal="true" aria-label="Sort library">
+          <span class="handle"></span>
+          <div class="sheet-head">
+            <div class="sheet-title"><h3>Sort library</h3><p>Choose how titles are ordered.</p></div>
+            <span class="sheet-close" aria-hidden="true"><svg class="ic"><use href="#ic-close"/></svg></span>
+          </div>
+          <div class="sheet-body"><div class="sortlist" id="sortStaticList"></div></div>
+        </div>
+      </div></div>
+      <p class="caption"><b>2 · Sort sheet.</b> Four orders; the current one is ticked. Tapping an option applies it, closes the sheet and is remembered the next time the app opens; X or the scrim closes without changing it. Recently added keeps the import order (newest first). Author A–Z puts titles with no author last, then orders ties by title.</p>
+    </section>
+
+    <!-- ===== 3 · Filter sheet ===== -->
+    <section class="frame">
+      <div class="phone-wrap"><div class="phone" aria-label="Filter sheet open over the Library with Book and Fantasy chosen">
+        <div class="status"><span>09:41</span><span class="st-icons">
+          <svg width="14" height="12" viewBox="0 0 14 12" aria-hidden="true"><use href="#st-signal"/></svg>
+          <svg width="15" height="12" viewBox="0 0 16 12" aria-hidden="true"><use href="#st-wifi"/></svg>
+          <svg width="22" height="12" viewBox="0 0 24 12" aria-hidden="true"><use href="#st-batt"/></svg>
+        </span></div>
+        <div class="libpage">
+          <div class="mast">
+            <span class="brand"><svg class="kmark" aria-hidden="true"><use href="#logo-mark"/></svg><strong>KOUHI</strong></span>
+            <div class="mtools"><span class="ibtn" aria-hidden="true"><svg class="ic"><use href="#ic-sort"/></svg></span></div>
+          </div>
+          <div class="searchrow">
+            <div class="search"><svg class="ic" aria-hidden="true"><use href="#ic-search"/></svg><span style="flex:1;font:italic 400 14.5px var(--font-serif);color:var(--muted)">Search titles</span><span class="count">2</span></div>
+            <span class="fbtn on" aria-hidden="true"><svg class="ic"><use href="#ic-filter"/></svg><span class="fbadge">2</span></span>
+          </div>
+          <div class="gstrip" id="filtStrip" role="group" aria-label="Browse by group"></div>
+          <div class="liblist"><div class="lrows" id="filtRows"></div></div>
+        </div>
+        <div class="scrim"></div>
+        <div class="sheet" role="dialog" aria-modal="true" aria-label="Filter library">
+          <span class="handle"></span>
+          <div class="sheet-head">
+            <div class="sheet-title"><h3>Filter library</h3><p>Narrow the list by kind, status or tag.</p></div>
+            <span class="sheet-close" aria-hidden="true"><svg class="ic"><use href="#ic-close"/></svg></span>
+          </div>
+          <div class="sheet-body" id="filtStaticBody"></div>
+          <div class="sheet-foot">
+            <div class="foot-row"><span class="qbtn">Clear filters</span><span class="cta">Show 2 titles</span></div>
+          </div>
+        </div>
+      </div></div>
+      <p class="caption"><b>3 · Filter sheet.</b> One kind, one status and one tag can be on; the three combine. Only Status and Tag values that exist in your library are listed. Taps apply live, the footer count follows, and Clear filters resets all three. The button shows how many are on.</p>
+    </section>
+
+    <!-- ===== 4 · No results ===== -->
+    <section class="frame">
+      <div class="phone-wrap"><div class="phone" aria-label="Library with a search that matches nothing">
+        <div class="status"><span>09:41</span><span class="st-icons">
+          <svg width="14" height="12" viewBox="0 0 14 12" aria-hidden="true"><use href="#st-signal"/></svg>
+          <svg width="15" height="12" viewBox="0 0 16 12" aria-hidden="true"><use href="#st-wifi"/></svg>
+          <svg width="22" height="12" viewBox="0 0 24 12" aria-hidden="true"><use href="#st-batt"/></svg>
+        </span></div>
+        <div class="libpage">
+          <div class="mast">
+            <span class="brand"><svg class="kmark" aria-hidden="true"><use href="#logo-mark"/></svg><strong>KOUHI</strong></span>
+            <div class="mtools"><span class="ibtn" aria-hidden="true"><svg class="ic"><use href="#ic-sort"/></svg></span></div>
+          </div>
+          <div class="searchrow">
+            <div class="search"><svg class="ic" aria-hidden="true"><use href="#ic-search"/></svg><span style="flex:1;min-width:0;font:400 14.5px var(--font-serif);color:var(--text)">xyz</span><span class="clr" aria-hidden="true"><svg class="ic"><use href="#ic-close"/></svg></span><span class="count zero">0</span></div>
+            <span class="fbtn" aria-hidden="true"><svg class="ic"><use href="#ic-filter"/></svg></span>
+          </div>
+          <div class="gstrip" id="nrStrip" role="group" aria-label="Browse by group"></div>
+          <div class="liblist">
+            <div class="lrows" id="nrRows"></div>
+            <div class="empty"><b>No titles match your search</b><p>Try a shorter word or check the spelling.</p><span class="qbtn">Clear search</span></div>
+          </div>
+          <nav class="bnav" aria-label="Main navigation">
+            <span class="bn on"><svg class="ic" aria-hidden="true"><use href="#ic-book"/></svg><span class="lbl">Library</span></span>
+            <span class="bn"><svg class="ic" aria-hidden="true"><use href="#ic-compass"/></svg><span class="lbl">Discover</span></span>
+            <span class="bnadd"><span><svg class="ic" aria-hidden="true"><use href="#ic-plus"/></svg></span></span>
+            <span class="bn"><svg class="ic" aria-hidden="true"><use href="#ic-history"/></svg><span class="lbl">History</span></span>
+            <span class="bn"><svg class="ic" aria-hidden="true"><use href="#ic-gear"/></svg><span class="lbl">Settings</span></span>
+          </nav>
+        </div>
+      </div></div>
+      <p class="caption"><b>4 · No results.</b> The count turns vermilion at 0 and the list says what happened with one tap to recover: Clear search, Clear filters, or Clear search and filters when both are on. The empty-library state and its Add files button stay as they are, with no search row, sort or filter shown.</p>
+    </section>
+  </main>
+  <section class="notes">
+    <h2>What this mockup adds for T-106</h2>
+    <ul>
+      <li><b>Approved base kept.</b> The masthead gains the 48dp Sort icon from the approved Library mockup; the Select icon still waits for T-107. Under it sits the approved search row: a 50dp search field with the search icon, italic “Search titles” placeholder, 48dp clear × while text is typed, and the gold title count on the right; beside it the 48dp filter button. Status tabs stay out until real progress exists (owner change, T-105).</li>
+      <li><b>Search as you type (FR-005).</b> Typing filters the list on every keystroke by title and author, ignoring case, accents and spaces around the query: typing “Benitez” finds “Benítez”. Matching only — stored and shown titles and authors are never changed. No submit is needed; the keyboard action just closes the keyboard. The count shows how many titles are visible right now with the group chip, search and filters combined, and turns vermilion at 0. × clears the search only.</li>
+      <li><b>Sort.</b> Four orders in one sheet: Recently added (default, newest first), Title A–Z, Title Z–A and Author A–Z (unknown authors last, ties by title). Tapping an option applies it and closes the sheet; X or the scrim closes without changing it. The masthead Sort button stays lit while an order other than Recently added is on. The chosen order is remembered after the app is closed.</li>
+      <li><b>Filter.</b> One kind, one status and one tag can be on, and the three combine with search and the group strip. Only Status and Tag values that exist in your library are listed; a section is hidden when the library has none. Taps apply live, the footer shows how many titles match, and Show N titles closes the sheet. When nothing matches, Show is disabled (0 titles) and the note above it says why; Clear filters resets the three and the filter button carries the number of active filters.</li>
+      <li><b>No results.</b> The list says which case happened — search only, filters only, or both — with one tap to clear search, filters, or both. The empty-library state and its Add files button stay exactly as they are; with an empty library the search row, Sort and Filter are not shown.</li>
+      <li><b>Not included yet.</b> Select mode and its masthead icon come with T-107. Tapping a row still does nothing until details open in T-108. Source is not a filter because no source is shown or imported into the library yet. Search and filters reset when the app is closed; only the chosen sort order is remembered.</li>
+      <li><b>Large text and long names.</b> Typed search text scrolls inside the field; the count stays visible. Filter chips wrap onto new lines at 48dp touch targets. Titles, authors, group names, tag names and sheet titles ellipsize; the sheets scroll inside and keep the footer pinned. Everything works in light and dark.</li>
+      <li><b>Outside feature/library (small, please OK).</b> For the Sort button in the masthead and the icons: <code>core/design</code> gets an optional actions slot on KouhiMasthead plus search, filter, sort and check icons in the existing icon set; <code>app/KouhiApp.kt</code> passes the Sort button, forwards search/sort/filter callbacks and hosts the Sort and Filter sheets over the bottom bar like the existing sheets.</li>
+    </ul>
+    <p class="ask">Ask: approve this mockup and those two small out-of-folder edits so T-106 code can start? If you would rather keep Sort inside the search row and leave <code>core/design</code> and <code>app</code> untouched, tell me and I will redraw that one row.</p>
+  </section>
+</div>
+
+<script>
+(function(){
+  'use strict';
+  var root = document.documentElement;
+  function applyTheme(theme){
+    root.setAttribute('data-theme', theme);
+    document.querySelectorAll('[data-set-theme]').forEach(function(b){ b.setAttribute('aria-pressed', b.dataset.setTheme === theme ? 'true' : 'false'); });
+  }
+  document.querySelectorAll('[data-set-theme]').forEach(function(b){ b.addEventListener('click', function(){ applyTheme(b.dataset.setTheme); }); });
+  function fit(){
+    document.querySelectorAll('.phone-wrap').forEach(function(w){
+      var cw = w.clientWidth; if (!cw) return;
+      var s = Math.min(1, cw / 390);
+      w.style.height = (844 * s) + 'px';
+      w.firstElementChild.style.transform = 'scale(' + s + ')';
+    });
+  }
+  window.addEventListener('resize', fit);
+
+  function esc(s){ return String(s).replace(/[&<>"]/g, function(c){ return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]; }); }
+  function fold(s){ return String(s).normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase(); }
+  function uniqSorted(list){
+    var seen = {}, out = [];
+    list.forEach(function(v){ if (v && !seen[v]) { seen[v] = 1; out.push(v); } });
+    return out.sort(function(a, b){ return fold(a).localeCompare(fold(b)); });
+  }
+
+  var ITEMS = [
+    {id:1,title:'The Glass Orchard',author:'Ilse Marchetti',kind:'Book',format:'EPUB',group:'Novels',status:'Reading',tags:['Fantasy','Slow burn'],pct:62,cover:'orchard'},
+    {id:2,title:'Salt & Ember',author:'Yara Benítez',kind:'Book',format:'EPUB',group:'Novels',status:'On hold',tags:['Fantasy'],pct:18,cover:'salt'},
+    {id:3,title:'Nine Tides of Sora',author:'Rin Amagi',kind:'Comic',format:'CBZ',group:'Manga',status:'Reading',tags:['Adventure'],pct:58,cover:'nine'},
+    {id:4,title:'Paper Lanterns',author:'Studio Kagerou',kind:'Comic',format:'CBZ',group:'Manga',status:'',tags:['Slice of life'],pct:14,cover:'lanterns'},
+    {id:5,title:'The Longest Monsoon',author:'Aparna Rao',kind:'Book',format:'PDF',group:'Novels',status:'',tags:[],pct:null,cover:'monsoon'},
+    {id:6,title:'Static Garden',author:'Pale Fox Studio',kind:'Video',format:'MKV',group:'Film Night',status:'',tags:['Animation','Sci-fi'],pct:40,cover:'static'},
+    {id:7,title:'Quiet Harbour',author:'Mei Lin',kind:'Book',format:'TXT',group:'Novels',status:'Finished',tags:['Slice of life'],pct:100,cover:''},
+    {id:8,title:'Moth & Moon',author:'Toru Ishii',kind:'Comic',format:'CBZ',group:'',status:'',tags:[],pct:null,cover:''}
+  ];
+  var GROUPS = ['Novels', 'Manga', 'Film Night'];
+  var KINDS = ['Book', 'Comic', 'Video'];
+  var SORTS = [['recent','Recently added'],['titleAsc','Title A–Z'],['titleDesc','Title Z–A'],['authorAsc','Author A–Z']];
+  var STATUSES = uniqSorted(ITEMS.map(function(i){ return i.status; }));
+  var TAGS = uniqSorted(ITEMS.reduce(function(a, i){ return a.concat(i.tags); }, []));
+
+  function filterCount(st){ return (st.kind ? 1 : 0) + (st.status ? 1 : 0) + (st.tag ? 1 : 0); }
+  function matches(it, st){
+    if (st.group && it.group !== st.group) return false;
+    var q = fold((st.query || '').trim());
+    if (q && fold(it.title).indexOf(q) === -1 && fold(it.author || '').indexOf(q) === -1) return false;
+    if (st.kind && it.kind !== st.kind) return false;
+    if (st.status && it.status !== st.status) return false;
+    if (st.tag && it.tags.indexOf(st.tag) === -1) return false;
+    return true;
+  }
+  function byTitle(a, b){ return fold(a.title).localeCompare(fold(b.title)); }
+  function sortItems(list, sort){
+    var a = list.slice();
+    if (sort === 'titleAsc') a.sort(byTitle);
+    else if (sort === 'titleDesc') a.sort(function(x, y){ return byTitle(y, x); });
+    else if (sort === 'authorAsc') a.sort(function(x, y){
+      var ax = fold((x.author || '').trim()), ay = fold((y.author || '').trim());
+      if (!ax && !ay) return byTitle(x, y);
+      if (!ax) return 1;
+      if (!ay) return -1;
+      var c = ax.localeCompare(ay);
+      return c !== 0 ? c : byTitle(x, y);
+    });
+    return a;
+  }
+
+  function rowHtml(it){
+    var cv = it.cover
+      ? '<span class="cv"><svg viewBox="0 0 104 146" aria-hidden="true"><use href="#cover-' + it.cover + '"/></svg></span>'
+      : '<span class="cv ph" aria-hidden="true"></span>';
+    var meta = it.group ? '<span class="grp"><svg class="ic" aria-hidden="true"><use href="#ic-folder"/></svg><span class="grpname">' + esc(it.group) + '</span></span>' : '';
+    var c = '';
+    if (it.status) c += '<span class="chip gold"><svg class="ic" aria-hidden="true"><use href="#ic-flag"/></svg><span>' + esc(it.status) + '</span></span>';
+    it.tags.slice(0, 2).forEach(function(t){ c += '<span class="chip"><svg class="ic" aria-hidden="true"><use href="#ic-tag"/></svg><span>' + esc(t) + '</span></span>'; });
+    if (it.tags.length > 2) c += '<span class="chip more"><span>+' + (it.tags.length - 2) + '</span></span>';
+    var chips = c ? '<span class="chips">' + c + '</span>' : '';
+    var rp = it.pct != null
+      ? '<span class="kind">' + it.kind + '</span><span class="pct">' + it.pct + '%</span><span class="rbar" aria-hidden="true"><i style="width:' + it.pct + '%"></i></span>'
+      : '<span class="kind">' + it.kind + '</span><span class="fmt">' + esc(it.format) + '</span>';
+    return '<div class="lrow">' + cv + '<span class="lb"><b class="ttl">' + esc(it.title) + '</b>' +
+      (it.author ? '<span class="by">' + esc(it.author) + '</span>' : '') + meta + chips +
+      '</span><span class="rp">' + rp + '</span></div>';
+  }
+
+  function stripHtml(st, interactive){
+    var total = ITEMS.length;
+    function chip(group, label, count, on){
+      var inner = '<svg class="ic" aria-hidden="true"><use href="#ic-folder"/></svg>' + esc(label) + ' <b>' + count + '</b>';
+      if (interactive) return '<button class="gchip' + (on ? ' on' : '') + '" type="button" data-group="' + esc(group) + '" aria-pressed="' + on + '"><span class="pill">' + inner + '</span></button>';
+      return '<span class="gchip' + (on ? ' on' : '') + '"><span class="pill">' + inner + '</span></span>';
+    }
+    var h = chip('', 'All groups', total, !st.group);
+    GROUPS.forEach(function(g){
+      var n = ITEMS.filter(function(i){ return i.group === g; }).length;
+      h += chip(g, g, n, st.group === g);
+    });
+    return h;
+  }
+
+  function emptyFor(st){
+    var q = (st.query || '').trim().length > 0, f = filterCount(st) > 0;
+    if (q && f) return {key:'both', title:'No titles match your search and filters', body:'Try a shorter word or clear a filter.', action:'Clear search and filters'};
+    if (q) return {key:'search', title:'No titles match your search', body:'Try a shorter word or check the spelling.', action:'Clear search'};
+    if (f) return {key:'filters', title:'No titles match these filters', body:'Clear a filter or pick different ones.', action:'Clear filters'};
+    return {key:'none', title:'No titles here', body:'', action:''};
+  }
+  function clearFor(st, key){
+    if (key === 'both' || key === 'search') st.query = '';
+    if (key === 'both' || key === 'filters') { st.kind = ''; st.status = ''; st.tag = ''; }
+  }
+
+  function fchip(field, val, label, on, interactive){
+    var cls = 'fchip' + (on ? ' on' : '');
+    if (interactive) return '<button class="' + cls + '" type="button" data-f="' + field + '" data-v="' + esc(val) + '"><span class="pill">' + esc(label) + '</span></button>';
+    return '<span class="' + cls + '"><span class="pill">' + esc(label) + '</span></span>';
+  }
+  function filterSections(st, interactive){
+    var h = '<div class="sect"><div class="sect-h">Kind</div><div class="fwrap">' +
+      fchip('kind', '', 'All kinds', !st.kind, interactive);
+    KINDS.forEach(function(k){ h += fchip('kind', k, k, st.kind === k, interactive); });
+    h += '</div></div>';
+    if (STATUSES.length) {
+      h += '<div class="sect"><div class="sect-h">Status</div><div class="fwrap">' + fchip('status', '', 'Any status', !st.status, interactive);
+      STATUSES.forEach(function(s){ h += fchip('status', s, s, st.status === s, interactive); });
+      h += '</div></div>';
+    }
+    if (TAGS.length) {
+      h += '<div class="sect"><div class="sect-h">Tag</div><div class="fwrap">' + fchip('tag', '', 'Any tag', !st.tag, interactive);
+      TAGS.forEach(function(t){ h += fchip('tag', t, t, st.tag === t, interactive); });
+      h += '</div></div>';
+    }
+    return h;
+  }
+  function sortRowsHtml(current, interactive){
+    return SORTS.map(function(s){
+      var on = s[0] === current;
+      if (interactive) return '<button class="sortrow' + (on ? ' on' : '') + '" type="button" role="radio" aria-checked="' + on + '" data-sort="' + s[0] + '"><span>' + s[1] + '</span><svg class="ic" aria-hidden="true"><use href="#ic-check"/></svg></button>';
+      return '<span class="sortrow' + (on ? ' on' : '') + '"><span>' + s[1] + '</span><svg class="ic" aria-hidden="true"><use href="#ic-check"/></svg></span>';
+    }).join('');
+  }
+
+  /* ---------- Static frames ---------- */
+  var sortStrip = document.getElementById('sortStrip');
+  if (sortStrip) sortStrip.innerHTML = stripHtml({group:''}, false);
+  var sortRowsEl = document.getElementById('sortRows');
+  if (sortRowsEl) sortRowsEl.innerHTML = sortItems(ITEMS, 'titleAsc').map(rowHtml).join('');
+  var sortStaticList = document.getElementById('sortStaticList');
+  if (sortStaticList) sortStaticList.innerHTML = sortRowsHtml('titleAsc', false);
+
+  var filtStrip = document.getElementById('filtStrip');
+  if (filtStrip) filtStrip.innerHTML = stripHtml({group:''}, false);
+  var filtRows = document.getElementById('filtRows');
+  if (filtRows) filtRows.innerHTML = sortItems(ITEMS.filter(function(i){ return matches(i, {kind:'Book', tag:'Fantasy'}); }), 'recent').map(rowHtml).join('');
+  var filtStaticBody = document.getElementById('filtStaticBody');
+  if (filtStaticBody) filtStaticBody.innerHTML = filterSections({kind:'Book', status:'', tag:'Fantasy'}, false);
+
+  var nrStrip = document.getElementById('nrStrip');
+  if (nrStrip) nrStrip.innerHTML = stripHtml({group:''}, false);
+
+  /* ---------- Live frame ---------- */
+  var live = document.getElementById('livePhone');
+  if (!live) { fit(); return; }
+  var els = {
+    strip: document.getElementById('liveStrip'),
+    rows: document.getElementById('liveRows'),
+    empty: document.getElementById('liveEmpty'),
+    emptyTitle: document.getElementById('liveEmptyTitle'),
+    emptyBody: document.getElementById('liveEmptyBody'),
+    emptyAction: document.getElementById('liveEmptyAction'),
+    search: document.getElementById('liveSearch'),
+    clear: document.getElementById('liveClear'),
+    count: document.getElementById('liveCount'),
+    sortBtn: document.getElementById('liveSortBtn'),
+    filterBtn: document.getElementById('liveFilterBtn'),
+    badge: document.getElementById('liveBadge'),
+    sortScrim: document.getElementById('liveSortScrim'),
+    sortSheet: document.getElementById('liveSortSheet'),
+    sortClose: document.getElementById('liveSortClose'),
+    sortList: document.getElementById('liveSortList'),
+    filterScrim: document.getElementById('liveFilterScrim'),
+    filterSheet: document.getElementById('liveFilterSheet'),
+    filterClose: document.getElementById('liveFilterClose'),
+    filterBody: document.getElementById('liveFilterBody'),
+    footNote: document.getElementById('liveFootNote'),
+    filterClear: document.getElementById('liveFilterClear'),
+    filterShow: document.getElementById('liveFilterShow')
+  };
+  var st = {group:'', query:'', sort:'recent', kind:'', status:'', tag:''};
+  els.strip.innerHTML = stripHtml(st, true);
+  els.sortList.innerHTML = sortRowsHtml(st.sort, true);
+
+  function visibleFor(st){
+    return sortItems(ITEMS.filter(function(i){ return matches(i, st); }), st.sort);
+  }
+  function render(){
+    var list = visibleFor(st);
+    els.rows.innerHTML = list.map(rowHtml).join('');
+    if (els.empty.hidden) {
+      els.emptyTitle.textContent = ''; els.emptyBody.textContent = ''; els.emptyAction.innerHTML = '';
+    }
+    els.count.textContent = String(list.length);
+    els.count.classList.toggle('zero', list.length === 0);
+    els.count.setAttribute('aria-label', list.length + (list.length === 1 ? ' title shown' : ' titles shown'));
+    els.clear.hidden = st.query.length === 0;
+
+    els.empty.hidden = list.length > 0;
+    if (list.length === 0) {
+      var e = emptyFor(st);
+      els.emptyTitle.textContent = e.title;
+      els.emptyBody.textContent = e.body;
+      els.emptyBody.hidden = !e.body;
+      els.emptyAction.innerHTML = e.action ? '<button class="qbtn" type="button" data-act="' + e.key + '">' + esc(e.action) + '</button>' : '';
+    } else {
+      els.emptyTitle.textContent = ''; els.emptyBody.textContent = ''; els.emptyAction.innerHTML = '';
+    }
+
+    var n = filterCount(st);
+    els.badge.hidden = n === 0;
+    els.badge.textContent = String(n);
+    els.filterBtn.classList.toggle('on', n > 0);
+    els.filterBtn.setAttribute('aria-label', n === 0 ? 'Filter library' : 'Filter library, ' + n + (n === 1 ? ' filter on' : ' filters on'));
+    els.sortBtn.classList.toggle('on', st.sort !== 'recent');
+
+    els.strip.querySelectorAll('.gchip').forEach(function(c){
+      var on = (c.dataset.group || '') === (st.group || '');
+      c.classList.toggle('on', on);
+      c.setAttribute('aria-pressed', on ? 'true' : 'false');
+    });
+    els.sortList.querySelectorAll('.sortrow').forEach(function(b){
+      var on = b.dataset.sort === st.sort;
+      b.classList.toggle('on', on);
+      b.setAttribute('aria-checked', on ? 'true' : 'false');
+    });
+    renderFilterSheet(list.length);
+  }
+  function renderFilterSheet(matchCount){
+    els.filterBody.innerHTML = filterSections(st, true);
+    var n = filterCount(st);
+    els.filterClear.hidden = n === 0;
+    els.footNote.hidden = matchCount > 0;
+    els.filterShow.disabled = matchCount === 0;
+    els.filterShow.textContent = matchCount === 1 ? 'Show 1 title' : 'Show ' + matchCount + ' titles';
+  }
+  function closeSort(){ els.sortScrim.hidden = true; els.sortSheet.hidden = true; }
+  function openSort(){ els.sortScrim.hidden = false; els.sortSheet.hidden = false; render(); }
+  function closeFilter(){ els.filterScrim.hidden = true; els.filterSheet.hidden = true; }
+  function openFilter(){ els.filterScrim.hidden = false; els.filterSheet.hidden = false; render(); }
+
+  els.search.addEventListener('input', function(){ st.query = els.search.value; render(); });
+  els.clear.addEventListener('click', function(){ st.query = ''; els.search.value = ''; els.search.focus(); render(); });
+  els.strip.addEventListener('click', function(e){
+    var c = e.target.closest('.gchip'); if (!c) return;
+    st.group = c.dataset.group || ''; render();
+  });
+  els.sortBtn.addEventListener('click', openSort);
+  els.sortClose.addEventListener('click', closeSort);
+  els.sortScrim.addEventListener('click', closeSort);
+  els.sortList.addEventListener('click', function(e){
+    var b = e.target.closest('.sortrow'); if (!b) return;
+    st.sort = b.dataset.sort; closeSort(); render();
+  });
+  els.filterBtn.addEventListener('click', openFilter);
+  els.filterClose.addEventListener('click', closeFilter);
+  els.filterScrim.addEventListener('click', closeFilter);
+  els.filterBody.addEventListener('click', function(e){
+    var b = e.target.closest('.fchip'); if (!b) return;
+    st[b.dataset.f] = b.dataset.v || '';
+    render();
+  });
+  els.filterClear.addEventListener('click', function(){ st.kind = ''; st.status = ''; st.tag = ''; render(); });
+  els.filterShow.addEventListener('click', function(){ if (!els.filterShow.disabled) closeFilter(); });
+  els.emptyAction.addEventListener('click', function(e){
+    var b = e.target.closest('[data-act]'); if (!b) return;
+    clearFor(st, b.dataset.act);
+    if (!st.query) els.search.value = '';
+    render();
+  });
+  document.addEventListener('keydown', function(e){
+    if (e.key === 'Escape') { closeSort(); closeFilter(); }
+  });
+
+  render();
+  fit();
+})();
+</script>
+</div>
+</body>
+</html>
