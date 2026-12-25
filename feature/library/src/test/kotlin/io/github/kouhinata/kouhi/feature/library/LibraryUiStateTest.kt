@@ -268,6 +268,11 @@ class LibraryUiStateTest {
         assertNull(state.folderProgress)
         assertEquals(listOf(duplicate), state.duplicates)
 
+        state = state.folderImporting(total = 3)
+        assertEquals(3, state.folderProgress?.total)
+        state = state.folderProgressStopped()
+        assertNull(state.folderProgress)
+
         state = state.clearDuplicates().folderImporting(total = 2).folderProgressAt(1, 2, "b.pdf")
         assertEquals(50, state.folderProgress?.percent)
 

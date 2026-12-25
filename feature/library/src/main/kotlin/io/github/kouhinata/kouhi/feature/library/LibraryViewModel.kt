@@ -6,6 +6,7 @@ import androidx.lifecycle.viewModelScope
 import dagger.hilt.android.lifecycle.HiltViewModel
 import io.github.kouhinata.kouhi.core.database.GroupDao
 import io.github.kouhinata.kouhi.core.database.ItemDao
+import io.github.kouhinata.kouhi.core.documents.importing.failureFor
 import javax.inject.Inject
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CompletableDeferred
@@ -178,8 +179,8 @@ class LibraryViewModel @Inject constructor(
             var failures: List<ImportFailureItem> = emptyList()
             var skipped: List<FolderSkippedFile> = emptyList()
             try {
+                if (folderRunId == runId) _state.update { it.folderImportStarted() }
                 importQueue.withLock {
-                    if (folderRunId == runId) _state.update { it.folderImportStarted() }
                     try {
                         val entries = importer.scanFolder(treeUri)
                         ensureActive()
@@ -259,7 +260,9 @@ class LibraryViewModel @Inject constructor(
 
     /** Stops reading or importing the rest of the current folder (FR-002). */
     fun cancelFolderImport() {
-        folderJob?.cancel()
+        val job = folderJob ?: return
+        job.cancel()
+        _state.update { it.folderProgressStopped() }
     }
 
     fun dismissSkipped() {

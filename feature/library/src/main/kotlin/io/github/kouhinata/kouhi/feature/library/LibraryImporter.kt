@@ -116,7 +116,8 @@ class LibraryImporter @Inject constructor(
                 throw ImportProblemException(ImportFailure.PermissionDenied)
             } catch (error: Exception) {
                 throw ImportProblemException(ImportFailure.Unreadable(error.message))
-            } ?: throw ImportProblemException(ImportFailure.Unreadable(null))
+            }
+            if (cursor == null) throw ImportProblemException(ImportFailure.Unreadable(null))
             cursor.use { rows ->
                 val idColumn = rows.getColumnIndex(DocumentsContract.Document.COLUMN_DOCUMENT_ID)
                 val nameColumn = rows.getColumnIndex(DocumentsContract.Document.COLUMN_DISPLAY_NAME)
@@ -216,9 +217,10 @@ class LibraryImporter @Inject constructor(
             val location = if (options.readInPlace) entry.location else source.absolutePath
             val prepared = prepareDocument(source, entry.displayName, entry.mimeType, location)
             cover = prepared.cover
-            val now = System.currentTimeMillis()
-            val groupId = resolveGroupId(file.groupName, now)
+            ensureActive()
             val itemId = withContext(NonCancellable) {
+                val now = System.currentTimeMillis()
+                val groupId = resolveGroupId(file.groupName, now)
                 persistPrepared(prepared, updateId, now, groupId)
             }
             keptCopy = null
@@ -462,7 +464,9 @@ class LibraryImporter @Inject constructor(
         if (groupId == null) return
         try {
             groupDao.insertItemGroup(ItemGroupEntity(itemId = itemId, groupId = groupId))
-        } catch (_: Throwable) {
+        } catch (error: CancellationException) {
+            throw error
+        } catch (_: Exception) {
         }
     }
 

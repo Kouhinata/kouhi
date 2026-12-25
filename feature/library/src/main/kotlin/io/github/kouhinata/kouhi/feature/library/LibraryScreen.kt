@@ -26,8 +26,8 @@ import io.github.kouhinata.kouhi.core.design.R as DesignR
 import io.github.kouhinata.kouhi.core.documents.importing.message
 
 /**
- * Library list with import progress and plain failure reasons (FR-001).
- * Shows only what exists today: imported titles, the empty state and the failure notice.
+ * Library list with import progress and plain failure reasons (FR-001, FR-002).
+ * Shows imported titles with their group when they have one, the empty state and the failure notice.
  */
 @Composable
 fun LibraryScreen(
@@ -130,6 +130,7 @@ fun LibraryScreen(
                 KouhiLibraryRow(
                     title = item.title,
                     author = item.author,
+                    groupName = item.groupName,
                     kind = stringResource(item.kind.labelRes()),
                     format = item.format,
                     cover = cover,

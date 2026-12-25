@@ -1,5 +1,6 @@
 package io.github.kouhinata.kouhi
 
+import android.content.Intent
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.background
@@ -16,6 +17,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
@@ -30,10 +32,13 @@ import io.github.kouhinata.kouhi.core.design.KouhiTheme
 import io.github.kouhinata.kouhi.core.design.kouhiTopGround
 import io.github.kouhinata.kouhi.feature.library.AddSheet
 import io.github.kouhinata.kouhi.feature.library.DuplicatePromptSheet
+import io.github.kouhinata.kouhi.feature.library.FolderOptionsSheet
+import io.github.kouhinata.kouhi.feature.library.FolderProgressSheet
 import io.github.kouhinata.kouhi.feature.library.LibraryScreen
 import io.github.kouhinata.kouhi.feature.library.LibraryViewModel
+import io.github.kouhinata.kouhi.feature.library.SkippedFilesSheet
 
-/** App shell: masthead, the four destinations, the bottom navigation and the Add sheet. */
+/** App shell: masthead, the four destinations, the bottom navigation and the import sheets. */
 @Composable
 fun KouhiApp(
     selectedTab: KouhiTab,
@@ -42,12 +47,26 @@ fun KouhiApp(
     modifier: Modifier = Modifier,
 ) {
     val colors = KouhiTheme.colors
+    val context = LocalContext.current
     val libraryViewModel: LibraryViewModel = hiltViewModel()
     val libraryState by libraryViewModel.state.collectAsState()
     val picker = rememberLauncherForActivityResult(ActivityResultContracts.OpenMultipleDocuments()) { uris ->
         if (uris.isNotEmpty()) {
             onSelectTab(KouhiTab.Library)
             libraryViewModel.importFiles(uris)
+        }
+    }
+    val folderPicker = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocumentTree()) { uri ->
+        if (uri != null) {
+            try {
+                context.contentResolver.takePersistableUriPermission(
+                    uri,
+                    Intent.FLAG_GRANT_READ_URI_PERMISSION,
+                )
+            } catch (_: SecurityException) {
+            }
+            onSelectTab(KouhiTab.Library)
+            libraryViewModel.startFolderImport(uri)
         }
     }
     Box(modifier = modifier.fillMaxSize()) {
@@ -87,7 +106,19 @@ fun KouhiApp(
                     libraryViewModel.closeAddSheet()
                     picker.launch(arrayOf("*/*"))
                 },
+                onPickFolder = libraryViewModel::openFolderOptions,
                 onDismiss = libraryViewModel::closeAddSheet,
+            )
+        }
+        if (libraryState.showFolderOptions) {
+            FolderOptionsSheet(
+                options = libraryState.folderOptions,
+                onToggleKind = libraryViewModel::toggleFolderKind,
+                onStepMinimum = libraryViewModel::stepFolderMinimum,
+                onToggleReadInPlace = libraryViewModel::toggleFolderReadInPlace,
+                onSetGroups = libraryViewModel::setFolderGroups,
+                onChooseFolder = { folderPicker.launch(null) },
+                onDismiss = libraryViewModel::closeFolderOptions,
             )
         }
         if (libraryState.duplicates.isNotEmpty()) {
@@ -95,6 +126,18 @@ fun KouhiApp(
                 duplicates = libraryState.duplicates,
                 onSkip = libraryViewModel::skipDuplicates,
                 onUpdate = libraryViewModel::updateDuplicates,
+            )
+        }
+        libraryState.folderProgress?.let { progress ->
+            FolderProgressSheet(
+                progress = progress,
+                onCancel = libraryViewModel::cancelFolderImport,
+            )
+        }
+        libraryState.skippedReport?.let { report ->
+            SkippedFilesSheet(
+                report = report,
+                onDismiss = libraryViewModel::dismissSkipped,
             )
         }
     }

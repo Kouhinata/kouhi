@@ -186,6 +186,9 @@ data class LibraryUiState(
     fun showFolderDuplicates(duplicates: List<DuplicateImportItem>): LibraryUiState =
         copy(folderProgress = null, duplicates = duplicates)
 
+    /** Takes the progress sheet away at once when Cancel is tapped. */
+    fun folderProgressStopped(): LibraryUiState = copy(folderProgress = null)
+
     /** Shows determinate progress for the files that will be imported. */
     fun folderImporting(total: Int): LibraryUiState =
         copy(
