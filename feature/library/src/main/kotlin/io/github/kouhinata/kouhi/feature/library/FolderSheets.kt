@@ -23,6 +23,7 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.selection.selectable
+import androidx.compose.foundation.selection.selectableGroup
 import androidx.compose.foundation.selection.toggleable
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -176,20 +177,22 @@ fun FolderOptionsSheet(
                 title = stringResource(R.string.folder_subfolders_header),
                 caption = stringResource(R.string.folder_subfolders_caption),
             ) {
-                FolderRowDivider()
-                FolderRadioRow(
-                    title = stringResource(R.string.folder_groups_title),
-                    subtitle = stringResource(R.string.folder_groups_subtitle),
-                    selected = options.groupsFromSubfolders,
-                    onClick = { onSetGroups(true) },
-                )
-                FolderRowDivider()
-                FolderRadioRow(
-                    title = stringResource(R.string.folder_flat_title),
-                    subtitle = stringResource(R.string.folder_flat_subtitle),
-                    selected = !options.groupsFromSubfolders,
-                    onClick = { onSetGroups(false) },
-                )
+                Column(modifier = Modifier.selectableGroup()) {
+                    FolderRowDivider()
+                    FolderRadioRow(
+                        title = stringResource(R.string.folder_groups_title),
+                        subtitle = stringResource(R.string.folder_groups_subtitle),
+                        selected = options.groupsFromSubfolders,
+                        onClick = { onSetGroups(true) },
+                    )
+                    FolderRowDivider()
+                    FolderRadioRow(
+                        title = stringResource(R.string.folder_flat_title),
+                        subtitle = stringResource(R.string.folder_flat_subtitle),
+                        selected = !options.groupsFromSubfolders,
+                        onClick = { onSetGroups(false) },
+                    )
+                }
             }
         }
     }
