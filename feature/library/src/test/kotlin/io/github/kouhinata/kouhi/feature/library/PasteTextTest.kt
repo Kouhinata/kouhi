@@ -50,7 +50,8 @@ class PasteTextTest {
             pasteTitleFromDraft("", " \nMy   Winter\tLetters\nsecond line"),
         )
         assertEquals("Winter Letters", pasteTitleFromDraft("", "\r\n\r\n  Winter Letters  \r\nDears"))
-        assertEquals("Winter Letters", pasteTitleFromDraft("", "first\nsecond".replace('\n', '\r')))
+        assertEquals("first", pasteTitleFromDraft("", "first\nsecond".replace('\n', '\r')))
+        assertEquals("Winter Letters", pasteTitleFromDraft("", "\r \r\n  Winter Letters  \rsecond"))
     }
 
     @Test

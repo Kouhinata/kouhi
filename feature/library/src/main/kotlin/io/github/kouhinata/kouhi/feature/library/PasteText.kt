@@ -27,7 +27,8 @@ internal fun pasteTitleInput(title: String): String =
 internal fun pasteTitleFromDraft(title: String, text: String): String {
     val typed = pasteTitleInput(title).trim()
     if (typed.isNotEmpty()) return typed
-    return text.lineSequence().map { it.trim() }.firstOrNull { it.isNotEmpty() }.orEmpty()
+    val lines = text.replace("\r\n", "\n").replace('\r', '\n').lineSequence()
+    return lines.map { it.trim() }.firstOrNull { it.isNotEmpty() }.orEmpty()
 }
 
 /** Any character in Title or Text means closing asks before dropping the draft. */
