@@ -488,8 +488,8 @@ private fun DiscardTextDialog(
     ) {
         Column(
             modifier = Modifier
-                .fillMaxWidth()
                 .widthIn(max = 320.dp)
+                .fillMaxWidth()
                 .shadow(
                     elevation = 18.dp,
                     shape = shape,

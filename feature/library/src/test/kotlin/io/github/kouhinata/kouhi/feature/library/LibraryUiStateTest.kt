@@ -417,6 +417,12 @@ class LibraryUiStateTest {
         assertEquals(draft.pasteText, failed.pasteText)
         assertTrue(failed.showPasteSheet)
 
+        val discarded = failed.requestClosePaste().discardPaste()
+        assertFalse(discarded.showPasteSheet)
+        assertEquals("", discarded.pasteTitle)
+        assertEquals("", discarded.pasteText)
+        assertTrue(discarded.failures.isEmpty())
+
         state = state.pasteImportSkipped()
         assertFalse(state.pasteImporting)
         assertEquals(draft.pasteTitle, state.pasteTitle)

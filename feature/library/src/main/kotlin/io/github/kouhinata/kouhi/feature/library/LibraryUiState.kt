@@ -234,6 +234,7 @@ data class LibraryUiState(
         pasteDiscardOpen = false,
         pasteImporting = false,
         pasteClipboardProblem = null,
+        failures = emptyList(),
     )
 
     /** A paste import starts: no second tap while it runs and earlier failure notices clear. */
