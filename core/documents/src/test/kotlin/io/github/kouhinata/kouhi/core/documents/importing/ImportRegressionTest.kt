@@ -63,5 +63,10 @@ class ImportRegressionTest {
         assertEquals("Caf\u00e9 baru", FormatInspector.inspect(page, "p.mhtml").title)
     }
 
+    @Test fun titleSpacingInsideALineIsKept() {
+        val page = file("s.html", "<title>\n  Two  spaces\n  here </title>")
+        assertEquals("Two  spaces here", FormatInspector.inspect(page, "s.html").title)
+    }
+
     private fun file(name: String, text: String): File = folder.newFile(name).apply { writeText(text) }
 }

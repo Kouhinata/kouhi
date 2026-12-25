@@ -19,6 +19,8 @@ import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.LazyListScope
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -45,7 +47,8 @@ import androidx.compose.ui.unit.sp
 /**
  * Bottom sheet over a scrim: 14dp top corners, sheet gradient, handle, display title,
  * italic subtitle and a 48dp close button. Content scrolls inside when it grows tall;
- * an optional footer stays pinned under the scrolling body.
+ * an optional footer stays pinned under the scrolling body. A long list goes in [lazyContent],
+ * which replaces [content] and only composes the rows on screen.
  */
 @Composable
 fun KouhiSheet(
@@ -57,7 +60,8 @@ fun KouhiSheet(
     showClose: Boolean = true,
     dismissOnScrim: Boolean = true,
     footer: (@Composable ColumnScope.() -> Unit)? = null,
-    content: @Composable ColumnScope.() -> Unit,
+    lazyContent: (LazyListScope.() -> Unit)? = null,
+    content: @Composable ColumnScope.() -> Unit = {},
 ) {
     val colors = KouhiTheme.colors
     val gradients = KouhiTheme.gradients
@@ -145,19 +149,28 @@ fun KouhiSheet(
                 }
             }
             val pinnedFooter = footer
-            Column(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .then(
-                        if (pinnedFooter != null) {
-                            Modifier.weight(1f, fill = false)
-                        } else {
-                            Modifier
-                        },
-                    )
-                    .verticalScroll(rememberScrollState()),
-                content = content,
-            )
+            if (lazyContent != null) {
+                LazyColumn(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .weight(1f, fill = false),
+                    content = lazyContent,
+                )
+            } else {
+                Column(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .then(
+                            if (pinnedFooter != null) {
+                                Modifier.weight(1f, fill = false)
+                            } else {
+                                Modifier
+                            },
+                        )
+                        .verticalScroll(rememberScrollState()),
+                    content = content,
+                )
+            }
             if (pinnedFooter != null) {
                 Box(
                     modifier = Modifier

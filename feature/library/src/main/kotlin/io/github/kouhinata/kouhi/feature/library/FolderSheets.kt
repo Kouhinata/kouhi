@@ -22,6 +22,7 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.widthIn
+import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.selection.selectable
 import androidx.compose.foundation.selection.selectableGroup
 import androidx.compose.foundation.selection.toggleable
@@ -38,7 +39,12 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.drawBehind
+import androidx.compose.ui.geometry.CornerRadius
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.ColorFilter
+import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.platform.LocalResources
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
@@ -50,6 +56,7 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import io.github.kouhinata.kouhi.core.design.KouhiCtaButton
@@ -304,26 +311,63 @@ fun SkippedFilesSheet(
                 modifier = Modifier.fillMaxWidth(),
             )
         },
-    ) {
-        Column(
-            modifier = Modifier
-                .fillMaxWidth()
-                .padding(top = 2.dp, bottom = 12.dp),
-            verticalArrangement = Arrangement.spacedBy(12.dp),
-        ) {
-            for (group in report.groups) {
-                FolderGroupCard(
-                    title = skippedReasonTitle(group.reason),
-                    caption = skippedGroupCaption(group),
-                ) {
-                    for (fileName in group.files) {
+        lazyContent = {
+            report.groups.forEachIndexed { index, group ->
+                item(key = "skipped-header-${group.reason}") {
+                    Column(
+                        modifier = Modifier.folderCardSlice(
+                            first = true,
+                            last = group.files.isEmpty(),
+                            gapAbove = if (index == 0) 2.dp else 12.dp,
+                        ),
+                    ) {
+                        FolderCardHeader(
+                            title = skippedReasonTitle(group.reason),
+                            caption = skippedGroupCaption(group),
+                        )
+                    }
+                }
+                itemsIndexed(group.files, key = { row, _ -> "skipped-${group.reason}-$row" }) { row, fileName ->
+                    Column(
+                        modifier = Modifier.folderCardSlice(
+                            first = false,
+                            last = row == group.files.lastIndex,
+                        ),
+                    ) {
                         FolderRowDivider()
                         SkippedFileRow(fileName)
                     }
                 }
             }
+            item(key = "skipped-end") { Spacer(Modifier.height(12.dp)) }
+        },
+    )
+}
+
+/** One lazy row's part of a group card, so a long card looks whole without composing every row. */
+@Composable
+private fun Modifier.folderCardSlice(first: Boolean, last: Boolean, gapAbove: Dp = 0.dp): Modifier {
+    val colors = KouhiTheme.colors
+    val top = if (first) 6.dp else 0.dp
+    val bottom = if (last) 6.dp else 0.dp
+    return fillMaxWidth()
+        .padding(start = 16.dp, end = 16.dp, top = gapAbove)
+        .clip(RoundedCornerShape(topStart = top, topEnd = top, bottomEnd = bottom, bottomStart = bottom))
+        .background(colors.card)
+        .drawBehind {
+            val stroke = 1.dp.toPx()
+            val radius = 6.dp.toPx()
+            // Edges shared with the next slice are pushed outside the clip.
+            val y = if (first) stroke / 2 else -radius * 2
+            val end = if (last) size.height - stroke / 2 else size.height + radius * 2
+            drawRoundRect(
+                color = colors.lineSoft,
+                topLeft = Offset(stroke / 2, y),
+                size = Size(size.width - stroke, end - y),
+                cornerRadius = CornerRadius(radius),
+                style = Stroke(stroke),
+            )
         }
-    }
 }
 
 @Composable
@@ -342,27 +386,33 @@ private fun FolderGroupCard(
             .background(colors.card)
             .border(1.dp, colors.lineSoft, shape),
     ) {
-        Row(
-            modifier = Modifier
-                .fillMaxWidth()
-                .padding(start = 13.dp, end = 13.dp, top = 9.dp, bottom = 7.dp),
-            verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.spacedBy(8.dp),
-        ) {
-            KouhiText(
-                text = title,
-                style = KouhiType.label,
-                color = colors.goldHi,
-            )
-            KouhiText(
-                text = caption,
-                style = KouhiType.captionItalic.copy(lineHeight = 14.375.sp),
-                color = colors.muted,
-                modifier = Modifier.weight(1f),
-                textAlign = TextAlign.End,
-            )
-        }
+        FolderCardHeader(title = title, caption = caption)
         content()
+    }
+}
+
+@Composable
+private fun FolderCardHeader(title: String, caption: String) {
+    val colors = KouhiTheme.colors
+    Row(
+        modifier = Modifier
+            .fillMaxWidth()
+            .padding(start = 13.dp, end = 13.dp, top = 9.dp, bottom = 7.dp),
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(8.dp),
+    ) {
+        KouhiText(
+            text = title,
+            style = KouhiType.label,
+            color = colors.goldHi,
+        )
+        KouhiText(
+            text = caption,
+            style = KouhiType.captionItalic.copy(lineHeight = 14.375.sp),
+            color = colors.muted,
+            modifier = Modifier.weight(1f),
+            textAlign = TextAlign.End,
+        )
     }
 }
 

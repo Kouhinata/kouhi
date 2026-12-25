@@ -80,8 +80,9 @@ internal fun decodeBase64(text: String): ByteArray? = try {
     null
 }
 
-internal fun collapseWhitespace(text: String?): String? =
-    text?.replace(Regex("\\s+"), " ")?.trim()?.takeIf { it.isNotEmpty() }
+/** Joins wrapped lines and trims the ends; spacing inside a line stays as written (K-04). */
+internal fun unwrapLines(text: String?): String? =
+    text?.replace(Regex("[ \\t]*[\\r\\n]+[ \\t]*"), " ")?.trim()?.takeIf { it.isNotEmpty() }
 
 /** Identifies the image container from its first bytes; SVG and unknown data return null. */
 internal fun sniffImage(bytes: ByteArray): String? {

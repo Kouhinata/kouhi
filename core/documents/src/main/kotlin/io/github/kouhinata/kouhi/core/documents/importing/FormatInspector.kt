@@ -170,7 +170,7 @@ object FormatInspector {
 
     private fun Document.firstText(localName: String): String? =
         elementsByLocalName(localName).asSequence()
-            .mapNotNull { collapseWhitespace(it.textContent) }
+            .mapNotNull { unwrapLines(it.textContent) }
             .firstOrNull()
 
     /**
@@ -401,7 +401,7 @@ object FormatInspector {
             val hasMobiHeader = record0.size >= 20 && ascii(record0, 16, 4) == "MOBI"
             if (!hasMobiHeader) {
                 if (typeCreator == "TEXtREAd") {
-                    ImportMetadata(title = collapseWhitespace(palmName))
+                    ImportMetadata(title = unwrapLines(palmName))
                 } else {
                     damaged(name)
                 }
@@ -458,7 +458,7 @@ object FormatInspector {
             }
             val title = exthTitle?.takeIf { it.isNotBlank() }
                 ?: headerTitle?.takeIf { it.isNotBlank() }
-                ?: collapseWhitespace(palmName)
+                ?: unwrapLines(palmName)
             var cover: Pair<ByteArray, String?>? = null
             val offset = coverOffset
             if (offset != null && offset >= 0L && offset != 0xFFFFFFFFL) {
@@ -500,7 +500,7 @@ object FormatInspector {
         }
 
     private fun decodePalmText(bytes: ByteArray, offset: Int, length: Int, charset: Charset): String? =
-        collapseWhitespace(String(bytes, offset, length, charset).replace("\u0000", " "))
+        unwrapLines(String(bytes, offset, length, charset).replace("\u0000", " "))
 
     private fun exthInt(bytes: ByteArray, offset: Int, length: Int): Long? {
         if (length <= 0 || length > 8) return null
@@ -518,14 +518,14 @@ object FormatInspector {
         val bytes = readFileBytes(file, MAX_FB2_BYTES, format)
         val document = parseXmlOrDamaged(bytes, format)
         val titleInfo = document.documentElement.firstByLocalName("title-info")
-        val title = titleInfo?.firstByLocalName("book-title")?.textContent?.let { collapseWhitespace(it) }
+        val title = titleInfo?.firstByLocalName("book-title")?.textContent?.let { unwrapLines(it) }
         val author = titleInfo?.firstByLocalName("author")?.let { authorElement ->
             val parts = listOf("first-name", "middle-name", "last-name")
                 .mapNotNull { name ->
-                    authorElement.firstByLocalName(name)?.textContent?.let { collapseWhitespace(it) }
+                    authorElement.firstByLocalName(name)?.textContent?.let { unwrapLines(it) }
                 }
             parts.joinToString(" ").takeIf { it.isNotBlank() }
-                ?: authorElement.firstByLocalName("nickname")?.textContent?.let { collapseWhitespace(it) }
+                ?: authorElement.firstByLocalName("nickname")?.textContent?.let { unwrapLines(it) }
         }
         var cover: Pair<ByteArray, String?>? = null
         val coverpage = titleInfo?.firstByLocalName("coverpage")
@@ -671,7 +671,7 @@ object FormatInspector {
         }
         val match = HTML_TITLE.find(String(bytes, charset)) ?: return null
         val text = HTML_TAG.replace(match.groupValues[1], "")
-        return collapseWhitespace(decodeHtmlEntities(text))
+        return unwrapLines(decodeHtmlEntities(text))
     }
 
     private fun decodeHtmlEntities(text: String): String {
