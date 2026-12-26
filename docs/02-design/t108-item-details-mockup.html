@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Kouhi · T-108 item details mockup for approval</title>
+<title>Kouhi · T-108 item details mockup</title>
 <style>
 /* ===== Tokens: copied from docs/02-design/tokens.css (Direction D · Impression, approved) ===== */
 :root,[data-theme="dark"]{
@@ -149,8 +149,10 @@ h1{font:500 clamp(32px,5vw,48px)/1.02 var(--font-display);letter-spacing:var(--l
 .bnadd span{width:52px;height:52px;border-radius:50%;display:grid;place-items:center;background:var(--grad-gold);color:var(--gold-ink);box-shadow:var(--shadow-gold)}
 .bnadd .ic{width:22px;height:22px;stroke-width:2}
 
-/* ===== Select mode (approved T-107/T-110 base) ===== */
+/* ===== Select mode (approved T-107/T-110 base; T-108 adds Details and large-font stacks) ===== */
 .selbar{display:flex;align-items:center;gap:4px;padding:2px 6px;flex:none;border-bottom:1px solid var(--line-soft)}
+.selbar-top{display:flex;align-items:center;gap:4px;flex:1;min-width:0}
+.selbar-actions{display:flex;align-items:center;gap:2px;flex:none}
 .selbar .ibtn{border-radius:var(--r-full)}
 .selcount{flex:1;min-width:0;padding-left:6px}
 .selcount b{display:block;font:600 var(--fs-body)/1.25 var(--font-serif);color:var(--text)}
@@ -175,10 +177,10 @@ h1{font:500 clamp(32px,5vw,48px)/1.02 var(--font-display);letter-spacing:var(--l
 .selrow[aria-checked="true"] .cbx{background:var(--verm-bright);border-color:var(--verm-bright);color:#07130F}
 .selrow[aria-checked="true"] .cbx .ic{opacity:1}
 .selbottom{flex:none;z-index:15;background:var(--grad-panel);border-top:1px solid var(--line);padding:8px 8px 22px}
-.selinfo{display:flex;align-items:center;gap:8px;padding:0 8px 6px;min-height:26px}
+.selinfo{display:flex;align-items:center;gap:8px;padding:0 0 6px 8px;min-height:26px}
 .selinfo.has-details{min-height:48px;padding-right:0}
+.selinfo .hintrow{display:flex;align-items:center;gap:8px;flex:1;min-width:0}
 .selinfo .ic{width:15px;height:15px;color:var(--gold);flex:none}
-.selinfo.has-details .ic{margin-top:0}
 .selhint{flex:1;min-width:0;font:italic 400 var(--fs-caption)/1.35 var(--font-serif);color:var(--muted);margin:0}
 .selinfo .details{flex:none;padding:0 8px}
 .selactions{display:grid;grid-template-columns:repeat(5,1fr);gap:2px}
@@ -220,6 +222,22 @@ h1{font:500 clamp(32px,5vw,48px)/1.02 var(--font-display);letter-spacing:var(--l
 .fs2 .dfact{padding:12px 12px 14px}
 .fs2 .dlabel{font-size:23px;line-height:1.25}
 .fs2 .dvalue{font-size:28px;line-height:1.4}
+/* Select mode at font scale 2.0: actions move to their own rows so nothing cramps */
+.fs2 .selbar{flex-direction:column;align-items:stretch;gap:0}
+.fs2 .selbar-top{flex:none}
+.fs2 .selbar-actions{justify-content:flex-end}
+.fs2 .selcount b{font-size:30px;line-height:1.25}
+.fs2 .selcount span{font-size:23px;line-height:1.3;margin-top:2px}
+.fs2 .txtbtn{font-size:25px}
+.fs2 .selrow{min-height:66px}
+.fs2 .selrow .sb b{font-size:25px;line-height:1.25}
+.fs2 .selrow .sb span{font-size:23px;line-height:1.3}
+.fs2 .selinfo{flex-direction:column;align-items:stretch;gap:0;padding:0 0 4px 8px;min-height:0}
+.fs2 .selinfo .hintrow{align-items:flex-start}
+.fs2 .selinfo .hintrow .ic{margin-top:6px}
+.fs2 .selhint{font-size:23px;line-height:1.35}
+.fs2 .selinfo .details{align-self:flex-end;margin-top:2px}
+.fs2 .sact{height:auto;min-height:56px;font-size:21px}
 
 /* ===== Approval notes ===== */
 .notes{max-width:960px;margin:36px auto 0;padding:20px 22px 8px;border:1px solid var(--line-soft);border-radius:var(--r-m);background:var(--card);box-shadow:var(--shadow-panel)}
@@ -295,9 +313,9 @@ h1{font:500 clamp(32px,5vw,48px)/1.02 var(--font-display);letter-spacing:var(--l
 <div class="page">
   <header class="head">
     <div>
-      <div class="kicker"><svg class="kmark" aria-hidden="true"><use href="#logo-mark"/></svg>Kouhi · T-108 mockup for approval</div>
+      <div class="kicker"><svg class="kmark" aria-hidden="true"><use href="#logo-mark"/></svg>Kouhi · T-108 item details mockup</div>
       <h1>Item details</h1>
-      <p class="tagline">Tap any library row to see the full stored information for that title, or select one title in Select mode and tap Details. Seven screens cover both entries, all eight FR-006 fields, a pasted text with missing fields left out, and long values at font scale 2.0. No Open or Download action appears yet. Switch the theme to check both sides.</p>
+      <p class="tagline">Tap any library row to see the full stored information for that title, or select one title in Select mode and tap Details. Eight screens cover both entries, all eight FR-006 fields, a pasted text with missing fields left out, Location as “Inside Kouhi” for Kouhi-owned copies versus a decoded readable path for read-in-place files, and long values plus Select mode at font scale 2.0. No Open or Download action appears yet. Switch the theme to check both sides.</p>
     </div>
     <div class="headside">
       <div class="themeswitch" role="group" aria-label="Preview theme">
@@ -325,7 +343,7 @@ h1{font:500 clamp(32px,5vw,48px)/1.02 var(--font-display);letter-spacing:var(--l
         <div class="libslot" data-lib="default"></div>
         <div data-detail="full"></div>
       </div></div>
-      <p class="caption"><b>2 · Details sheet, all fields.</b> The approved bottom-sheet style over the Library: handle, “Title details”, italic “From your library”, 48dp close and a scrollable body. Title and author open the sheet; the facts card lists the other required fields in T-108 order: Format, Size, Location, Source, Added, Progress. Eight of eight FR-006 fields appear. No footer, no Open, Continue or Download. X, scrim and Back close.</p>
+      <p class="caption"><b>2 · Details sheet, all fields.</b> The approved bottom-sheet style over the Library: handle, “Title details”, italic “From your library”, 48dp close and a scrollable body. Title and author open the sheet; the facts card lists the other required fields in T-108 order: Format, Size, Location, Source, Added, Progress. Eight of eight FR-006 fields appear. This title is a Kouhi-owned copy, so Location reads “Inside Kouhi” instead of an internal path. No footer, no Open, Continue or Download. X, scrim and Back close.</p>
     </section>
 
     <!-- ===== 3 · Select mode, one selected ===== -->
@@ -354,27 +372,36 @@ h1{font:500 clamp(32px,5vw,48px)/1.02 var(--font-display);letter-spacing:var(--l
         <div class="libslot" data-lib="default"></div>
         <div data-detail="pasted"></div>
       </div></div>
-      <p class="caption"><b>5 · Pasted text, missing fields left out.</b> “Harbor Notes” has no author, no source and no progress record. Its sheet shows only what exists: title, TXT, 1.2 KB, the saved .txt location, and the added date. Author byline, Source and Progress are absent — no “Unknown”, dash or empty row.</p>
+      <p class="caption"><b>5 · Pasted text, missing fields left out.</b> “Harbor Notes” has no author, no source and no progress record. Its sheet shows only what exists: title, TXT, 1.2 KB, “Inside Kouhi” (a saved .txt copy), and the added date. Author byline, Source and Progress are absent — no “Unknown”, dash or empty row. Unit tests cover Source and Progress omission.</p>
     </section>
 
-    <!-- ===== 6 · Long values at font scale 2.0 (top) ===== -->
+    <!-- ===== 6 · Select mode at font scale 2.0 ===== -->
+    <section class="frame">
+      <div class="phone-wrap"><div class="phone fs2" aria-label="Select mode with one title selected at font scale 2.0, showing the Details action on its own row">
+        <div class="status" data-status></div>
+        <div class="libpage" data-select="glass"></div>
+      </div></div>
+      <p class="caption"><b>6 · Select mode at font scale 2.0.</b> The Details action stays visible and reachable at 2.0. Select all and Clear move to their own row under the title, the hint keeps the full panel width, and Details sits on its own row above the unchanged five action buttons. Nothing clips, wraps mid-word or squeezes the other actions.</p>
+    </section>
+
+    <!-- ===== 7 · Long values at font scale 2.0 (top) ===== -->
     <section class="frame">
       <div class="phone-wrap"><div class="phone fs2" aria-label="Title details sheet with long values at font scale 2.0, top of the sheet">
         <div class="status" data-status></div>
         <div class="libslot" data-lib="default"></div>
         <div data-detail="long" data-scroll="top"></div>
       </div></div>
-      <p class="caption"><b>6 · Long values at font scale 2.0 (top).</b> Long title and author wrap; the folder read-in-place SAF content:// URI, long source name and all labels wrap anywhere inside the facts card. Header and close stay visible while the body scrolls; nothing is ellipsized or clipped.</p>
+      <p class="caption"><b>7 · Long values at font scale 2.0 (top).</b> Long title and author wrap; the read-in-place Location is the decoded readable path (Books/Anthologies/The Cartographer’s Daughter…epub, never content:// or %-encoding), and the long source name wraps too. Header and close stay visible while the body scrolls; nothing is ellipsized or clipped.</p>
     </section>
 
-    <!-- ===== 7 · Long values at font scale 2.0 (scrolled) ===== -->
+    <!-- ===== 8 · Long values at font scale 2.0 (scrolled) ===== -->
     <section class="frame">
       <div class="phone-wrap"><div class="phone fs2" aria-label="Title details sheet with long values at font scale 2.0, scrolled to the end">
         <div class="status" data-status></div>
         <div class="libslot" data-lib="default"></div>
         <div data-detail="long" data-scroll="bottom"></div>
       </div></div>
-      <p class="caption"><b>7 · Same sheet at font scale 2.0, scrolled to the end.</b> Location, Source, Added and Progress are all reachable by scrolling; the progress bar sits beside 37% and the card stays one column, so every value keeps the full sheet width.</p>
+      <p class="caption"><b>8 · Same sheet at font scale 2.0, scrolled to the end.</b> Location, Source, Added and Progress are all reachable by scrolling; the progress bar sits beside 37% and the card stays one column, so every value keeps the full sheet width.</p>
     </section>
   </main>
 
@@ -383,14 +410,15 @@ h1{font:500 clamp(32px,5vw,48px)/1.02 var(--font-display);letter-spacing:var(--l
     <ul>
       <li><b>Two entry points.</b> Tapping any library row opens its details sheet. In Select mode, a “Details” text action appears at the right of the hint line only when exactly one title is selected; it opens the same sheet. It is hidden at 0 and at 2+ selected. The five action buttons below stay unchanged with their 48dp targets.</li>
       <li><b>Sheet, not a page.</b> Reuses the approved bottom sheet: handle, display heading, italic subtitle, 48dp close, scrollable body and the same scrim. No footer and no Open, Continue or Download buttons in T-108. X, scrim and Back close; viewing changes nothing.</li>
-      <li><b>The eight fields.</b> Title and, when present, author (“by …”) open the sheet. A facts card then shows Format (stored code, uppercase), Size (human-readable), Location (exact stored path or content URI), Source (stored source name), Added (stored added date and time) and Progress (whole percent with bar). Title and author are not repeated as rows.</li>
-      <li><b>No data, no row.</b> Author, format, size, location, source and progress are each left out when absent or blank: no “Unknown”, dash, empty row or hidden duplicate. Title and Added always have stored values. A stored 0% progress is data and shows “0%”; only a missing progress record omits the row. The card closes up naturally when fields are missing.</li>
-      <li><b>Formatting.</b> Size uses 1024-based units: “640 B” below 1 KB, then KB, MB or GB with one decimal (1.8 MB, 1.2 KB, 12.4 MB). Format is the stored code uppercased (EPUB, TXT, CBZ). Location is shown in full, never shortened. Added is formatted in the device language and time zone with date and time, because both are stored. Progress is the stored fraction rounded to a whole percent from 0 to 100.</li>
-      <li><b>Long text and font 2.0.</b> Title, byline, path/URI and source wrap anywhere; labels stay intact and values keep the full width. At font scale 2.0 text doubles and the sheet body scrolls; the header and close stay pinned. Light and dark both use the same approved tokens.</li>
+      <li><b>The eight fields.</b> Title and, when present, author (“by …”) open the sheet. A facts card then shows Format (stored code, uppercase), Size (human-readable), Location (see below), Source (stored source name), Added (stored added date and time) and Progress (whole percent with bar). Title and author are not repeated as rows.</li>
+      <li><b>Location stays readable.</b> A file Kouhi copied into its own storage (picked file copy or pasted text) shows “Inside Kouhi” — never the internal app path. A file read in place from a chosen folder shows the decoded readable path from its document id, e.g. “Books/Anthologies/The Cartographer’s Daughter….epub”, with percent-encoding decoded; never “content://”, “%2F”, “%20” or an internal /data path.</li>
+      <li><b>No data, no row.</b> Author, format, size, location, source and progress are each left out when absent or blank: no “Unknown”, dash, empty row or hidden duplicate. Title and Added always have stored values. A stored 0.0 progress is data and shows “0%” with an empty bar; only a missing progress row (or null percent) omits Progress. Source and Progress omission are each covered by unit tests. The card closes up naturally when fields are missing.</li>
+      <li><b>Formatting.</b> Size uses 1024-based units: “640 B” below 1 KB, then KB, MB or GB with one decimal (1.2 KB, 1.8 MB, 12.4 MB). Format is the stored code uppercased (EPUB, TXT, CBZ). Added is formatted in the device language and time zone with date and time, because both are stored. Progress is the stored fraction rounded to a whole percent from 0 to 100.</li>
+      <li><b>Long text and font 2.0.</b> Title, byline, readable path and source wrap anywhere; labels stay intact and values keep the full width. At font scale 2.0 text doubles and the sheet body scrolls; the header and close stay pinned. In Select mode at font scale 2.0, Select all/Clear move to their own row under the title count, the hint keeps full width and Details sits on its own row, so the five action buttons and Details stay readable and reachable. Light and dark both use the same approved tokens.</li>
       <li><b>Scope kept.</b> Only the T-108 fields appear. Cover, other titles, group, status, tags, synopsis, chapter/episode list, and Open/Continue/Download come with their own tasks. No schema change is planned; the detail view reads existing item, source and progress columns.</li>
       <li><b>Copy and semantics.</b> The sheet has no counts or plural strings. The close button is labelled “Close title details” for screen readers, and the sheet heading is “Title details”. Values are read-only text.</li>
     </ul>
-    <p class="ask">Ask: approve this T-108 mockup (bottom-sheet details opened from a library row and from Select mode with one title selected; missing fields omitted; no Open or Download action yet) so it can be implemented?</p>
+    <p class="ask">Approved with changes on 2026-12-26: Location shows “Inside Kouhi” for Kouhi-owned copies and a decoded readable path for read-in-place files; Select mode at font scale 2.0 added with Details on its own row so nothing is cramped; Source and Progress omission covered by unit tests.</p>
   </section>
 </div>
 
@@ -414,7 +442,7 @@ h1{font:500 clamp(32px,5vw,48px)/1.02 var(--font-display);letter-spacing:var(--l
       author:'Ilse Marchetti',
       format:'EPUB',
       size:'1.8 MB',
-      location:'/data/user/0/io.github.kouhinata.kouhi/files/imports/9a4c2e71-8b13-4f60-a8e2-3c9d71b0c2a4.epub',
+      location:'Inside Kouhi',
       source:'Golden Grove Books',
       added:'14 Dec 2026, 09:41',
       progress:62
@@ -424,7 +452,7 @@ h1{font:500 clamp(32px,5vw,48px)/1.02 var(--font-display);letter-spacing:var(--l
       author:null,
       format:'TXT',
       size:'1.2 KB',
-      location:'/data/user/0/io.github.kouhinata.kouhi/files/imports/8c52d0f4-1db9-4e8a-97c6-47f4e0b1a2c3.txt',
+      location:'Inside Kouhi',
       source:null,
       added:'23 Dec 2026, 18:02',
       progress:null
@@ -434,7 +462,7 @@ h1{font:500 clamp(32px,5vw,48px)/1.02 var(--font-display);letter-spacing:var(--l
       author:'Alexandria Bartholomew-Wintersmith and Maximilian de la Cruz',
       format:'EPUB',
       size:'12.4 MB',
-      location:'content://com.android.externalstorage.documents/tree/primary%3ABooks/document/primary%3ABooks%2FAnthologies%2FThe%20Cartographer%27s%20Daughter%20Who%20Crossed%20the%20Nine%20Tides%20of%20Sora%20and%20Never%20Came%20Home.epub',
+      location:'Books/Anthologies/The Cartographer’s Daughter Who Crossed the Nine Tides of Sora and Never Came Home.epub',
       source:'The International Cooperative Catalogue of Public-Domain Literature and Long-Form Serials',
       added:'26 Dec 2026, 09:41',
       progress:37
@@ -536,16 +564,22 @@ h1{font:500 clamp(32px,5vw,48px)/1.02 var(--font-display);letter-spacing:var(--l
   function selectMarkup(selectedKey){
     var rows = ITEMS.map(function(it){ return selectRowMarkup(it, it.key === selectedKey); }).join('');
     return '<div class="selbar">' +
-        '<button class="ibtn" type="button" aria-label="Exit select mode"><svg class="ic" aria-hidden="true"><use href="#ic-close"/></svg></button>' +
-        '<div class="selcount"><b>1 selected</b><span>Tap a row to change</span></div>' +
-        '<button class="txtbtn" type="button">Select all</button>' +
-        '<button class="txtbtn" type="button">Clear</button>' +
+        '<div class="selbar-top">' +
+          '<button class="ibtn" type="button" aria-label="Exit select mode"><svg class="ic" aria-hidden="true"><use href="#ic-close"/></svg></button>' +
+          '<div class="selcount"><b>1 selected</b><span>Tap a row to change</span></div>' +
+        '</div>' +
+        '<div class="selbar-actions">' +
+          '<button class="txtbtn" type="button">Select all</button>' +
+          '<button class="txtbtn" type="button">Clear</button>' +
+        '</div>' +
       '</div>' +
       '<div class="selrows">' + rows + '</div>' +
       '<div class="selbottom">' +
         '<div class="selinfo has-details">' +
-          '<svg class="ic" aria-hidden="true"><use href="#ic-info"/></svg>' +
-          '<p class="selhint">1 title selected. Choose an action below.</p>' +
+          '<div class="hintrow">' +
+            '<svg class="ic" aria-hidden="true"><use href="#ic-info"/></svg>' +
+            '<p class="selhint">1 title selected. Choose an action below.</p>' +
+          '</div>' +
           '<button class="txtbtn details" type="button">Details</button>' +
         '</div>' +
         '<div class="selactions">' +
