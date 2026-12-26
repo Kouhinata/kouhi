@@ -2,6 +2,7 @@ package io.github.kouhinata.kouhi.core.documents.importing
 
 import java.io.ByteArrayOutputStream
 import java.io.File
+import java.nio.charset.Charset
 import java.util.Base64
 import java.util.Locale
 import java.util.zip.ZipEntry
@@ -273,6 +274,18 @@ class FormatInspectorTest {
         val metadata = FormatInspector.inspect(zipFile("noinfo.cbz", entries), "noinfo.cbz")
         assertNull(metadata.title)
         assertEquals("image/jpeg", metadata.coverMime)
+    }
+
+    @Test fun cbzShiftJisEntryNamesFallBackFromUtf8() {
+        val target = temp.newFile("shiftjis.cbz")
+        ZipOutputStream(target.outputStream(), Charset.forName("Shift_JIS")).use { zip ->
+            zip.putNextEntry(ZipEntry("第1話.jpg"))
+            zip.write(jpegBytes(9))
+            zip.closeEntry()
+        }
+        val metadata = FormatInspector.inspect(target, "shiftjis.cbz")
+        assertEquals("image/jpeg", metadata.coverMime)
+        assertArrayEquals(jpegBytes(9), metadata.coverBytes!!)
     }
 
     @Test fun cbzFailures() {

@@ -6,6 +6,7 @@ import java.io.IOException
 import java.io.InputStream
 import java.io.RandomAccessFile
 import java.io.StringReader
+import java.nio.charset.Charset
 import java.util.Base64
 import java.util.Locale
 import java.util.zip.ZipEntry
@@ -285,11 +286,33 @@ internal fun readZipEntry(zip: ZipFile, entry: ZipEntry, limit: Int): ByteArray?
     }
 }
 
-internal fun openZipOrDamaged(file: File, format: String): ZipFile = try {
-    ZipFile(file)
-} catch (_: IOException) {
+/**
+ * Opens a zip, retrying legacy character sets when a CEN entry name is not valid UTF-8
+ * (T-111 F-02). The first attempt is the platform default; fallbacks cover common
+ * non-UTF-8 names from Windows and East Asian archive tools.
+ */
+internal fun openZipOrDamaged(file: File, format: String): ZipFile {
+    try {
+        return ZipFile(file)
+    } catch (_: IOException) {
+    } catch (_: IllegalArgumentException) {
+    }
+    for (charsetName in ZIP_FALLBACK_CHARSETS) {
+        val charset = try {
+            Charset.forName(charsetName)
+        } catch (_: Exception) {
+            continue
+        }
+        try {
+            return ZipFile(file, charset)
+        } catch (_: IOException) {
+        } catch (_: IllegalArgumentException) {
+        }
+    }
     damaged(format)
 }
+
+private val ZIP_FALLBACK_CHARSETS = listOf("Shift_JIS", "GB18030", "Big5", "EUC-KR", "windows-1252")
 
 internal fun parseXmlOrDamaged(bytes: ByteArray, format: String): Document = try {
     SafeXml.parse(bytes)
