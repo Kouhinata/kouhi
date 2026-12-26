@@ -1,8 +1,10 @@
 package io.github.kouhinata.kouhi.feature.library
 
+import io.github.kouhinata.kouhi.core.database.entities.LibraryGroupEntity
 import io.github.kouhinata.kouhi.core.documents.importing.DetectedFormat
 import io.github.kouhinata.kouhi.core.documents.importing.FormatDetector
 import io.github.kouhinata.kouhi.core.documents.importing.ImportType
+import java.util.Locale
 
 /** Presets for the Minimum file size stepper, in bytes (FR-002). Order is the stepper order. */
 internal val FOLDER_MINIMUM_PRESETS: List<Long> = listOf(
@@ -88,6 +90,19 @@ internal fun groupPersistPlan(
 /** The honest "added without a group" name: only when a group was wanted and linking it failed (T-110). */
 internal fun ungroupedGroupName(wantedGroup: String?, attachFailed: Boolean): String? =
     wantedGroup?.takeIf { attachFailed }
+
+/**
+ * Id of the first group in [groups] (id order) whose name matches [groupName] the way the
+ * organisation UI matches names: trimmed and lowercased with Locale.ROOT (T-111).
+ * SQLite COLLATE NOCASE folds ASCII only, so "Éclair" missed an existing "éclair" there.
+ */
+internal fun matchingTopLevelGroupId(groups: List<LibraryGroupEntity>, groupName: String): Long? {
+    val key = organiseNameInput(groupName).trim().lowercase(Locale.ROOT)
+    if (key.isEmpty()) return null
+    return groups.firstOrNull {
+        organiseNameInput(it.name).trim().lowercase(Locale.ROOT) == key
+    }?.id
+}
 
 /** Why a file found in the folder was left out (FR-002). */
 enum class FolderSkipReason {

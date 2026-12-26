@@ -349,8 +349,8 @@ class LibraryViewModel @Inject constructor(
     }
 
     private suspend fun createGroup(name: String, now: Long): Long {
-        val existing = groupDao.findTopLevelByName(name)
-        if (existing != null) return existing.id
+        // Same UI-style match as folder import: SQL NOCASE misses non-ASCII capitals (T-111).
+        matchingTopLevelGroupId(groupDao.topLevelGroups(), name)?.let { return it }
         return groupDao.insertGroup(
             LibraryGroupEntity(
                 id = 0L,

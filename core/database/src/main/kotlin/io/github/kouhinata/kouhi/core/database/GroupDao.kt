@@ -18,8 +18,9 @@ data class ItemGroupName(
 /** Reads and writes the existing `library_group` and `item_group` tables (FR-002, T-105, T-107, T-112). */
 @Dao
 interface GroupDao {
-    @Query("SELECT * FROM library_group WHERE parent_id IS NULL AND name = :name COLLATE NOCASE ORDER BY id LIMIT 1")
-    suspend fun findTopLevelByName(name: String): LibraryGroupEntity?
+    /** Every top-level group in id order; matches names in code where SQLite NOCASE (ASCII only) misses (T-111). */
+    @Query("SELECT * FROM library_group WHERE parent_id IS NULL ORDER BY id")
+    suspend fun topLevelGroups(): List<LibraryGroupEntity>
 
     @Query("SELECT name FROM library_group WHERE parent_id IS NULL AND id != :excludeId")
     suspend fun topLevelNamesExcluding(excludeId: Long): List<String>

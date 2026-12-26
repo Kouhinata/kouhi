@@ -1,5 +1,6 @@
 package io.github.kouhinata.kouhi.feature.library
 
+import io.github.kouhinata.kouhi.core.database.entities.LibraryGroupEntity
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNull
@@ -345,5 +346,31 @@ class FolderImportTest {
         assertEquals("Fantasy", ungroupedGroupName("Fantasy", attachFailed = true))
         assertNull(ungroupedGroupName("Fantasy", attachFailed = false))
         assertNull(ungroupedGroupName(null, attachFailed = true))
+    }
+
+    @Test
+    fun folderGroupLookupMatchesNamesLikeTheUi() {
+        fun group(id: Long, name: String) = LibraryGroupEntity(
+            id = id,
+            name = name,
+            parentId = null,
+            sortOrder = 0,
+            createdAt = 0L,
+        )
+        val groups = listOf(group(3L, "éclair"), group(5L, "Novels"))
+
+        // SQLite NOCASE folds ASCII only; the UI folds É to é, so folder import must too (T-111).
+        assertEquals(3L, matchingTopLevelGroupId(groups, "Éclair"))
+        assertEquals(3L, matchingTopLevelGroupId(groups, "  ÉCLAIR  "))
+        assertEquals(5L, matchingTopLevelGroupId(groups, "novels"))
+        // An accent-free spelling is a different name, exactly as the UI duplicate check sees it.
+        assertNull(matchingTopLevelGroupId(groups, "eclair"))
+        assertNull(matchingTopLevelGroupId(groups, "Manga"))
+        assertNull(matchingTopLevelGroupId(groups, "   "))
+        assertNull(matchingTopLevelGroupId(emptyList(), "Éclair"))
+
+        // With both spellings already stored, the oldest group (lowest id) wins.
+        val both = listOf(group(3L, "éclair"), group(9L, "Éclair"))
+        assertEquals(3L, matchingTopLevelGroupId(both, "ÉCLAIR"))
     }
 }

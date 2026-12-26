@@ -612,8 +612,10 @@ class LibraryImporter @Inject constructor(
 
     private suspend fun resolveGroupId(groupName: String?, now: Long): Long? {
         val name = groupName?.trim()?.takeIf { it.isNotEmpty() } ?: return null
+        // Match in code like the organisation UI does: SQL NOCASE is ASCII-only and
+        // missed "Éclair" against an existing "éclair" (T-111).
         try {
-            groupDao.findTopLevelByName(name)?.let { return it.id }
+            matchingTopLevelGroupId(groupDao.topLevelGroups(), name)?.let { return it }
             val order = groupDao.nextTopLevelSortOrder()
             return groupDao.insertGroup(
                 LibraryGroupEntity(
@@ -628,7 +630,7 @@ class LibraryImporter @Inject constructor(
             throw error
         } catch (_: Exception) {
             return try {
-                groupDao.findTopLevelByName(name)?.id
+                matchingTopLevelGroupId(groupDao.topLevelGroups(), name)
             } catch (error: CancellationException) {
                 throw error
             } catch (_: Exception) {
