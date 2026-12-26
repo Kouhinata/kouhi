@@ -25,4 +25,5 @@ include(
     ":core:repository",
     ":feature:library",
     ":feature:detail",
+    ":feature:settings",
 )

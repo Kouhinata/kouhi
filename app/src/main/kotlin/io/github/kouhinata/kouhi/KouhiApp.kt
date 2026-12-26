@@ -5,7 +5,6 @@ import android.util.Log
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.background
-import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxSize
@@ -25,9 +24,7 @@ import androidx.compose.ui.unit.dp
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import io.github.kouhinata.kouhi.core.design.KouhiBottomNav
 import io.github.kouhinata.kouhi.core.design.KouhiEmptyState
-import io.github.kouhinata.kouhi.core.design.KouhiInfoRow
 import io.github.kouhinata.kouhi.core.design.KouhiMasthead
-import io.github.kouhinata.kouhi.core.design.KouhiPanel
 import io.github.kouhinata.kouhi.core.design.KouhiScreenTitle
 import io.github.kouhinata.kouhi.core.design.KouhiTab
 import io.github.kouhinata.kouhi.core.design.KouhiTheme
@@ -52,6 +49,9 @@ import io.github.kouhinata.kouhi.feature.library.PasteTextSheet
 import io.github.kouhinata.kouhi.feature.library.SelectOrganiseSheet
 import io.github.kouhinata.kouhi.feature.library.SkippedFilesSheet
 import io.github.kouhinata.kouhi.feature.library.SortSheet
+import io.github.kouhinata.kouhi.feature.settings.BackupSheetHost
+import io.github.kouhinata.kouhi.feature.settings.BackupViewModel
+import io.github.kouhinata.kouhi.feature.settings.SettingsScreen
 
 /** App shell: masthead, the four destinations, the bottom navigation and the import sheets. */
 @Composable
@@ -67,6 +67,7 @@ fun KouhiApp(
     val libraryState by libraryViewModel.state.collectAsState()
     val detailsViewModel: ItemDetailsViewModel = hiltViewModel()
     val detailsState by detailsViewModel.state.collectAsState()
+    val backupViewModel: BackupViewModel = hiltViewModel()
     val selectingLibrary = selectedTab == KouhiTab.Library && libraryState.selectMode
     val shareSubject = stringResource(R.string.library_share_subject)
     val shareChooser = stringResource(R.string.library_share_chooser)
@@ -171,6 +172,7 @@ fun KouhiApp(
                     KouhiTab.History -> HistoryScreen(modifier = Modifier.weight(1f))
                     KouhiTab.Settings -> SettingsScreen(
                         versionName = versionName,
+                        onOpenBackup = backupViewModel::open,
                         modifier = Modifier.weight(1f),
                     )
                 }
@@ -297,6 +299,7 @@ fun KouhiApp(
             onRetry = detailsViewModel::retry,
             onDismiss = detailsViewModel::close,
         )
+        BackupSheetHost(viewModel = backupViewModel)
     }
 }
 
@@ -347,58 +350,3 @@ private fun EmptyDestinationScreen(
     }
 }
 
-@Composable
-private fun SettingsScreen(versionName: String, modifier: Modifier = Modifier) {
-    Column(modifier = modifier.fillMaxWidth()) {
-        KouhiScreenTitle(
-            title = stringResource(R.string.settings_title),
-            subtitle = stringResource(R.string.settings_subtitle, versionName),
-        )
-        Column(
-            modifier = Modifier
-                .weight(1f)
-                .fillMaxWidth()
-                .verticalScroll(rememberScrollState())
-                .padding(start = 16.dp, end = 16.dp, top = 2.dp, bottom = 24.dp),
-            verticalArrangement = Arrangement.spacedBy(14.dp),
-        ) {
-            KouhiPanel(
-                header = stringResource(R.string.settings_about_header),
-                caption = stringResource(R.string.settings_about_caption),
-            ) {
-                KouhiInfoRow(
-                    label = stringResource(R.string.settings_version_label),
-                    value = versionName,
-                )
-            }
-            KouhiPanel(
-                header = stringResource(R.string.settings_fonts_header),
-                caption = stringResource(R.string.settings_fonts_caption),
-            ) {
-                KouhiInfoRow(
-                    label = stringResource(R.string.settings_serif_label),
-                    value = stringResource(R.string.settings_serif_value),
-                )
-                KouhiInfoRow(
-                    label = stringResource(R.string.settings_display_label),
-                    value = stringResource(R.string.settings_display_value),
-                )
-                KouhiInfoRow(
-                    label = stringResource(R.string.settings_licence_label),
-                    note = stringResource(R.string.settings_licence_note),
-                    value = stringResource(R.string.settings_licence_value),
-                )
-            }
-            KouhiPanel(
-                header = stringResource(R.string.settings_appearance_header),
-                caption = stringResource(R.string.settings_appearance_caption),
-            ) {
-                KouhiInfoRow(
-                    label = stringResource(R.string.settings_theme_label),
-                    note = stringResource(R.string.settings_theme_note),
-                    value = stringResource(R.string.settings_theme_value),
-                )
-            }
-        }
-    }
-}

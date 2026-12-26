@@ -12,26 +12,6 @@
     <string name="history_empty_title">Nothing in history yet</string>
     <string name="history_empty_body">Titles you open will appear here so you can pick up where you stopped.</string>
 
-    <string name="settings_title">Settings</string>
-    <string name="settings_subtitle">Kouhi %1$s. Version, typefaces and theme.</string>
-    <string name="settings_about_header">About</string>
-    <string name="settings_about_caption">This build</string>
-    <string name="settings_version_label">Version</string>
-    <string name="settings_fonts_header">Typefaces</string>
-    <string name="settings_fonts_caption">Bundled fonts</string>
-    <string name="settings_serif_label">Reading text</string>
-    <string name="settings_serif_value">Noto Serif</string>
-    <string name="settings_display_label">Display</string>
-    <string name="settings_display_value">Noto Serif Display</string>
-    <string name="settings_licence_label">Licence</string>
-    <string name="settings_licence_note">Notices are bundled with the app.</string>
-    <string name="settings_licence_value">SIL OFL 1.1</string>
-    <string name="settings_appearance_header">Appearance</string>
-    <string name="settings_appearance_caption">Device theme</string>
-    <string name="settings_theme_label">Theme</string>
-    <string name="settings_theme_note">Lacquer night in the dark, Paper day in the light.</string>
-    <string name="settings_theme_value">Follows system</string>
-
     <string name="library_share_chooser">Share titles</string>
     <string name="library_share_subject">Titles from Kouhi</string>
 </resources>
