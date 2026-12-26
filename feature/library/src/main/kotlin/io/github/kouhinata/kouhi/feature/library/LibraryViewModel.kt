@@ -3,6 +3,7 @@ package io.github.kouhinata.kouhi.feature.library
 import android.content.Context
 import android.content.Intent
 import android.net.Uri
+import android.util.Log
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import androidx.room3.withWriteTransaction
@@ -342,8 +343,9 @@ class LibraryViewModel @Inject constructor(
                 _state.update { it.organiseSucceeded(notice) }
             } catch (error: CancellationException) {
                 throw error
-            } catch (_: Throwable) {
-                _state.update { it.organiseFailed() }
+            } catch (error: Throwable) {
+                Log.w("KouhiOrganise", "Could not save the selected titles", error)
+                _state.update { it.organiseFailed(errorDetailOf(error.message)) }
             }
         }
     }
@@ -424,8 +426,9 @@ class LibraryViewModel @Inject constructor(
                 _state.update { it.deleteSucceeded(outcome.wanted, outcome.deletedCount) }
             } catch (error: CancellationException) {
                 throw error
-            } catch (_: Throwable) {
-                _state.update { it.deleteFailed() }
+            } catch (error: Throwable) {
+                Log.w("KouhiDelete", "Could not delete the selected titles", error)
+                _state.update { it.deleteFailed(errorDetailOf(error.message)) }
             }
         }
     }
@@ -484,26 +487,34 @@ class LibraryViewModel @Inject constructor(
         _state.update { it.renameStarted() }
         viewModelScope.launch {
             try {
-                val renamed = database.withWriteTransaction {
+                val outcome = database.withWriteTransaction {
                     val others = when (form.kind) {
                         SelectOrganiseKind.GROUP -> groupDao.topLevelNamesExcluding(form.id)
                         SelectOrganiseKind.TAG -> organisationDao.tagNamesExcluding(form.id)
                         SelectOrganiseKind.STATUS -> organisationDao.statusNamesExcluding(form.id)
                     }
-                    if (checkOrganiseName(newName, others) != null) return@withWriteTransaction false
-                    when (form.kind) {
+                    if (checkOrganiseName(newName, others) == OrganiseNameProblem.DUPLICATE) {
+                        return@withWriteTransaction ManageFailureReason.DUPLICATE
+                    }
+                    val changed = when (form.kind) {
                         SelectOrganiseKind.GROUP -> groupDao.renameTopLevelGroup(form.id, newName) > 0
                         SelectOrganiseKind.TAG -> organisationDao.renameTag(form.id, newName) > 0
                         SelectOrganiseKind.STATUS -> organisationDao.renameStatus(form.id, newName) > 0
                     }
+                    if (changed) null else ManageFailureReason.MISSING
                 }
                 _state.update { current ->
-                    if (renamed) current.renameSucceeded(newName) else current.renameFailed()
+                    if (outcome == null) {
+                        current.renameSucceeded(newName)
+                    } else {
+                        current.renameFailed(reason = outcome)
+                    }
                 }
             } catch (error: CancellationException) {
                 throw error
-            } catch (_: Throwable) {
-                _state.update { it.renameFailed() }
+            } catch (error: Throwable) {
+                Log.w("KouhiRename", "Could not rename the stored value", error)
+                _state.update { it.renameFailed(errorDetailOf(error.message)) }
             }
         }
     }
@@ -545,12 +556,17 @@ class LibraryViewModel @Inject constructor(
                     }
                 }
                 _state.update { current ->
-                    if (outcome.deleted) current.manageDeleteSucceeded(outcome.count) else current.manageDeleteFailed()
+                    if (outcome.deleted) {
+                        current.manageDeleteSucceeded(outcome.count)
+                    } else {
+                        current.manageDeleteFailed(reason = ManageFailureReason.MISSING)
+                    }
                 }
             } catch (error: CancellationException) {
                 throw error
-            } catch (_: Throwable) {
-                _state.update { it.manageDeleteFailed() }
+            } catch (error: Throwable) {
+                Log.w("KouhiManageDelete", "Could not delete the stored value", error)
+                _state.update { it.manageDeleteFailed(errorDetailOf(error.message)) }
             }
         }
     }

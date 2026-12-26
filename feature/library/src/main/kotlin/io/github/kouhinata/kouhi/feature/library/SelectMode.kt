@@ -27,6 +27,8 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.itemsIndexed
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.foundation.selection.selectable
 import androidx.compose.foundation.selection.selectableGroup
 import androidx.compose.foundation.selection.toggleable
@@ -754,7 +756,9 @@ fun SelectOrganiseSheet(
         footer = {
             if (sheet.failed) {
                 KouhiText(
-                    text = stringResource(R.string.select_organise_failed),
+                    text = sheet.failedDetail?.let {
+                        stringResource(R.string.select_organise_failed_detail, it)
+                    } ?: stringResource(R.string.select_organise_failed),
                     style = metaStyle,
                     color = colors.verm,
                     modifier = Modifier.padding(start = 2.dp, end = 2.dp, bottom = 8.dp),
@@ -1160,10 +1164,17 @@ fun DeleteConfirmDialog(
             .background(colors.sheetScrim)
             .pointerInput(confirm.deleting) {
                 detectTapGestures(onTap = { if (!confirm.deleting) onCancel() })
-            }
-            .padding(24.dp),
-        contentAlignment = Alignment.Center,
+            },
     ) {
+        // Same scroll wrapper as the Manage delete dialog: at font 2.0 in landscape the
+        // card is taller than the screen, so it scrolls instead of clipping its buttons (T-111).
+        Box(
+            modifier = Modifier
+                .fillMaxWidth()
+                .verticalScroll(rememberScrollState())
+                .padding(24.dp),
+            contentAlignment = Alignment.Center,
+        ) {
         Column(
             modifier = Modifier
                 .widthIn(max = 320.dp)
@@ -1223,7 +1234,9 @@ fun DeleteConfirmDialog(
             if (confirm.failed) {
                 Spacer(Modifier.height(8.dp))
                 KouhiText(
-                    text = stringResource(R.string.select_delete_failed),
+                    text = confirm.failedDetail?.let {
+                        stringResource(R.string.select_delete_failed_detail, it)
+                    } ?: stringResource(R.string.select_delete_failed),
                     style = KouhiType.captionItalic.copy(lineHeight = 15.525.sp),
                     color = colors.verm,
                 )
@@ -1247,6 +1260,7 @@ fun DeleteConfirmDialog(
                     onClick = onConfirm,
                 )
             }
+        }
         }
     }
 }

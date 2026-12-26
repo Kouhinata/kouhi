@@ -242,6 +242,7 @@
     <string name="select_organise_duplicate">That name is already used. Pick it above or type a different name.</string>
     <string name="select_organise_need_choice">Pick an option above or type a new name.</string>
     <string name="select_organise_failed">Could not save. Try again.</string>
+    <string name="select_organise_failed_detail">Could not save: %1$s. Try again.</string>
     <string name="select_organise_cancel">Cancel</string>
     <string name="select_organise_apply">Apply</string>
     <string name="select_organise_saving">Saving…</string>
@@ -250,6 +251,7 @@
     <string name="select_delete_body_one">%1$d title will be removed from your library. Kouhi removes only its own saved copies and covers; your original file is never deleted.</string>
     <string name="select_delete_body_many">%1$d titles will be removed from your library. Kouhi removes only its own saved copies and covers; your original files are never deleted.</string>
     <string name="select_delete_failed">Could not delete. Try again.</string>
+    <string name="select_delete_failed_detail">Could not delete: %1$s. Try again.</string>
     <string name="select_delete_cancel">Cancel</string>
     <string name="select_delete_confirm">Delete</string>
     <string name="select_delete_deleting">Deleting…</string>
@@ -290,6 +292,9 @@
     <string name="manage_rename_confirm">Rename</string>
     <string name="manage_rename_saving">Renaming…</string>
     <string name="manage_rename_failed">Could not rename. Try again.</string>
+    <string name="manage_rename_failed_detail">Could not rename: %1$s. Try again.</string>
+    <string name="manage_rename_failed_duplicate">Could not rename: that name is already used. Try a different name.</string>
+    <string name="manage_rename_failed_missing">Could not rename: it no longer exists. Try again.</string>
     <string name="manage_rename_close">Close rename sheet</string>
     <string name="manage_rename_notice">Renamed “%1$s” to “%2$s”.</string>
     <string name="manage_delete_title_group">Delete group “%1$s”?</string>
@@ -314,4 +319,6 @@
     <string name="manage_delete_notice_zero_group">Deleted group “%1$s”. No titles used it.</string>
     <string name="manage_delete_notice_zero_tag">Deleted tag “%1$s”. No titles used it.</string>
     <string name="manage_delete_notice_zero_status">Deleted status “%1$s”. No titles used it.</string>
+    <string name="manage_delete_failed_detail">Could not delete: %1$s. Try again.</string>
+    <string name="manage_delete_failed_missing">Could not delete: it no longer exists. Try again.</string>
 </resources>

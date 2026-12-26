@@ -725,6 +725,7 @@ data class LibraryUiState(
                 query = "",
                 selectedId = null,
                 failed = false,
+                failedDetail = null,
             ),
         )
     }
@@ -738,6 +739,7 @@ data class LibraryUiState(
                 query = organiseNameInput(query),
                 selectedId = null,
                 failed = false,
+                failedDetail = null,
             ),
         )
     }
@@ -753,6 +755,7 @@ data class LibraryUiState(
                     selectedId = if (sheet.selectedId == id) null else id,
                     query = "",
                     failed = false,
+                    failedDetail = null,
                 ),
             )
         }
@@ -762,18 +765,19 @@ data class LibraryUiState(
                 selectedId = if (wasPicked) null else id,
                 query = "",
                 failed = false,
+                failedDetail = null,
             ),
         )
     }
 
     fun organiseStarted(): LibraryUiState {
         val sheet = organise ?: return this
-        return copy(organise = sheet.copy(saving = true, failed = false))
+        return copy(organise = sheet.copy(saving = true, failed = false, failedDetail = null))
     }
 
-    fun organiseFailed(): LibraryUiState {
+    fun organiseFailed(detail: String? = null): LibraryUiState {
         val sheet = organise ?: return this
-        return copy(organise = sheet.copy(saving = false, failed = true))
+        return copy(organise = sheet.copy(saving = false, failed = true, failedDetail = errorDetailOf(detail)))
     }
 
     fun organiseSucceeded(notice: SelectNotice): LibraryUiState =
@@ -800,12 +804,18 @@ data class LibraryUiState(
 
     fun deleteStarted(): LibraryUiState {
         val confirm = deleteConfirm ?: return this
-        return copy(deleteConfirm = confirm.copy(deleting = true, failed = false))
+        return copy(deleteConfirm = confirm.copy(deleting = true, failed = false, failedDetail = null))
     }
 
-    fun deleteFailed(): LibraryUiState {
+    fun deleteFailed(detail: String? = null): LibraryUiState {
         val confirm = deleteConfirm ?: return this
-        return copy(deleteConfirm = confirm.copy(deleting = false, failed = true))
+        return copy(
+            deleteConfirm = confirm.copy(
+                deleting = false,
+                failed = true,
+                failedDetail = errorDetailOf(detail),
+            ),
+        )
     }
 
     /** Deletion finished: drop the targeted ids, close the dialog and report the deleted count (T-107). */
@@ -886,7 +896,9 @@ data class LibraryUiState(
         if (form.saving) return this
         val folded = organiseNameInput(draft)
         if (folded == form.draft && !form.failed) return this
-        return copy(renameForm = form.copy(draft = folded, failed = false))
+        return copy(
+            renameForm = form.copy(draft = folded, failed = false, failedDetail = null, failedReason = null),
+        )
     }
 
     /** Cancel, X and Back leave the Manage list as it was; ignored while saving (T-112). */
@@ -898,12 +910,21 @@ data class LibraryUiState(
 
     fun renameStarted(): LibraryUiState {
         val form = renameForm ?: return this
-        return copy(renameForm = form.copy(saving = true, failed = false))
+        return copy(
+            renameForm = form.copy(saving = true, failed = false, failedDetail = null, failedReason = null),
+        )
     }
 
-    fun renameFailed(): LibraryUiState {
+    fun renameFailed(detail: String? = null, reason: ManageFailureReason? = null): LibraryUiState {
         val form = renameForm ?: return this
-        return copy(renameForm = form.copy(saving = false, failed = true))
+        return copy(
+            renameForm = form.copy(
+                saving = false,
+                failed = true,
+                failedDetail = errorDetailOf(detail),
+                failedReason = reason,
+            ),
+        )
     }
 
     /** Successful rename returns to the Manage list and reports the old and new names (T-112). */
@@ -938,12 +959,21 @@ data class LibraryUiState(
 
     fun manageDeleteStarted(): LibraryUiState {
         val target = manageDelete ?: return this
-        return copy(manageDelete = target.copy(deleting = true, failed = false))
+        return copy(
+            manageDelete = target.copy(deleting = true, failed = false, failedDetail = null, failedReason = null),
+        )
     }
 
-    fun manageDeleteFailed(): LibraryUiState {
+    fun manageDeleteFailed(detail: String? = null, reason: ManageFailureReason? = null): LibraryUiState {
         val target = manageDelete ?: return this
-        return copy(manageDelete = target.copy(deleting = false, failed = true))
+        return copy(
+            manageDelete = target.copy(
+                deleting = false,
+                failed = true,
+                failedDetail = errorDetailOf(detail),
+                failedReason = reason,
+            ),
+        )
     }
 
     /** Deleting closes the dialog and reports the stored value and how many titles it affected (T-112). */

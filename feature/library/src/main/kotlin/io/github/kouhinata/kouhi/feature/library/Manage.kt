@@ -30,6 +30,12 @@ enum class RenameNameState {
     val canRename: Boolean get() = this == VALID
 }
 
+/** Why a Manage save stopped without throwing: the name was taken meanwhile, or the row is gone (T-111). */
+enum class ManageFailureReason {
+    DUPLICATE,
+    MISSING,
+}
+
 /** The inline rename form inside the Manage sheet (FR-007, T-112). */
 data class RenameFormState(
     val kind: SelectOrganiseKind,
@@ -38,6 +44,8 @@ data class RenameFormState(
     val draft: String = currentName,
     val saving: Boolean = false,
     val failed: Boolean = false,
+    val failedDetail: String? = null,
+    val failedReason: ManageFailureReason? = null,
 )
 
 /** The delete confirmation over the Manage sheet (FR-007, T-112). */
@@ -48,6 +56,8 @@ data class ManageDeleteState(
     val count: Int,
     val deleting: Boolean = false,
     val failed: Boolean = false,
+    val failedDetail: String? = null,
+    val failedReason: ManageFailureReason? = null,
 )
 
 /** The result line in the Manage footer: a rename when [renamedTo] is set, otherwise a delete (T-112). */

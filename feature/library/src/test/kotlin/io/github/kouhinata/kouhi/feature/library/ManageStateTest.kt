@@ -193,6 +193,17 @@ class ManageStateTest {
         val retyped = failed.updateRenameDraft("Comics 2")
         assertFalse(retyped.renameForm!!.failed)
 
+        // The reason shows with the failure (K-09, T-111) and clears on retype or retry.
+        val failedDetail = saving.renameFailed("UNIQUE constraint failed")
+        assertEquals("UNIQUE constraint failed", failedDetail.renameForm!!.failedDetail)
+        assertNull(failedDetail.renameForm!!.failedReason)
+        val failedDuplicate = saving.renameFailed(reason = ManageFailureReason.DUPLICATE)
+        assertEquals(ManageFailureReason.DUPLICATE, failedDuplicate.renameForm!!.failedReason)
+        assertNull(failedDuplicate.renameForm!!.failedDetail)
+        val retypedDuplicate = failedDuplicate.updateRenameDraft("Comics 2")
+        assertFalse(retypedDuplicate.renameForm!!.failed)
+        assertNull(retypedDuplicate.renameForm!!.failedReason)
+
         val done = valid.renameSucceeded("Comics")
         assertNull(done.renameForm)
         assertEquals(ManageNotice(kind = SelectOrganiseKind.GROUP, name = "Manga", renamedTo = "Comics"), done.manageNotice)
@@ -229,6 +240,13 @@ class ManageStateTest {
         val failed = saving.manageDeleteFailed()
         assertFalse(failed.manageDelete!!.deleting)
         assertTrue(failed.manageDelete.failed)
+
+        val failedDetail = saving.manageDeleteFailed("Tag missing")
+        assertEquals("Tag missing", failedDetail.manageDelete!!.failedDetail)
+        assertNull(failedDetail.manageDelete!!.failedReason)
+        val failedGone = saving.manageDeleteFailed(reason = ManageFailureReason.MISSING)
+        assertEquals(ManageFailureReason.MISSING, failedGone.manageDelete!!.failedReason)
+        assertNull(failedGone.manageDeleteStarted().manageDelete!!.failedReason)
 
         val done = confirming.manageDeleteSucceeded(2)
         assertNull(done.manageDelete)

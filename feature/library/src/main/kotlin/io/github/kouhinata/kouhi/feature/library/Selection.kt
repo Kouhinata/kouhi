@@ -44,6 +44,7 @@ data class SelectOrganiseState(
     val selectedId: Long? = null,
     val saving: Boolean = false,
     val failed: Boolean = false,
+    val failedDetail: String? = null,
 )
 
 /** A failed Share attempt: the system detail when the exception carried one (T-110). */
@@ -56,6 +57,7 @@ data class DeleteConfirmState(
     val count: Int,
     val deleting: Boolean = false,
     val failed: Boolean = false,
+    val failedDetail: String? = null,
 )
 
 /** What a finished Select action reports in the hint line (T-107, T-110). */
@@ -118,9 +120,12 @@ internal fun shareTitlesText(titles: List<String>): String? =
         .takeIf { it.isNotEmpty() }
         ?.joinToString("\n")
 
-/** Keeps a share failure detail only when the system supplied one (T-110). */
-internal fun shareErrorDetail(message: String?): String? =
+/** Keeps a failure detail only when the system supplied one (T-110, T-111). */
+internal fun errorDetailOf(message: String?): String? =
     message?.trim()?.takeIf { it.isNotEmpty() }
+
+/** Keeps a share failure detail only when the system supplied one (T-110). */
+internal fun shareErrorDetail(message: String?): String? = errorDetailOf(message)
 
 /** Tags carried by at least one selected item, in the library's tag order (T-110). */
 internal fun removableTags(

@@ -222,6 +222,15 @@ class SelectModeStateTest {
         assertTrue(failed.organise?.failed == true)
         assertTrue(failed.organiseCanApply)
 
+        // The system's reason rides along trimmed (K-09, T-111); typing or retrying clears it.
+        val failedDetail = saving.organiseFailed("  database is locked  ")
+        assertEquals("database is locked", failedDetail.organise?.failedDetail)
+        assertNull(failedDetail.withOrganiseQuery("Other").organise?.failedDetail)
+        val retrying = failedDetail.organiseStarted()
+        assertFalse(retrying.organise!!.failed)
+        assertNull(retrying.organise?.failedDetail)
+        assertNull(saving.organiseFailed("   ").organise?.failedDetail)
+
         val notice = SelectNotice(kind = SelectNoticeKind.GROUP, count = 1, name = "My Shelf")
         val done = failed.organiseSucceeded(notice)
         assertNull(done.organise)
@@ -261,6 +270,12 @@ class SelectModeStateTest {
         assertTrue(failed.deleteConfirm?.failed == true)
         assertFalse(failed.deleteConfirm?.deleting == true)
         assertTrue(failed.canActOnSelection)
+
+        val failedDetail = deleting.deleteFailed("database is locked")
+        assertEquals("database is locked", failedDetail.deleteConfirm?.failedDetail)
+        val retrying = failedDetail.deleteStarted()
+        assertFalse(retrying.deleteConfirm!!.failed)
+        assertNull(retrying.deleteConfirm?.failedDetail)
 
         val done = failed.deleteSucceeded(setOf(1L, 3L), 2)
         assertNull(done.deleteConfirm)

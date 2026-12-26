@@ -532,7 +532,15 @@ private fun RenameSheetContent(
         footer = {
             if (form.failed) {
                 ManageNoticeLine(
-                    text = stringResource(R.string.manage_rename_failed),
+                    text = when {
+                        form.failedDetail != null ->
+                            stringResource(R.string.manage_rename_failed_detail, form.failedDetail)
+                        form.failedReason == ManageFailureReason.DUPLICATE ->
+                            stringResource(R.string.manage_rename_failed_duplicate)
+                        form.failedReason == ManageFailureReason.MISSING ->
+                            stringResource(R.string.manage_rename_failed_missing)
+                        else -> stringResource(R.string.manage_rename_failed)
+                    },
                     error = true,
                     modifier = Modifier.padding(start = 2.dp, end = 2.dp, bottom = 8.dp),
                 )
@@ -1063,7 +1071,13 @@ fun ManageDeleteDialog(
                 if (target.failed) {
                     Spacer(Modifier.height(8.dp))
                     KouhiText(
-                        text = stringResource(R.string.select_delete_failed),
+                        text = when {
+                            target.failedDetail != null ->
+                                stringResource(R.string.manage_delete_failed_detail, target.failedDetail)
+                            target.failedReason == ManageFailureReason.MISSING ->
+                                stringResource(R.string.manage_delete_failed_missing)
+                            else -> stringResource(R.string.select_delete_failed)
+                        },
                         style = KouhiType.captionItalic.copy(lineHeight = 15.525.sp),
                         color = colors.verm,
                         modifier = Modifier.semantics { liveRegion = LiveRegionMode.Assertive },
