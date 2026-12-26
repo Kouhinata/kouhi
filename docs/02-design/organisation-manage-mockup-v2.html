@@ -1,0 +1,902 @@
+<!doctype html>
+<html lang="en" data-theme="dark">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Kouhi · Manage groups, tags and statuses (T-112 mockup, revised)</title>
+<style>
+/* ===== Tokens: copied from docs/02-design/tokens.css (Direction D · Impression, approved) ===== */
+:root,[data-theme="dark"]{
+  --bg:#06140F;--bg-deep:#030C08;--card:#103028;--card-2:#153A2F;--card-3:#0C241D;--field:#0E2A22;--field-2:#0C261F;
+  --text:#F2ECD9;--muted:#A89F80;--faint:#9A9078;--ink:#0F2A22;
+  --gold:#C89B4A;--gold-hi:#E4BD6E;--gold-lo:#BF8F3D;--gold-ink:#1B1204;
+  --verm:#FF5A36;--verm-bright:#FF5A36;--lime:#D9FF5C;--focus:#E4BD6E;
+  --line:rgba(200,155,74,.36);--line-soft:rgba(200,155,74,.18);--line-row:rgba(200,155,74,.13);--line-row-soft:rgba(200,155,74,.11);
+  --wash:rgba(200,155,74,.08);--wash-strong:rgba(200,155,74,.12);--wash-press:rgba(200,155,74,.2);
+  --bar-track:rgba(242,236,217,.16);--sheet-scrim:rgba(2,10,7,.68);
+  --grad-panel:linear-gradient(180deg,#163D31 0%,#0F2C24 58%,#0B231C 100%);
+  --grad-field:linear-gradient(180deg,#133529 0%,#0E2A22 100%);
+  --grad-sheet:linear-gradient(180deg,#1A4638 0%,#0F2C24 46%,#081C16 100%);
+  --grad-nav:linear-gradient(180deg,#123529 0%,#0C251D 100%);
+  --grad-gold:linear-gradient(180deg,#E6BE72 0%,#C89B4A 56%,#B08036 100%);
+  --shadow-panel:inset 0 1px 0 rgba(242,236,217,.09),0 16px 30px -18px rgba(0,0,0,.92);
+  --shadow-sheet:0 -18px 44px -14px rgba(0,0,0,.95),inset 0 1px 0 rgba(242,236,217,.1);
+  --shadow-cover:0 4px 8px -3px rgba(0,0,0,.85),0 0 0 1px rgba(200,155,74,.4);
+  --shadow-phone:0 0 0 5px #0B221B,0 0 0 6px rgba(200,155,74,.5),0 0 0 11px #04100B,0 36px 70px -24px rgba(0,0,0,.95);
+  --shadow-gold:inset 0 1px 0 rgba(255,255,255,.38),inset 0 -1px 0 rgba(0,0,0,.28),0 6px 12px -6px rgba(0,0,0,.85);
+  --font-serif:"Iowan Old Style","Palatino Linotype","Palatino","Book Antiqua","Noto Serif","Droid Serif",Georgia,serif;
+  --font-display:"Bodoni 72","Didot","Bodoni MT","Iowan Old Style","Palatino Linotype","Noto Serif",Georgia,serif;
+  --fs-title:20px;--fs-heading:15.5px;--fs-body:15px;--fs-ui:13.5px;--fs-label:13px;--fs-ui-s:12.5px;--fs-caption:11.5px;--fs-micro:10.5px;
+  --ls-display:-.005em;--ls-wordmark:.13em;
+  --r-xs:2px;--r-s:4px;--r-m:6px;--r-l:10px;--r-full:999px;--r-shell:36px;
+  --ic-stroke:1.6;
+  --status-h:34px;--dur-base:200ms;--ease:cubic-bezier(.2,.7,.2,1);
+}
+[data-theme="light"]{
+  --bg:#F2ECD9;--bg-deep:#E6DDC4;--card:#FAF4E4;--card-2:#FFF9ED;--card-3:#EDE4CE;--field:#F0E8D6;--field-2:#EAE0CA;
+  --text:#0F2A22;--muted:#5A5948;--faint:#6B6552;--ink:#0F2A22;
+  --gold:#7A5A1E;--gold-hi:#5E4414;--gold-lo:#6B4E16;--gold-ink:#1B1204;
+  --verm:#B43620;--verm-bright:#FF5A36;--lime:#4F6B00;--focus:#5E4414;
+  --line:rgba(122,90,30,.42);--line-soft:rgba(122,90,30,.20);--line-row:rgba(122,90,30,.16);--line-row-soft:rgba(122,90,30,.12);
+  --wash:rgba(122,90,30,.07);--wash-strong:rgba(122,90,30,.11);--wash-press:rgba(122,90,30,.18);
+  --bar-track:rgba(15,42,34,.16);--sheet-scrim:rgba(15,42,34,.42);
+  --grad-panel:linear-gradient(180deg,#FFF9ED 0%,#F6EFDF 58%,#EEE5D0 100%);
+  --grad-field:linear-gradient(180deg,#FFFBF1 0%,#F5EEDC 100%);
+  --grad-sheet:linear-gradient(180deg,#FFF9ED 0%,#F4ECDA 46%,#EDE3CC 100%);
+  --grad-nav:linear-gradient(180deg,#FBF6E8 0%,#EFE6D0 100%);
+  --grad-gold:linear-gradient(180deg,#E6BE72 0%,#C89B4A 56%,#B08036 100%);
+  --shadow-panel:inset 0 1px 0 rgba(255,255,255,.85),0 12px 24px -16px rgba(63,47,17,.35);
+  --shadow-sheet:0 -18px 40px -18px rgba(40,30,8,.45),inset 0 1px 0 rgba(255,255,255,.9);
+  --shadow-cover:0 4px 8px -3px rgba(48,35,10,.35),0 0 0 1px rgba(122,90,30,.45);
+  --shadow-phone:0 0 0 5px #E6DCC2,0 0 0 6px rgba(122,90,30,.55),0 0 0 11px #D9CEB3,0 36px 70px -24px rgba(56,42,12,.55);
+  --shadow-gold:inset 0 1px 0 rgba(255,255,255,.38),inset 0 -1px 0 rgba(0,0,0,.28),0 6px 12px -6px rgba(60,42,10,.45);
+}
+
+/* ===== Preview page ===== */
+html,body{margin:0}
+html{background:var(--bg-deep)}
+body{min-height:100vh;background-color:var(--bg-deep);color:var(--text);font-family:var(--font-serif);-webkit-font-smoothing:antialiased;padding:24px 14px 56px;
+  background-image:radial-gradient(70% 36% at 84% 0%,var(--wash),transparent 70%);background-repeat:no-repeat;background-attachment:fixed;
+  transition:background-color var(--dur-base) var(--ease),color var(--dur-base) var(--ease)}
+button{font:inherit;color:inherit}
+[hidden]{display:none !important}
+:focus-visible{outline:2px solid var(--focus);outline-offset:2px}
+.page{max-width:1320px;margin:0 auto}
+.kicker{display:flex;align-items:center;gap:9px;font:italic 400 13.5px var(--font-serif);color:var(--gold-hi);margin-bottom:8px}
+.kmark{display:block;flex:none;width:24px;height:24px}
+.head{display:flex;flex-wrap:wrap;gap:18px 28px;align-items:flex-end;justify-content:space-between;max-width:960px;margin:0 auto 22px}
+h1{font:500 clamp(32px,5vw,48px)/1.02 var(--font-display);letter-spacing:var(--ls-display);margin:0 0 10px;color:var(--text)}
+.tagline{font:400 15.5px/1.56 var(--font-serif);color:var(--muted);margin:0;max-width:690px}
+.headside{display:flex;flex-direction:column;align-items:flex-end;gap:8px}
+.themeswitch{display:flex;gap:6px;align-items:center}
+.themebtn{display:inline-flex;align-items:center;gap:7px;height:48px;padding:0 14px;border-radius:var(--r-s);border:1px solid var(--line-soft);background:var(--field);color:var(--muted);font:500 13.5px var(--font-serif);cursor:pointer}
+.themebtn .ic{width:16px;height:16px}
+.themebtn[aria-pressed="true"]{background:var(--grad-panel);color:var(--text);border-color:var(--gold);box-shadow:var(--shadow-panel)}
+.meta-line{font:italic 400 12px/1.4 var(--font-serif);color:var(--faint);text-align:right;margin:0}
+.stage{display:flex;flex-wrap:wrap;gap:34px 30px;justify-content:center;align-items:flex-start}
+.frame{width:100%;max-width:390px;display:flex;flex-direction:column;align-items:stretch}
+.phone-wrap{width:100%;max-width:390px;position:relative}
+.phone{width:390px;height:844px;transform-origin:top left;position:relative;overflow:hidden;border-radius:var(--r-shell);background:var(--bg);color:var(--text);font-family:var(--font-serif);box-shadow:var(--shadow-phone);transition:background-color var(--dur-base) var(--ease),color var(--dur-base) var(--ease)}
+.status{box-sizing:border-box;height:var(--status-h);display:flex;align-items:center;justify-content:space-between;padding:6px 22px 0;font:600 12px var(--font-serif);position:relative;z-index:4;color:var(--text);flex:none}
+.status .st-icons{display:flex;gap:5px;align-items:center}
+.status svg{display:block;flex:none}
+.ic{display:block;width:20px;height:20px;stroke:currentColor;fill:none;stroke-width:var(--ic-stroke);stroke-linecap:round;stroke-linejoin:round;flex:none}
+.caption{font:italic 400 12.5px/1.5 var(--font-serif);color:var(--muted);text-align:center;margin:12px auto 0;max-width:356px}
+.caption b{font-style:normal;font-weight:600;color:var(--gold-hi)}
+
+/* ===== Library screen (approved T-105 / T-106 base) ===== */
+.libslot{position:absolute;inset:0}
+.libpage{position:absolute;inset:var(--status-h) 0 0 0;display:flex;flex-direction:column;background:radial-gradient(120% 38% at 50% 0%,var(--wash-strong),transparent 64%),var(--bg)}
+.mast{display:flex;align-items:center;justify-content:space-between;padding:0 6px 0 16px;height:48px;flex:none;position:relative;z-index:4}
+.brand{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:1px;height:48px;padding:0 7px;margin:0 -7px;color:var(--text)}
+.brand .kmark{width:29px;height:29px;filter:drop-shadow(0 2px 3px rgba(0,0,0,.5))}
+.brand strong{font:600 var(--fs-micro)/1 var(--font-display);letter-spacing:.13em;color:var(--text)}
+.mtools{display:flex;align-items:center;gap:2px}
+.ibtn{width:48px;height:48px;display:grid;place-items:center;border-radius:var(--r-m);border:1px solid transparent;background:transparent;color:var(--muted);cursor:pointer;padding:0}
+.ibtn .ic{width:20px;height:20px;color:var(--gold-hi)}
+.searchrow{display:flex;align-items:center;gap:8px;margin:2px 16px 0;flex:none;height:50px}
+.search{flex:1;min-width:0;height:50px;display:flex;align-items:center;gap:9px;border-radius:var(--r-m);padding:0 0 0 13px;background:var(--grad-field);border:1px solid var(--line-soft);box-shadow:inset 0 1px 0 var(--line-row-soft);color:var(--text)}
+.search>.ic{width:18px;height:18px;color:var(--gold);flex:none}
+.search .ph{flex:1;min-width:0;font:italic 400 14.5px var(--font-serif);color:var(--muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.search .count{font:700 var(--fs-caption)/1 var(--font-serif);color:var(--gold-hi);font-variant-numeric:tabular-nums;padding:0 12px 0 9px;border-left:1px solid var(--line-soft);white-space:nowrap;align-self:stretch;display:flex;align-items:center;min-width:36px;box-sizing:border-box;justify-content:center}
+.fbtn{position:relative;width:48px;height:48px;flex:none;border-radius:var(--r-m);border:1px solid var(--line-soft);background:var(--grad-field);color:var(--gold-hi);display:grid;place-items:center;padding:0}
+.fbtn .ic{width:20px;height:20px;color:var(--gold-hi)}
+.gstrip{display:flex;gap:2px;align-items:center;flex:none;height:58px;padding:8px 7px 0;overflow-x:auto;overflow-y:hidden;scrollbar-width:none;position:relative;z-index:2}
+.gstrip::-webkit-scrollbar{width:0;height:0}
+.gchip{flex:none;height:48px;padding:0 3px;border:0;background:transparent;display:flex;align-items:center;border-radius:var(--r-s)}
+.gchip .pill{display:inline-flex;align-items:center;gap:5px;height:32px;max-width:210px;padding:0 11px;border-radius:var(--r-s);border:1px solid var(--line-soft);background:var(--grad-field);color:var(--muted);font:600 12px/1 var(--font-serif);white-space:nowrap}
+.gchip .pill .ic{width:13px;height:13px;color:var(--gold);stroke-width:1.7;opacity:.85}
+.gchip .pill .gtxt{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.gchip .pill b{font-weight:600;font-size:11px;color:var(--gold);font-variant-numeric:tabular-nums}
+.gchip.on .pill{background:var(--wash-strong);border-color:var(--gold);color:var(--text)}
+.gchip.on .pill .ic{color:var(--gold-hi);opacity:1}
+.gchip.on .pill b{color:var(--verm)}
+.liblist{flex:1;min-height:0;overflow-y:auto;overflow-x:hidden;padding:4px 0 12px;scrollbar-width:none}
+.liblist::-webkit-scrollbar{width:0;height:0}
+.lrows{margin:0 16px}
+.lrow{display:flex;align-items:center;gap:12px;width:100%;min-height:60px;padding:8px 2px;border-bottom:1px solid var(--line-row);text-align:left;box-sizing:border-box}
+.lrow:last-child{border-bottom:0}
+.cv{position:relative;width:40px;height:56px;flex:none;border-radius:var(--r-xs);overflow:hidden;box-shadow:var(--shadow-cover);background:var(--card-3)}
+.cv svg{display:block;width:100%;height:100%}
+.lb{flex:1;min-width:0;display:flex;flex-direction:column;align-items:flex-start}
+.lb .ttl{display:block;max-width:100%;font:600 15.5px/1.25 var(--font-serif);color:var(--text);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.lb .by{display:block;max-width:100%;font:400 12.5px/1.3 var(--font-serif);color:var(--muted);margin-top:2px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.lb .grp{display:flex;align-items:center;gap:4px;max-width:100%;margin-top:3px;font:500 var(--fs-caption)/1.3 var(--font-serif);color:var(--gold-hi);min-width:0}
+.lb .grp .ic{width:12px;height:12px;color:var(--gold);stroke-width:1.7}
+.lb .grpname{min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.lb .chips{display:flex;flex-wrap:wrap;gap:4px;margin-top:5px;max-width:100%}
+.chip{display:inline-flex;align-items:center;gap:4px;min-height:26px;max-width:100%;box-sizing:border-box;padding:2px 8px;border-radius:var(--r-s);border:1px solid var(--line-soft);background:var(--field);font:600 var(--fs-caption)/1.25 var(--font-serif);color:var(--muted);white-space:nowrap}
+.chip .ic{width:12px;height:12px;stroke-width:1.7;flex:none}
+.chip span{min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.chip.gold{color:var(--gold-hi);border-color:var(--line)}
+.rp{flex:none;width:64px;display:flex;flex-direction:column;align-items:flex-end;gap:4px}
+.rp .kind{font:italic 400 var(--fs-caption)/1.1 var(--font-serif);color:var(--muted);white-space:nowrap}
+.rp .pct{font:700 13.5px/1 var(--font-serif);color:var(--gold-hi);font-variant-numeric:tabular-nums}
+.rbar{width:56px;height:2.5px;border-radius:var(--r-xs);background:var(--bar-track);overflow:hidden}
+.rbar i{display:block;height:100%;background:var(--verm);border-radius:var(--r-xs)}
+.bnav{display:flex;align-items:flex-start;flex:none;min-height:78px;padding:5px 4px 0;background:var(--grad-nav);border-top:1px solid var(--line)}
+.bn{flex:1;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px;color:var(--muted);font:500 11px/1.1 var(--font-serif);padding-top:4px}
+.bn .ic{width:20px;height:20px;color:var(--gold);opacity:.78}
+.bn.on{color:var(--text)}.bn.on .ic{color:var(--gold-hi);opacity:1}
+.bnadd{width:64px;height:58px;display:grid;place-items:center;flex:none}
+.bnadd span{width:52px;height:52px;border-radius:50%;display:grid;place-items:center;background:var(--grad-gold);color:var(--gold-ink);box-shadow:var(--shadow-gold)}
+.bnadd .ic{width:22px;height:22px;stroke-width:2}
+
+/* ===== Sheets ===== */
+.scrim{position:absolute;inset:0;background:var(--sheet-scrim);z-index:50}
+.sheet{position:absolute;left:0;right:0;bottom:0;z-index:60;border-radius:14px 14px 0 0;background:var(--grad-sheet);border:1px solid var(--line);border-bottom:0;box-shadow:var(--shadow-sheet);padding:8px 0 22px;display:flex;flex-direction:column;max-height:88%;box-sizing:border-box}
+.handle{width:38px;height:4px;border-radius:4px;background:var(--line);margin:0 auto 8px;flex:none}
+.sheet-head{display:flex;align-items:center;gap:10px;padding:0 8px 8px 20px;flex:none}
+.sheet-title{flex:1;min-width:0}
+.sheet-title h3{font:500 var(--fs-title)/1.15 var(--font-display);letter-spacing:var(--ls-display);margin:0;color:var(--text)}
+.sheet-title p{font:italic 400 var(--fs-caption)/1.4 var(--font-serif);color:var(--muted);margin:3px 0 0}
+.sheet-close{width:48px;height:48px;flex:none;display:grid;place-items:center;border-radius:var(--r-full);border:0;background:transparent;color:var(--gold-hi);cursor:pointer;padding:0}
+.sheet-close .ic{width:21px;height:21px}
+.sheet-body{padding:2px 14px 8px;overflow-y:auto;flex:1;min-height:0;scrollbar-width:none}
+.sheet-body::-webkit-scrollbar{width:0;height:0}
+.sheet-foot{border-top:1px solid var(--line-soft);margin-top:4px;padding:12px 16px 0;flex:none}
+.qbtn{flex:1;display:inline-flex;align-items:center;justify-content:center;gap:6px;height:48px;padding:0 12px;border-radius:var(--r-s);border:1px solid var(--line-soft);background:var(--grad-field);color:var(--gold-hi);font:500 13px/1.15 var(--font-serif);cursor:pointer;white-space:nowrap}
+.qbtn[disabled]{opacity:.5;cursor:not-allowed}
+.cta{flex:1;display:inline-flex;align-items:center;justify-content:center;gap:8px;height:48px;padding:0 16px;border:0;border-radius:var(--r-s);background:var(--grad-gold);color:var(--gold-ink);font:700 13px/1 var(--font-serif);letter-spacing:.015em;cursor:pointer;box-shadow:var(--shadow-gold);white-space:nowrap}
+.cta[disabled]{opacity:.55;cursor:not-allowed;box-shadow:none}
+.foot-row{display:flex;gap:10px;width:100%}
+
+/* ===== Manage sheet (new in T-112) ===== */
+.mtabs{display:flex;align-items:stretch;flex:none;margin:0 8px;border-bottom:1px solid var(--line-soft)}
+/* min-height only: the tab grows with wrapped labels at large font scales (T-112). */
+.mtab{flex:1;min-width:0;min-height:62px;height:auto;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px;border:0;background:transparent;cursor:pointer;position:relative;padding:8px 2px;font:500 12.5px/1.2 var(--font-serif);color:var(--muted)}
+.mtab .ic{width:20px;height:20px;color:var(--gold);opacity:.76}
+.mtab .tl{display:inline-flex;align-items:center;justify-content:center;flex-wrap:wrap;gap:5px;text-align:center;white-space:normal;line-height:1.2;max-width:100%}
+.mtab .tc{font:600 11px/1 var(--font-serif);font-variant-numeric:tabular-nums;color:var(--gold);white-space:nowrap}
+.mtab.on{color:var(--text)}
+.mtab.on .ic{color:var(--gold-hi);opacity:1}
+.mtab.on .tc{color:var(--verm)}
+.mtab.on::after{content:"";position:absolute;left:22%;right:22%;bottom:0;height:2px;background:var(--verm);border-radius:1px}
+.msheet .sheet-body{padding:2px 8px 6px}
+.msheet .sheet-foot>.cta{display:flex;width:100%}
+.mrow{display:flex;align-items:center;gap:6px;min-height:62px;padding:6px 0 6px 2px;border-bottom:1px solid var(--line-row)}
+.mrow:last-child{border-bottom:0}
+.mlead{width:34px;height:34px;flex:none;display:grid;place-items:center;border-radius:var(--r-m);background:var(--field);border:1px solid var(--line-soft);color:var(--gold)}
+.mlead .ic{width:17px;height:17px}
+.mtext{flex:1;min-width:0;display:flex;flex-direction:column;gap:1px;padding-left:4px}
+.mtext b{font:600 15.5px/1.25 var(--font-serif);color:var(--text);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.mtext span{font:italic 400 var(--fs-caption)/1.3 var(--font-serif);color:var(--muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.mact{width:48px;height:48px;flex:none;display:grid;place-items:center;border:0;border-radius:var(--r-full);background:transparent;cursor:pointer;padding:0;color:var(--gold-hi)}
+.mact:hover{background:var(--wash)}
+.mact .ic{width:19px;height:19px}
+.mact.danger{color:var(--verm)}
+.mnotice{display:flex;align-items:flex-start;gap:7px;margin:0 2px 8px;font:500 12px/1.45 var(--font-serif);color:var(--gold-hi)}
+.mnotice .ic{width:15px;height:15px;margin-top:2px;color:var(--gold);flex:none}
+.mnotice.error{color:var(--verm)}
+.mnotice.error .ic{color:var(--verm)}
+.mempty{margin:14px 10px 18px;padding:22px 16px;border:1px dashed var(--line-soft);border-radius:var(--r-m);text-align:center;color:var(--muted)}
+.mempty .ic{width:24px;height:24px;color:var(--gold);margin:0 auto 7px}
+.mempty b{display:block;font:600 15.5px/1.3 var(--font-serif);color:var(--text);margin-bottom:3px}
+.mempty p{font:italic 400 12px/1.5 var(--font-serif);margin:0}
+
+/* ===== Rename sheet (new in T-112) ===== */
+.rsheet .sheet-body{padding:6px 16px 12px;display:flex;flex-direction:column;gap:8px;flex:1 1 auto}
+.rlabel{font:600 var(--fs-label)/1.2 var(--font-serif);color:var(--gold-hi);margin:0 2px}
+/* The field wraps and grows so a long folder-imported name is fully visible in the field. */
+.rfield{display:block;min-height:50px;padding:14px 13px;border-radius:var(--r-s);border:1px solid var(--line-soft);background:var(--field);font:400 15px/21px var(--font-serif);color:var(--text);box-sizing:border-box;white-space:pre-wrap;overflow-wrap:anywhere}
+.rfield.error{border-color:var(--verm)}
+.rfield .sel{background:var(--wash-press);border-radius:2px;-webkit-box-decoration-break:clone;box-decoration-break:clone}
+.rfield .caret{display:inline-block;width:1.5px;height:18px;background:var(--gold-hi);margin-left:1px;vertical-align:-3px}
+.rhelp{margin:0 2px;font:italic 400 var(--fs-caption)/1.5 var(--font-serif);color:var(--muted)}
+.rhelp.error{color:var(--verm)}
+
+/* ===== Confirm dialog ===== */
+.dialog-scrim{position:absolute;inset:0;background:var(--sheet-scrim);z-index:70;display:grid;place-items:center;padding:24px;box-sizing:border-box;overflow-y:auto}
+.dialog{width:100%;max-width:320px;border-radius:10px;background:var(--grad-panel);border:1px solid var(--line);box-shadow:0 18px 44px -12px rgba(0,0,0,.9),inset 0 1px 0 rgba(242,236,217,.08);padding:18px 18px 14px;box-sizing:border-box}
+.dialog h3{margin:0 0 7px;font:500 21px/1.15 var(--font-display);letter-spacing:-.005em;color:var(--text)}
+.dialog p{margin:0;font:italic 400 13px/1.5 var(--font-serif);color:var(--muted)}
+.dialog .fail{margin-top:8px;font:italic 400 var(--fs-caption)/1.5 var(--font-serif);color:var(--verm)}
+.dialog .acts{display:flex;justify-content:flex-end;flex-wrap:wrap;gap:10px;margin-top:16px}
+.dialog .qbtn{flex:none;padding:0 14px}
+.btn-danger{display:inline-flex;align-items:center;justify-content:center;height:48px;padding:0 16px;border:0;border-radius:var(--r-s);background:var(--verm);color:var(--bg);font:600 var(--fs-ui-s)/1.25 var(--font-serif);letter-spacing:.0625em;cursor:pointer;white-space:nowrap}
+.btn-danger[disabled]{opacity:.55;cursor:not-allowed}
+
+/* ===== Keyboard (system IME sketch for the rename-with-keyboard screen) ===== */
+.ime{position:absolute;left:0;right:0;bottom:0;height:230px;z-index:55;background:var(--card-3);border-top:1px solid var(--line-soft);padding:10px 6px 12px;display:flex;flex-direction:column;gap:7px;box-sizing:border-box}
+.krow{flex:1;display:flex;gap:4px;min-height:0}
+.key{flex:1;min-width:0;display:flex;align-items:center;justify-content:center;border-radius:4px;background:var(--card);border:1px solid var(--line-row-soft);color:var(--text);font:500 15px/1 var(--font-serif)}
+.key.wide{flex:1.5;font-size:10.5px;color:var(--muted)}
+.key.space{flex:3.6;font-size:11px;color:var(--muted)}
+.sheet.above-ime{bottom:230px;border-bottom:1px solid var(--line);border-radius:14px 14px 0 0}
+
+/* ===== Font scale 2.0 (font sizes doubled; tabs grow past min-height, nothing clipped) ===== */
+.fs2 .sheet-title h3{font-size:40px;line-height:1.15}
+.fs2 .sheet-title p{font-size:23px;line-height:1.35}
+.fs2 .sheet-head{padding:0 8px 10px 20px;align-items:flex-start}
+.fs2 .sheet-close{width:56px;height:56px}
+.fs2 .sheet-close .ic{width:32px;height:32px}
+.fs2 .mtab{font-size:25px;line-height:1.15;padding:10px 2px;gap:4px}
+.fs2 .mtab .ic{width:32px;height:32px}
+.fs2 .mtab .tc{font-size:22px}
+.fs2 .mtab .tl{flex-direction:column;gap:2px;line-height:1.15}
+.fs2 .mrow{min-height:86px;padding:8px 0 8px 2px}
+.fs2 .mlead{width:44px;height:44px}
+.fs2 .mlead .ic{width:26px;height:26px}
+.fs2 .mtext b{font-size:31px;line-height:1.2}
+.fs2 .mtext span{font-size:23px;line-height:1.3}
+.fs2 .mact .ic{width:28px;height:28px}
+.fs2 .mnotice{font-size:24px;line-height:1.4}
+.fs2 .mnotice .ic{width:26px;height:26px;margin-top:4px}
+.fs2 .cta{font-size:26px;line-height:1.2;height:auto;min-height:64px;padding:10px 16px}
+.fs2 .msheet .sheet-foot{padding:12px 16px 0}
+.fs2 .dialog{max-width:340px;padding:22px 20px 18px}
+.fs2 .dialog h3{font-size:42px;line-height:1.15;margin-bottom:10px}
+.fs2 .dialog p{font-size:26px;line-height:1.42}
+.fs2 .dialog .fail{font-size:23px}
+.fs2 .dialog .acts{flex-direction:column;align-items:stretch;gap:10px;margin-top:18px}
+.fs2 .dialog .qbtn,.fs2 .dialog .btn-danger{flex:none;width:100%;height:auto;min-height:64px;font-size:25px;line-height:1.2;white-space:normal;text-align:center;padding:10px 14px}
+.fs2 .dialog .qbtn{flex:none}
+
+/* ===== Approval notes ===== */
+.notes{max-width:960px;margin:36px auto 0;padding:20px 22px 8px;border:1px solid var(--line-soft);border-radius:var(--r-m);background:var(--card);box-shadow:var(--shadow-panel)}
+.notes h2{font:500 22px/1.15 var(--font-display);margin:0 0 10px;color:var(--text)}
+.notes h3{font:600 15.5px/1.3 var(--font-serif);color:var(--gold-hi);margin:16px 0 6px}
+.notes ul{margin:0;padding:0 0 0 18px}
+.notes li{font:400 14px/1.55 var(--font-serif);color:var(--text);margin-bottom:8px}
+.notes li b{color:var(--gold-hi);font-weight:600}
+.notes code{font:500 12.5px ui-monospace,SFMono-Regular,Menlo,monospace;color:var(--gold-hi);background:var(--field);padding:1px 4px;border-radius:3px}
+.notes table{border-collapse:collapse;width:100%;margin:0 0 10px;font:400 13.5px/1.45 var(--font-serif);color:var(--text)}
+.notes th,.notes td{border-bottom:1px solid var(--line-row);padding:5px 8px;text-align:left;vertical-align:top}
+.notes th{color:var(--gold-hi);font-weight:600}
+.notes .ask{margin:12px 0 8px;font:italic 400 13px/1.5 var(--font-serif);color:var(--muted)}
+@media (max-width:420px){body{padding:18px 10px 40px}}
+</style>
+</head>
+<body>
+<svg width="0" height="0" style="position:absolute;overflow:hidden" aria-hidden="true" focusable="false">
+  <symbol id="logo-mark" viewBox="0 0 64 64">
+    <rect x="9" y="11" width="48" height="48" rx="14" fill="#FF5A36"/>
+    <rect x="5" y="5" width="48" height="48" rx="14" fill="#0D3A31" stroke="#C89B4A" stroke-width="3"/>
+    <circle cx="44" cy="14" r="4" fill="#FF5A36"/>
+    <mask id="km-logo"><rect x="5" y="5" width="48" height="48" fill="#fff"/><circle cx="36" cy="24" r="13.5" fill="#000"/></mask>
+    <circle cx="27" cy="31" r="14" fill="#C89B4A" mask="url(#km-logo)"/>
+    <text x="28.5" y="38" text-anchor="middle" font-family="'Noto Serif CJK SC','Noto Serif CJK JP','Songti SC','STSong','Source Han Serif SC',serif" font-size="24" font-weight="700" fill="#F2ECD9">妃</text>
+  </symbol>
+  <symbol id="st-signal" viewBox="0 0 14 12"><path d="M1 11h2V8H1zM4.5 11h2V6h-2zM8 11h2V3.5H8zM11.5 11h2V1h-2z" fill="currentColor"/></symbol>
+  <symbol id="st-wifi" viewBox="0 0 16 12" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M1 4.3a10 10 0 0 1 14 0M3.4 6.8a6.6 6.6 0 0 1 9.2 0M5.8 9.3a3.2 3.2 0 0 1 4.4 0"/><circle cx="8" cy="11" r=".8" fill="currentColor"/></symbol>
+  <symbol id="st-batt" viewBox="0 0 24 12"><rect x="1" y="1.5" width="18" height="9" rx="2.4" fill="none" stroke="currentColor" stroke-width="1.2"/><rect x="3" y="3.5" width="12" height="5" rx="1" fill="currentColor"/><rect x="20.4" y="4.2" width="1.8" height="3.6" rx=".9" fill="currentColor"/></symbol>
+  <symbol id="ic-book" viewBox="0 0 24 24"><path d="M12 6.5C10 5 7.5 4.5 4 4.5v13c3.5 0 6 .5 8 2 2-1.5 4.5-2 8-2v-13c-3.5 0-6 .5-8 2zM12 6.5v13"/></symbol>
+  <symbol id="ic-compass" viewBox="0 0 24 24"><circle cx="12" cy="12" r="8.5"/><path d="m15 9-1.8 4.2L9 15l1.8-4.2z"/></symbol>
+  <symbol id="ic-history" viewBox="0 0 24 24"><path d="M4 12a8 8 0 1 0 2.3-5.6M4 4.5v4h4"/><path d="M12 8v4.2l2.8 1.8"/></symbol>
+  <symbol id="ic-gear" viewBox="0 0 24 24"><circle cx="12" cy="12" r="3"/><path d="M19 12a7 7 0 0 0-.1-1.2l2-1.6-2-3.4-2.4 1a7 7 0 0 0-2-1.2L14 3h-4l-.5 2.6a7 7 0 0 0-2 1.2l-2.4-1-2 3.4 2 1.6A7 7 0 0 0 5 12c0 .4 0 .8.1 1.2l-2 1.6 2 3.4 2.4-1a7 7 0 0 0 2 1.2L10 21h4l.5-2.6a7 7 0 0 0 2-1.2l2.4 1 2-3.4-2-1.6c.1-.4.1-.8.1-1.2z"/></symbol>
+  <symbol id="ic-plus" viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></symbol>
+  <symbol id="ic-search" viewBox="0 0 24 24"><circle cx="10.5" cy="10.5" r="6.5"/><path d="m15.5 15.5 4.5 4.5"/></symbol>
+  <symbol id="ic-filter" viewBox="0 0 24 24"><path d="M4 7h16M7 12h10M10 17h4"/></symbol>
+  <symbol id="ic-sort" viewBox="0 0 24 24"><path d="M7 5v14M7 19l-3-3M7 19l3-3M13 7h7M13 12h5M13 17h3"/></symbol>
+  <symbol id="ic-select" viewBox="0 0 24 24"><rect x="4" y="4" width="16" height="16" rx="2.5"/><path d="m8.5 12.2 2.6 2.6 4.6-5.6"/></symbol>
+  <symbol id="ic-pencil" viewBox="0 0 24 24"><path d="M4 20h4.2L19.5 8.7a1.4 1.4 0 0 0 0-2L17.3 4.5a1.4 1.4 0 0 0-2 0L4 15.8z"/><path d="m13.6 6.2 4.2 4.2"/></symbol>
+  <symbol id="ic-close" viewBox="0 0 24 24"><path d="M6 6l12 12M18 6 6 18"/></symbol>
+  <symbol id="ic-check" viewBox="0 0 24 24"><path d="m5 12.5 4.5 4.5L19 7"/></symbol>
+  <symbol id="ic-folder" viewBox="0 0 24 24"><path d="M3.5 7.5h6l2 2h9v10h-17z"/></symbol>
+  <symbol id="ic-tag" viewBox="0 0 24 24"><path d="M4 11V5h6l10 10-6 6zM8 8h.01"/></symbol>
+  <symbol id="ic-flag" viewBox="0 0 24 24"><path d="M6 21V4M6 5h11l-2 3.5L17 12H6"/></symbol>
+  <symbol id="ic-trash" viewBox="0 0 24 24"><path d="M4 7h16M9 7V4h6v3M6 7l1 13h10l1-13M10 11v5M14 11v5"/></symbol>
+  <symbol id="ic-info" viewBox="0 0 24 24"><circle cx="12" cy="12" r="8.5"/><path d="M12 11v5M12 8h.01"/></symbol>
+  <symbol id="ic-moon" viewBox="0 0 24 24"><path d="M19 14.5A8 8 0 0 1 9.5 5a8 8 0 1 0 9.5 9.5z"/></symbol>
+  <symbol id="ic-sun" viewBox="0 0 24 24"><circle cx="12" cy="12" r="4"/><path d="M12 3v2M12 19v2M3 12h2M19 12h2M5.6 5.6l1.4 1.4M17 17l1.4 1.4M18.4 5.6 17 7M7 17l-1.4 1.4"/></symbol>
+  <symbol id="cover-orchard" viewBox="0 0 104 146">
+    <rect width="104" height="146" fill="#0E2D24"/><rect width="104" height="58" fill="#143F32"/>
+    <path d="M22 106 V72 A30 30 0 0 1 82 72 V106 Z" fill="#0B241C"/><circle cx="58" cy="66" r="14" fill="#FF5A36"/>
+    <path d="M22 106 V72 A30 30 0 0 1 82 72 V106 Z" fill="none" stroke="#E4BD6E" stroke-width="1.4"/>
+    <path d="M22 76 H82 M22 91 H82 M41 66 V106 M52 42 V106 M63 66 V106" fill="none" stroke="#C89B4A" stroke-width=".9" opacity=".9"/>
+    <circle cx="52" cy="41" r="2" fill="#E4BD6E"/>
+    <path d="M0 122 Q52 106 104 122 V146 H0 Z" fill="#071A14"/>
+    <rect x="4.5" y="4.5" width="95" height="137" fill="none" stroke="#C89B4A" stroke-width="1" opacity=".7"/>
+  </symbol>
+  <symbol id="cover-salt" viewBox="0 0 104 146">
+    <rect width="104" height="146" fill="#F2532F"/><rect x="4.5" y="4.5" width="95" height="137" fill="none" stroke="#1B1204" stroke-width="1" opacity=".5"/>
+    <circle cx="52" cy="58" r="33" fill="none" stroke="#F2ECD9" stroke-width=".8" opacity=".75"/><circle cx="52" cy="58" r="27" fill="#0B241C"/><circle cx="52" cy="58" r="8" fill="#C89B4A"/>
+    <path d="M10 94 Q24 86 38 94 T66 94 T94 94" fill="none" stroke="#F2ECD9" stroke-width="1.6"/>
+    <path d="M0 108 H104 V146 H0 Z" fill="#0B241C"/><path d="M0 108 H104" stroke="#C89B4A" stroke-width="1"/>
+    <text x="52" y="124" text-anchor="middle" font-family="Georgia,serif" font-size="7" fill="#F2ECD9" letter-spacing=".8">SALT &amp; EMBER</text>
+    <text x="52" y="135" text-anchor="middle" font-family="Georgia,serif" font-size="4.4" fill="#C89B4A" font-style="italic">Yara Benítez</text>
+  </symbol>
+  <symbol id="cover-nine" viewBox="0 0 104 146">
+    <rect width="104" height="146" fill="#0A241C"/><rect x="4.5" y="4.5" width="70" height="137" fill="none" stroke="#C89B4A" stroke-width="1" opacity=".8"/>
+    <circle cx="42" cy="40" r="14" fill="#FF5A36"/>
+    <g fill="none" stroke="#C89B4A"><circle cx="42" cy="108" r="32" stroke-width=".9" opacity=".45"/><circle cx="42" cy="108" r="20" stroke-width="1.1" opacity=".75"/><circle cx="42" cy="108" r="8" stroke-width="1.4" stroke="#E4BD6E"/></g>
+    <rect x="77" y="4.5" width="22.5" height="137" fill="#F2ECD9"/><rect x="77" y="4.5" width="22.5" height="137" fill="none" stroke="#C89B4A" stroke-width=".6"/>
+  </symbol>
+</svg>
+
+<div class="page">
+  <header class="head">
+    <div>
+      <div class="kicker"><svg class="kmark" aria-hidden="true"><use href="#logo-mark"/></svg>Kouhi · T-112 mockup for approval · revised</div>
+      <h1>Manage groups, tags and statuses</h1>
+      <p class="tagline">Rename and delete groups, tags and statuses from one Manage sheet in the Library (FR-007). Deleting never removes titles or files. Sixteen screens cover the entry, the three tabs, rename (duplicate, valid with keyboard, over-long folder name), all three delete dialogs, deleting and failure, the result states, and font scale 2.0. Every screen uses the same sample library. Switch the theme to check both sides.</p>
+    </div>
+    <div class="headside">
+      <div class="themeswitch" role="group" aria-label="Preview theme">
+        <button class="themebtn" type="button" data-set-theme="dark" aria-pressed="true"><svg class="ic" aria-hidden="true"><use href="#ic-moon"/></svg>Lacquer</button>
+        <button class="themebtn" type="button" data-set-theme="light" aria-pressed="false"><svg class="ic" aria-hidden="true"><use href="#ic-sun"/></svg>Paper</button>
+      </div>
+      <p class="meta-line">Direction D, Impression, 390 × 844</p>
+    </div>
+  </header>
+
+  <main class="stage">
+    <!-- ===== 1 · Library with Manage button ===== -->
+    <section class="frame">
+      <div class="phone-wrap"><div class="phone" aria-label="Library with the new Manage button in the masthead">
+        <div class="status" data-status></div>
+        <div class="libslot" data-lib="default"></div>
+      </div></div>
+      <p class="caption"><b>1 · Library, entry point.</b> A third 48dp pencil button sits rightmost in the masthead, next to Select and Sort: “Manage groups, tags and statuses”. It stays visible on an empty library when groups, tags or statuses remain. One tap opens the Manage sheet. Sample library: 5 titles, 3 groups, 4 tags, 3 statuses.</p>
+    </section>
+
+    <!-- ===== 2 · Manage sheet, Groups tab ===== -->
+    <section class="frame">
+      <div class="phone-wrap"><div class="phone" aria-label="Manage library sheet with the Groups tab open">
+        <div class="status" data-status></div>
+        <div class="libslot" data-lib="default"></div>
+        <div class="scrim"></div>
+        <div data-sheet="manage" data-tab="groups"></div>
+      </div></div>
+      <p class="caption"><b>2 · Manage sheet, Groups.</b> Groups (3), Tags (4), Statuses (3). Each row shows the mark, the name, its title count, a 48dp pencil (Rename) and a 48dp vermilion trash (Delete). The third group is folder-imported and longer than 60 characters: it ellipsizes on one line in the row. Rename and Delete stay fully available.</p>
+    </section>
+
+    <!-- ===== 3 · Manage sheet, Tags tab ===== -->
+    <section class="frame">
+      <div class="phone-wrap"><div class="phone" aria-label="Manage library sheet with the Tags tab open">
+        <div class="status" data-status></div>
+        <div class="libslot" data-lib="default"></div>
+        <div class="scrim"></div>
+        <div data-sheet="manage" data-tab="tags"></div>
+      </div></div>
+      <p class="caption"><b>3 · Manage sheet, Tags.</b> Fantasy (2 titles), Literary fantasy with a very long name (2 titles), Slow burn (1 title), To reread (No titles). Unused tags stay listed so they can be renamed or deleted. A long name ellipsizes on one line; the 48dp actions keep their width.</p>
+    </section>
+
+    <!-- ===== 4 · Manage sheet, Statuses tab ===== -->
+    <section class="frame">
+      <div class="phone-wrap"><div class="phone" aria-label="Manage library sheet with the Statuses tab open">
+        <div class="status" data-status></div>
+        <div class="libslot" data-lib="default"></div>
+        <div class="scrim"></div>
+        <div data-sheet="manage" data-tab="statuses"></div>
+      </div></div>
+      <p class="caption"><b>4 · Manage sheet, Statuses.</b> Reading (2 titles), Finished (2 titles), On Hold (1 title). All three tabs list every stored value, including unused ones. Close, Done, Back and the scrim close the sheet without changing anything.</p>
+    </section>
+
+    <!-- ===== 5 · Rename: duplicate name ===== -->
+    <section class="frame">
+      <div class="phone-wrap"><div class="phone" aria-label="Rename group sheet with a duplicate name error">
+        <div class="status" data-status></div>
+        <div class="libslot" data-lib="default"></div>
+        <div class="scrim"></div>
+        <div data-sheet="rename" data-kind="group" data-current="Manga" data-value="Novels" data-problem="duplicate"></div>
+      </div></div>
+      <p class="caption"><b>5 · Rename, duplicate name.</b> Rename group “Manga” to “Novels”. Duplicate check uses <code>checkOrganiseName</code> against the other group names, ignoring capitals and excluding Manga itself. “Novels” is taken, so the rim turns vermilion, the reason shows under the field, and Rename stays disabled. Cancel, X or Back returns to the Manage list with the same tab open.</p>
+    </section>
+
+    <!-- ===== 6 · Rename: valid name with keyboard open ===== -->
+    <section class="frame">
+      <div class="phone-wrap"><div class="phone" aria-label="Rename group sheet with a valid new name and the keyboard open">
+        <div class="status" data-status></div>
+        <div class="libslot" data-lib="default"></div>
+        <div class="scrim"></div>
+        <div data-sheet="rename" data-kind="group" data-current="Manga" data-value="Comics" data-ime="true"></div>
+      </div></div>
+      <p class="caption"><b>6 · Rename, valid name, keyboard open.</b> Typed “Comics”: valid, not used by another group. The helper reads “60 characters at most.” and the Rename button is enabled. The sheet sits above the open keyboard and the list/sheet area scrolls if needed; Cancel and X remain 48dp targets above the IME.</p>
+    </section>
+
+    <!-- ===== 7 · Rename: folder-imported group over 60 characters ===== -->
+    <section class="frame">
+      <div class="phone-wrap"><div class="phone" aria-label="Rename group sheet for a folder-imported group name longer than 60 characters">
+        <div class="status" data-status></div>
+        <div class="libslot" data-lib="default"></div>
+        <div class="scrim"></div>
+        <div data-sheet="rename" data-kind="group" data-current="Literary fantasy book club reading list for long autumn evenings" data-problem="too_long" data-selected="true"></div>
+      </div></div>
+      <p class="caption"><b>7 · Rename, folder-imported name over 60 characters.</b> The field shows the full 64-character name, wrapped across lines, selected. Because it is over 60 characters, the 60-character message shows and Rename stays disabled until the name is shortened. Delete on the group row stays available, and Cancel/X/Back work.</p>
+    </section>
+
+    <!-- ===== 8 · Delete group confirmation ===== -->
+    <section class="frame">
+      <div class="phone-wrap"><div class="phone" aria-label="Delete group confirmation dialog over the Manage sheet">
+        <div class="status" data-status></div>
+        <div class="libslot" data-lib="default"></div>
+        <div data-dialog="delete" data-kind="group" data-value="Novels" data-tab="groups" data-state="normal"></div>
+      </div></div>
+      <p class="caption"><b>8 · Delete group confirmation.</b> The dialog sits over the Manage sheet, Groups tab. Novels has 2 titles: they stay in the library without a group; only the group is removed. No titles, files or covers are deleted. Cancel, Back and the scrim keep everything.</p>
+    </section>
+
+    <!-- ===== 9 · Delete tag confirmation ===== -->
+    <section class="frame">
+      <div class="phone-wrap"><div class="phone" aria-label="Delete tag confirmation dialog over the Manage sheet">
+        <div class="status" data-status></div>
+        <div class="libslot" data-lib="default"></div>
+        <div data-dialog="delete" data-kind="tag" data-value="Fantasy" data-tab="tags" data-state="normal"></div>
+      </div></div>
+      <p class="caption"><b>9 · Delete tag confirmation.</b> Over the Manage sheet, Tags tab. Fantasy is removed from 2 titles; their other tags stay. No titles, files or covers are deleted.</p>
+    </section>
+
+    <!-- ===== 10 · Delete status confirmation ===== -->
+    <section class="frame">
+      <div class="phone-wrap"><div class="phone" aria-label="Delete status confirmation dialog over the Manage sheet">
+        <div class="status" data-status></div>
+        <div class="libslot" data-lib="default"></div>
+        <div data-dialog="delete" data-kind="status" data-value="Reading" data-tab="statuses" data-state="normal"></div>
+      </div></div>
+      <p class="caption"><b>10 · Delete status confirmation.</b> Over the Manage sheet, Statuses tab. Reading has 2 titles: they will show no reading status; their reading progress stays. No titles, files or covers are deleted. Buttons: Cancel and Delete status.</p>
+    </section>
+
+    <!-- ===== 11 · Delete status: Deleting… ===== -->
+    <section class="frame">
+      <div class="phone-wrap"><div class="phone" aria-label="Delete status confirmation dialog in the deleting state over the Manage sheet">
+        <div class="status" data-status></div>
+        <div class="libslot" data-lib="default"></div>
+        <div data-dialog="delete" data-kind="status" data-value="Reading" data-tab="statuses" data-state="deleting"></div>
+      </div></div>
+      <p class="caption"><b>11 · Delete status, Deleting…</b> Over the Manage sheet, Statuses tab. After confirming Delete status, both buttons disable and the button reads “Deleting…”. Reading has 2 titles: their reading status clears; their reading progress stays. No titles, files or covers are deleted.</p>
+    </section>
+
+    <!-- ===== 12 · Delete failure ===== -->
+    <section class="frame">
+      <div class="phone-wrap"><div class="phone" aria-label="Delete tag confirmation dialog showing a failure message over the Manage sheet">
+        <div class="status" data-status></div>
+        <div class="libslot" data-lib="default"></div>
+        <div data-dialog="delete" data-kind="tag" data-value="Fantasy" data-tab="tags" data-state="failure"></div>
+      </div></div>
+      <p class="caption"><b>12 · Delete failure.</b> If the delete fails, the dialog stays over the Manage sheet and shows “Could not delete. Try again.” in vermilion. Both buttons are enabled again so the owner can retry or cancel. Nothing changed in the library.</p>
+    </section>
+
+    <!-- ===== 13 · Status deleted result state ===== -->
+    <section class="frame">
+      <div class="phone-wrap"><div class="phone" aria-label="Manage library sheet after deleting the Reading status">
+        <div class="status" data-status></div>
+        <div class="libslot" data-lib="after-reading"></div>
+        <div class="scrim"></div>
+        <div data-sheet="manage" data-ds="after-reading" data-tab="statuses" data-notice="Deleted status “Reading”. 2 titles now show no status."></div>
+      </div></div>
+      <p class="caption"><b>13 · After deleting status “Reading”.</b> The row is gone, Statuses reads 2 (Finished: 2 titles, On Hold: 1 title), and the footer states the result. The 2 titles that had Reading (The Glass Orchard, Salt &amp; Ember) now show no status in the library behind the sheet.</p>
+    </section>
+
+    <!-- ===== 14 · Empty tab after deleting every status ===== -->
+    <section class="frame">
+      <div class="phone-wrap"><div class="phone" aria-label="Manage library sheet with the Statuses tab empty after deleting the last status">
+        <div class="status" data-status></div>
+        <div class="libslot" data-lib="no-statuses"></div>
+        <div class="scrim"></div>
+        <div data-sheet="manage" data-ds="no-statuses" data-tab="statuses" data-notice="Deleted status “Finished”. 2 titles now show no status."></div>
+      </div></div>
+      <p class="caption"><b>14 · Empty Statuses tab.</b> After deleting Reading, On Hold and then Finished, Statuses reads 0 and all 5 titles show no status. The empty state points to Select mode for creating new statuses. The last delete notice reports the 2 titles just affected; the empty state notes that all 5 titles now show no status.</p>
+    </section>
+
+    <!-- ===== 15 · Font scale 2.0, Manage sheet ===== -->
+    <section class="frame">
+      <div class="phone-wrap"><div class="phone fs2" aria-label="Manage library sheet at font scale 2.0">
+        <div class="status" data-status></div>
+        <div class="libslot" data-lib="default"></div>
+        <div class="scrim"></div>
+        <div data-sheet="manage" data-tab="groups"></div>
+      </div></div>
+      <p class="caption"><b>15 · Font scale 2.0, Manage sheet.</b> Font sizes are doubled. The tab row has only a 62dp minimum height, so it grows to fit the wrapped tab labels and counts instead of clipping. Rows grow with their two-line text, the list scrolls inside, and Done stays pinned.</p>
+    </section>
+
+    <!-- ===== 16 · Font scale 2.0, delete dialog ===== -->
+    <section class="frame">
+      <div class="phone-wrap"><div class="phone fs2" aria-label="Delete status confirmation dialog at font scale 2.0">
+        <div class="status" data-status></div>
+        <div class="libslot" data-lib="default"></div>
+        <div data-dialog="delete" data-kind="status" data-value="Reading" data-tab="statuses" data-state="normal"></div>
+      </div></div>
+      <p class="caption"><b>16 · Font scale 2.0, delete confirmation.</b> The title and body wrap without clipping, and Cancel and Delete status stack full-width so both labels stay whole. If the dialog is taller than the screen it scrolls inside the scrim; no text is cut off.</p>
+    </section>
+  </main>
+
+  <section class="notes">
+    <h2>What this mockup adds for T-112 · revised</h2>
+
+    <h3>Sample data used on every screen</h3>
+    <table>
+      <thead><tr><th>Title</th><th>Group</th><th>Status</th><th>Tag</th></tr></thead>
+      <tbody>
+        <tr><td>The Glass Orchard</td><td>Novels</td><td>Reading</td><td>Literary fantasy with a very long name</td></tr>
+        <tr><td>Salt &amp; Ember</td><td>Novels</td><td>Reading</td><td>Slow burn</td></tr>
+        <tr><td>Nine Tides of Sora</td><td>Manga</td><td>Finished</td><td>Fantasy</td></tr>
+        <tr><td>Paper Lanterns</td><td>Literary fantasy book club reading list for long autumn evenings</td><td>On Hold</td><td>Literary fantasy with a very long name</td></tr>
+        <tr><td>The Longest Monsoon</td><td>Manga</td><td>Finished</td><td>Fantasy</td></tr>
+      </tbody>
+    </table>
+    <ul>
+      <li><b>Counts from that dataset.</b> Groups (3): Novels 2, Manga 2, the folder-imported group 1. Tags (4): Fantasy 2, Literary fantasy with a very long name 2, Slow burn 1, To reread 0. Statuses (3): Reading 2, Finished 2, On Hold 1. After Reading is deleted: Statuses (2): Finished 2, On Hold 1, and 2 titles show no status. After Reading, On Hold and Finished are deleted: Statuses (0), all 5 titles show no status. These match the screens and the library behind them.</li>
+    </ul>
+
+    <h3>Entry point and sheet</h3>
+    <ul>
+      <li><b>Entry point.</b> A new 48dp pencil button in the Library masthead, right of Select and Sort, described as “Manage groups, tags and statuses”. It shows whenever anything exists to manage — including an empty library that still holds groups, tags or statuses. One new icon: a pencil on the 24px grid, 1.6 stroke. Hosting the new sheets in <code>KouhiApp.kt</code> (app module) is the only wiring outside <code>feature/library</code> and <code>core/database</code>, the same way T-107 wired its sheets.</li>
+      <li><b>Manage sheet.</b> Title “Manage library”, subtitle “Rename or delete groups, tags and statuses. Titles and files are never deleted here.” Three icon tabs — Groups, Tags, Statuses — each with how many values that tab holds. Each row: the value’s mark in a quiet tile, the name on one line (ellipsis), how many titles use it (“2 titles”, “1 title”, “No titles”), a 48dp Rename pencil and a 48dp vermilion Delete trash. List scrolls inside; tabs and Done stay pinned. Tabs keep their place while the sheet is open.</li>
+    </ul>
+
+    <h3>Rename and validation</h3>
+    <ul>
+      <li><b>Rename form.</b> The pencil switches the same sheet to the rename form: title “Rename group / tag / status”, subtitle “Type a new name for “X”.”, label “Group name / Tag name / Status name”, field prefilled with the current name fully selected so typing replaces it. The field wraps and grows to show the full current name, including a folder-imported group over 60 characters; no truncation on open. The Rename button is enabled only when the trimmed name is valid.</li>
+      <li><b>Validation uses <code>checkOrganiseName</code>, excluding the item being renamed.</b> The app compares the trimmed typed name against the existing names of that same kind with the current item’s name left out, ignoring capitals with <code>Locale.ROOT</code> (the helper already used by Select mode). This app-level check is required for groups because <code>library_group.name</code> has no UNIQUE constraint; tag and status names also run through the same helper even though their columns are UNIQUE COLLATE NOCASE. Blank is handled separately. A name over 60 characters returns <code>TOO_LONG</code> before duplicate or unchanged checks. Because the current item is excluded, a capitals-only change of the same value (“manga” → “Manga”) is allowed.</li>
+      <li><b>Messages.</b> Helper normally: “60 characters at most.” Empty: “Type a name.” (helper, Rename disabled). Unchanged: “This is the current name. Type a new one.” (helper, Rename disabled). Over 60 characters: “Keep it to 60 characters or fewer.” (error, rim vermilion, Rename disabled). Duplicate in use by another value of the same kind: “That name is already used. Type a different name.” (error, rim vermilion, Rename disabled).</li>
+      <li><b>Folder-imported group over 60 characters.</b> Opening Rename shows the full name in the field, shows the 60-character message, and keeps Rename disabled until the name is shortened. Delete stays available on the row. Cancel, X and Back close the form without changes.</li>
+      <li><b>Saving.</b> “Renaming…”, then returns to the Manage list with a notice: Renamed “X” to “Y”. A database error keeps the form open and shows “Could not rename. Try again.” in the footer.</li>
+      <li><b>Re-import after rename is intended behaviour.</b> Renaming a folder-imported group in Kouhi does not rename the folder on disk. Re-importing that folder later matches groups by name and may create a new group with the old name. This is recorded as intended: the owner can rename that new group or delete it here.</li>
+    </ul>
+
+    <h3>Delete and result states</h3>
+    <ul>
+      <li><b>Delete.</b> The trash opens the approved centered confirm dialog over the Manage sheet, with scrim. Its title names the kind and value — Delete group “Novels”?, Delete tag “Fantasy”? or Delete status “Reading”?. The body always states the count and what stays. Group with titles: “2 titles will stay in your library without a group. The group name is removed from Kouhi; no titles, files or covers are deleted.” Tag: ““Fantasy” is removed from 2 titles; their other tags stay. No titles, files or covers are deleted.” (singular: “its other tags stay”). Status: “2 titles will show no reading status. Their reading progress stays; no titles, files or covers are deleted.” (singular: “Its reading progress stays”). Unused values: “No titles use this value. It is removed from Kouhi; no titles or files are deleted.”</li>
+      <li><b>While deleting.</b> Both buttons disable and the danger button reads “Deleting…”. On failure the dialog stays open, shows “Could not delete. Try again.”, and both buttons re-enable. On success the dialog closes, the row disappears and the Manage footer shows the result: Deleted group “Novels”. 2 titles stay in your library without a group. / Deleted tag “Fantasy”. Removed from 2 titles; their other tags stay. / Deleted status “Reading”. 2 titles now show no status. When the count was zero the second sentence reads “No titles used it.”</li>
+      <li><b>Nothing else is deleted.</b> Deleting removes only the group, tag or status row. Link rows cascade and a deleted status clears the item’s status; titles, progress, bookmarks, covers, saved copies, original files and folder permissions are untouched. If the deleted group was the selected group chip, the Library returns to All groups; if the deleted tag or status was an active filter, that filter clears, so no invisible filter can hide titles.</li>
+      <li><b>Empty tabs.</b> When a tab has no values: “No groups yet” + “Create groups from Select mode, or import a folder with subfolders.”; “No tags yet” + “Create tags from Select mode: pick titles, then Tag.”; “No statuses yet” + “Create statuses from Select mode: pick titles, then Status. All 5 titles show no status for now.” Dashed panel, centered, as approved. Creating values stays in Select mode; this sheet only renames and deletes (FR-007).</li>
+    </ul>
+
+    <h3>Font scale 2.0, access and layout</h3>
+    <ul>
+      <li><b>Font scale 2.0.</b> Screens 15 and 16 show doubled text. The tab row uses a minimum height instead of a fixed 62px, so labels and counts wrap and the tabs grow to fit; no fixed-height clipping. Sheet headers, rows, notices and dialog text wrap, dialogs scroll inside the scrim when taller than the screen, and buttons stack at 2.0. The list scrolls inside the sheet with tabs and Done pinned.</li>
+      <li><b>Targets and semantics.</b> Every button is 48dp; rename and delete buttons announce “Rename X” and “Delete X”; tabs use tab semantics; result notices are polite live regions. Long names never wrap or clip in list rows (one-line ellipsis) and never truncate in the rename field. Light and dark both use tokens only.</li>
+    </ul>
+    <p class="ask">Ask: approve this revised T-112 mockup (Manage button in the Library masthead, Manage sheet with Groups / Tags / Statuses tabs, rename form including duplicate and over-long validation, delete dialogs and result states, font-scale 2.0 layout, re-import behaviour recorded as intended) so T-112 can be implemented?</p>
+  </section>
+</div>
+
+<script>
+(function(){
+  'use strict';
+  var root = document.documentElement;
+  function applyTheme(theme){
+    root.setAttribute('data-theme', theme);
+    document.querySelectorAll('[data-set-theme]').forEach(function(b){
+      b.setAttribute('aria-pressed', b.dataset.setTheme === theme ? 'true' : 'false');
+    });
+  }
+  document.querySelectorAll('[data-set-theme]').forEach(function(b){
+    b.addEventListener('click', function(){ applyTheme(b.dataset.setTheme); });
+  });
+
+  var LONG_GROUP = 'Literary fantasy book club reading list for long autumn evenings';
+  var BASE = {
+    groups: [
+      {id: 'g1', name: 'Novels'},
+      {id: 'g2', name: 'Manga'},
+      {id: 'g3', name: LONG_GROUP}
+    ],
+    tags: [
+      {id: 't1', name: 'Fantasy'},
+      {id: 't2', name: 'Literary fantasy with a very long name'},
+      {id: 't3', name: 'Slow burn'},
+      {id: 't4', name: 'To reread'}
+    ],
+    statuses: [
+      {id: 's1', name: 'Reading'},
+      {id: 's2', name: 'Finished'},
+      {id: 's3', name: 'On Hold'}
+    ],
+    items: [
+      {title: 'The Glass Orchard', author: 'Ilse Marchetti', group: 'g1', status: 's1', tags: ['t2'], kind: 'Novel', pct: 62, cover: 'cover-orchard'},
+      {title: 'Salt & Ember', author: 'Yara Benítez', group: 'g1', status: 's1', tags: ['t3'], kind: 'Novel', pct: 18, cover: 'cover-salt'},
+      {title: 'Nine Tides of Sora', author: 'Rin Amagi', group: 'g2', status: 's2', tags: ['t1'], kind: 'Manga', pct: 100, cover: 'cover-nine'},
+      {title: 'Paper Lanterns', author: 'Dita Prameswari', group: 'g3', status: 's3', tags: ['t2'], kind: 'Novel', pct: 34, cover: 'cover-orchard'},
+      {title: 'The Longest Monsoon', author: 'Sari Wulandari', group: 'g2', status: 's2', tags: ['t1'], kind: 'Comic', pct: 100, cover: 'cover-nine'}
+    ]
+  };
+
+  function esc(s){
+    return String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
+  }
+  function clone(obj){ return JSON.parse(JSON.stringify(obj)); }
+
+  function deleteStatus(ds, id){
+    ds.statuses = ds.statuses.filter(function(s){ return s.id !== id; });
+    ds.items.forEach(function(it){ if (it.status === id) it.status = null; });
+    return ds;
+  }
+  function datasetFor(name){
+    var ds = clone(BASE);
+    if (name === 'after-reading') {
+      deleteStatus(ds, 's1');
+    } else if (name === 'no-statuses') {
+      deleteStatus(ds, 's1');
+      deleteStatus(ds, 's3');
+      deleteStatus(ds, 's2');
+    }
+    return ds;
+  }
+
+  function titlesLabel(n){
+    if (n === 0) return 'No titles';
+    return n === 1 ? '1 title' : n + ' titles';
+  }
+  function countFor(ds, tab, id){
+    if (tab === 'groups') return ds.items.filter(function(it){ return it.group === id; }).length;
+    if (tab === 'statuses') return ds.items.filter(function(it){ return it.status === id; }).length;
+    return ds.items.filter(function(it){ return it.tags.indexOf(id) !== -1; }).length;
+  }
+
+  var TAB_DEFS = [
+    {key: 'groups', label: 'Groups', icon: 'folder'},
+    {key: 'tags', label: 'Tags', icon: 'tag'},
+    {key: 'statuses', label: 'Statuses', icon: 'flag'}
+  ];
+  var EMPTY_COPY = {
+    groups: ['No groups yet', 'Create groups from Select mode, or import a folder with subfolders.'],
+    tags: ['No tags yet', 'Create tags from Select mode: pick titles, then Tag.'],
+    statuses: ['No statuses yet', 'Create statuses from Select mode: pick titles, then Status.']
+  };
+
+  function tabsMarkup(ds, active){
+    return TAB_DEFS.map(function(def){
+      var on = def.key === active;
+      var list = ds[def.key];
+      return '<button class="mtab' + (on ? ' on' : '') + '" type="button" role="tab" aria-selected="' + (on ? 'true' : 'false') + '">' +
+        '<svg class="ic" aria-hidden="true"><use href="#ic-' + def.icon + '"/></svg>' +
+        '<span class="tl">' + def.label + '<b class="tc">' + list.length + '</b></span>' +
+      '</button>';
+    }).join('');
+  }
+
+  function rowsMarkup(ds, tab){
+    var list = ds[tab];
+    var def = TAB_DEFS.filter(function(d){ return d.key === tab; })[0];
+    if (!list.length) {
+      var copy = EMPTY_COPY[tab];
+      var body = copy[1];
+      if (tab === 'statuses') body += ' All ' + ds.items.length + ' titles show no status for now.';
+      return '<div class="mempty">' +
+        '<svg class="ic" aria-hidden="true"><use href="#ic-' + def.icon + '"/></svg>' +
+        '<b>' + esc(copy[0]) + '</b><p>' + esc(body) + '</p>' +
+      '</div>';
+    }
+    return list.map(function(item){
+      var count = countFor(ds, tab, item.id);
+      return '<div class="mrow">' +
+        '<span class="mlead"><svg class="ic" aria-hidden="true"><use href="#ic-' + def.icon + '"/></svg></span>' +
+        '<div class="mtext"><b title="' + esc(item.name) + '">' + esc(item.name) + '</b><span>' + titlesLabel(count) + '</span></div>' +
+        '<button class="mact" type="button" aria-label="Rename ' + esc(item.name) + '"><svg class="ic" aria-hidden="true"><use href="#ic-pencil"/></svg></button>' +
+        '<button class="mact danger" type="button" aria-label="Delete ' + esc(item.name) + '"><svg class="ic" aria-hidden="true"><use href="#ic-trash"/></svg></button>' +
+      '</div>';
+    }).join('');
+  }
+
+  function manageSheet(ds, tab, opts){
+    opts = opts || {};
+    var notice = opts.notice
+      ? '<div class="mnotice" role="status"><svg class="ic" aria-hidden="true"><use href="#ic-info"/></svg><span>' + esc(opts.notice) + '</span></div>'
+      : '';
+    return '<div class="sheet msheet" role="dialog" aria-modal="true" aria-label="Manage library">' +
+      '<span class="handle"></span>' +
+      '<div class="sheet-head">' +
+        '<div class="sheet-title"><h3>Manage library</h3><p>Rename or delete groups, tags and statuses. Titles and files are never deleted here.</p></div>' +
+        '<span class="sheet-close" aria-hidden="true"><svg class="ic"><use href="#ic-close"/></svg></span>' +
+      '</div>' +
+      '<div class="mtabs" role="tablist" aria-label="Library organisation">' + tabsMarkup(ds, tab) + '</div>' +
+      '<div class="sheet-body">' + rowsMarkup(ds, tab) + '</div>' +
+      '<div class="sheet-foot">' + notice + '<button class="cta" type="button">Done</button></div>' +
+    '</div>';
+  }
+
+  function renameSheet(o){
+    var meta = {
+      group: {title: 'Rename group', label: 'Group name'},
+      tag: {title: 'Rename tag', label: 'Tag name'},
+      status: {title: 'Rename status', label: 'Status name'}
+    }[o.kind];
+    var message = '60 characters at most.';
+    var isError = false;
+    if (o.problem === 'duplicate') {
+      message = 'That name is already used. Type a different name.';
+      isError = true;
+    } else if (o.problem === 'too_long') {
+      message = 'Keep it to 60 characters or fewer.';
+      isError = true;
+    } else if (o.problem === 'empty') {
+      message = 'Type a name.';
+      isError = true;
+    } else if (o.problem === 'unchanged') {
+      message = 'This is the current name. Type a new one.';
+      isError = true;
+    }
+    var disabled = !!o.problem || !o.value || !o.value.trim();
+    var fieldText = o.selected ? '<span class="sel">' + esc(o.value) + '</span>' : esc(o.value);
+    var field = '<div class="rfield' + (isError ? ' error' : '') + '" role="textbox" aria-label="' + meta.label + '">' +
+      fieldText + (o.selected ? '' : '<span class="caret" aria-hidden="true"></span>') +
+    '</div>';
+    var sheet = '<div class="sheet rsheet' + (o.ime ? ' above-ime' : '') + '" role="dialog" aria-modal="true" aria-label="' + meta.title + '">' +
+      '<span class="handle"></span>' +
+      '<div class="sheet-head">' +
+        '<div class="sheet-title"><h3>' + meta.title + '</h3><p>Type a new name for “' + esc(o.current) + '”.</p></div>' +
+        '<span class="sheet-close" aria-hidden="true"><svg class="ic"><use href="#ic-close"/></svg></span>' +
+      '</div>' +
+      '<div class="sheet-body">' +
+        '<span class="rlabel">' + meta.label + '</span>' +
+        field +
+        '<p class="rhelp' + (isError ? ' error' : '') + '"' + (isError ? ' role="alert"' : '') + '>' + message + '</p>' +
+      '</div>' +
+      '<div class="sheet-foot"><div class="foot-row">' +
+        '<button class="qbtn" type="button">Cancel</button>' +
+        '<button class="cta" type="button"' + (disabled ? ' disabled' : '') + '>Rename</button>' +
+      '</div></div>' +
+    '</div>';
+    return sheet + (o.ime ? imeMarkup() : '');
+  }
+
+  function keyboardRow(keys){
+    return '<div class="krow">' + keys.map(function(k){
+      var cls = 'key' + (k.length > 1 ? (k === 'space' ? ' space' : ' wide') : '');
+      var label = k === 'space' ? 'space' : k;
+      return '<span class="' + cls + '">' + label + '</span>';
+    }).join('') + '</div>';
+  }
+  function imeMarkup(){
+    return '<div class="ime" aria-hidden="true">' +
+      keyboardRow(['q','w','e','r','t','y','u','i','o','p']) +
+      keyboardRow(['a','s','d','f','g','h','j','k','l']) +
+      keyboardRow(['Shift','z','x','c','v','b','n','m','Del']) +
+      keyboardRow(['?123',',','space','.','Enter']) +
+    '</div>';
+  }
+
+  function deleteBody(kind, value, count){
+    if (count === 0) {
+      return 'No titles use this value. It is removed from Kouhi; no titles or files are deleted.';
+    }
+    if (kind === 'group') {
+      return titlesLabel(count) + ' will stay in your library without a group. The group name is removed from Kouhi; no titles, files or covers are deleted.';
+    }
+    if (kind === 'tag') {
+      return '“' + esc(value) + '” is removed from ' + titlesLabel(count) + '; ' + (count === 1 ? 'its' : 'their') + ' other tags stay. No titles, files or covers are deleted.';
+    }
+    return titlesLabel(count) + ' will show no reading status. ' + (count === 1 ? 'Its' : 'Their') + ' reading progress stays; no titles, files or covers are deleted.';
+  }
+
+  function pluralKind(kind){
+    return kind === 'status' ? 'statuses' : kind + 's';
+  }
+
+  function deleteDialog(ds, o){
+    var kind = o.kind;
+    var value = o.value;
+    var list = ds[pluralKind(kind)];
+    var match = list.filter(function(v){ return v.name === value; })[0];
+    var count = match ? countFor(ds, pluralKind(kind), match.id) : 0;
+    var busy = o.state === 'deleting';
+    var failed = o.state === 'failure';
+    var dialog = '<div class="dialog-scrim">' +
+      '<div class="dialog" role="alertdialog" aria-modal="true" aria-label="Delete ' + kind + ' ' + esc(value) + '">' +
+        '<h3>Delete ' + kind + ' “' + esc(value) + '”?</h3>' +
+        '<p>' + deleteBody(kind, value, count) + '</p>' +
+        (failed ? '<p class="fail" role="alert">Could not delete. Try again.</p>' : '') +
+        '<div class="acts">' +
+          '<button class="qbtn" type="button"' + (busy ? ' disabled' : '') + '>Cancel</button>' +
+          '<button class="btn-danger" type="button"' + (busy ? ' disabled' : '') + '>' + (busy ? 'Deleting…' : 'Delete ' + kind) + '</button>' +
+        '</div>' +
+      '</div>' +
+    '</div>';
+    return '<div class="scrim"></div>' + manageSheet(ds, o.tab) + dialog;
+  }
+
+  function libraryMarkup(ds){
+    var strips = '<span class="gchip on"><span class="pill"><svg class="ic" aria-hidden="true"><use href="#ic-folder"/></svg><span class="gtxt">All groups</span><b>' + ds.items.length + '</b></span></span>';
+    ds.groups.forEach(function(g){
+      strips += '<span class="gchip"><span class="pill"><svg class="ic" aria-hidden="true"><use href="#ic-folder"/></svg><span class="gtxt">' + esc(g.name) + '</span><b>' + countFor(ds, 'groups', g.id) + '</b></span></span>';
+    });
+    var rows = ds.items.map(function(it){
+      var group = ds.groups.filter(function(g){ return g.id === it.group; })[0];
+      var status = ds.statuses.filter(function(s){ return s.id === it.status; })[0];
+      var chips = '';
+      if (status) {
+        chips += '<span class="chip gold"><svg class="ic" aria-hidden="true"><use href="#ic-flag"/></svg><span>' + esc(status.name) + '</span></span>';
+      }
+      it.tags.forEach(function(tid){
+        var tag = ds.tags.filter(function(t){ return t.id === tid; })[0];
+        if (tag) chips += '<span class="chip"><svg class="ic" aria-hidden="true"><use href="#ic-tag"/></svg><span>' + esc(tag.name) + '</span></span>';
+      });
+      var grp = group
+        ? '<span class="grp"><svg class="ic" aria-hidden="true"><use href="#ic-folder"/></svg><span class="grpname">' + esc(group.name) + '</span></span>'
+        : '';
+      return '<div class="lrow">' +
+        '<span class="cv"><svg viewBox="0 0 104 146" aria-hidden="true"><use href="#' + it.cover + '"/></svg></span>' +
+        '<span class="lb">' +
+          '<span class="ttl">' + esc(it.title) + '</span>' +
+          '<span class="by">' + esc(it.author) + '</span>' +
+          grp +
+          '<span class="chips">' + chips + '</span>' +
+        '</span>' +
+        '<span class="rp"><span class="kind">' + esc(it.kind) + '</span><span class="pct">' + it.pct + '%</span><span class="rbar" aria-hidden="true"><i style="width:' + it.pct + '%"></i></span></span>' +
+      '</div>';
+    }).join('');
+    return '<div class="libpage">' +
+      '<div class="mast">' +
+        '<span class="brand"><svg class="kmark" aria-hidden="true"><use href="#logo-mark"/></svg><strong>KOUHI</strong></span>' +
+        '<div class="mtools">' +
+          '<button class="ibtn" type="button" aria-label="Select titles"><svg class="ic" aria-hidden="true"><use href="#ic-select"/></svg></button>' +
+          '<button class="ibtn" type="button" aria-label="Sort library"><svg class="ic" aria-hidden="true"><use href="#ic-sort"/></svg></button>' +
+          '<button class="ibtn" type="button" aria-label="Manage groups, tags and statuses"><svg class="ic" aria-hidden="true"><use href="#ic-pencil"/></svg></button>' +
+        '</div>' +
+      '</div>' +
+      '<div class="searchrow">' +
+        '<div class="search"><svg class="ic" aria-hidden="true"><use href="#ic-search"/></svg><span class="ph">Search titles</span><span class="count">' + ds.items.length + '</span></div>' +
+        '<span class="fbtn" aria-hidden="true"><svg class="ic"><use href="#ic-filter"/></svg></span>' +
+      '</div>' +
+      '<div class="gstrip" role="group" aria-label="Browse by group">' + strips + '</div>' +
+      '<div class="liblist"><div class="lrows">' + rows + '</div></div>' +
+      '<nav class="bnav" aria-label="Main navigation">' +
+        '<span class="bn on"><svg class="ic" aria-hidden="true"><use href="#ic-book"/></svg><span>Library</span></span>' +
+        '<span class="bn"><svg class="ic" aria-hidden="true"><use href="#ic-compass"/></svg><span>Discover</span></span>' +
+        '<span class="bnadd"><span><svg class="ic" aria-hidden="true"><use href="#ic-plus"/></svg></span></span>' +
+        '<span class="bn"><svg class="ic" aria-hidden="true"><use href="#ic-history"/></svg><span>History</span></span>' +
+        '<span class="bn"><svg class="ic" aria-hidden="true"><use href="#ic-gear"/></svg><span>Settings</span></span>' +
+      '</nav>' +
+    '</div>';
+  }
+
+  function statusMarkup(){
+    return '<span>09:41</span><span class="st-icons">' +
+      '<svg width="14" height="12" viewBox="0 0 14 12" aria-hidden="true"><use href="#st-signal"/></svg>' +
+      '<svg width="15" height="12" viewBox="0 0 16 12" aria-hidden="true"><use href="#st-wifi"/></svg>' +
+      '<svg width="22" height="12" viewBox="0 0 24 12" aria-hidden="true"><use href="#st-batt"/></svg>' +
+    '</span>';
+  }
+
+  document.querySelectorAll('[data-status]').forEach(function(el){ el.innerHTML = statusMarkup(); });
+  document.querySelectorAll('[data-lib]').forEach(function(el){
+    el.innerHTML = libraryMarkup(datasetFor(el.getAttribute('data-lib')));
+  });
+  document.querySelectorAll('[data-sheet="manage"]').forEach(function(el){
+    var ds = datasetFor(el.getAttribute('data-ds') || 'default');
+    el.innerHTML = manageSheet(ds, el.getAttribute('data-tab'), {notice: el.getAttribute('data-notice')});
+  });
+  document.querySelectorAll('[data-sheet="rename"]').forEach(function(el){
+    el.innerHTML = renameSheet({
+      kind: el.getAttribute('data-kind'),
+      current: el.getAttribute('data-current'),
+      value: el.getAttribute('data-value') || el.getAttribute('data-current'),
+      problem: el.getAttribute('data-problem'),
+      ime: el.getAttribute('data-ime') === 'true',
+      selected: el.getAttribute('data-selected') === 'true'
+    });
+  });
+  document.querySelectorAll('[data-dialog="delete"]').forEach(function(el){
+    el.innerHTML = deleteDialog(datasetFor(el.getAttribute('data-ds') || 'default'), {
+      kind: el.getAttribute('data-kind'),
+      value: el.getAttribute('data-value'),
+      state: el.getAttribute('data-state') || 'normal',
+      tab: el.getAttribute('data-tab')
+    });
+  });
+
+  function fit(){
+    document.querySelectorAll('.phone-wrap').forEach(function(w){
+      var cw = w.clientWidth; if (!cw) return;
+      var s = Math.min(1, cw / 390);
+      w.style.height = (844 * s) + 'px';
+      w.firstElementChild.style.transform = 'scale(' + s + ')';
+    });
+  }
+  window.addEventListener('resize', fit);
+  fit();
+})();
+</script>
+</body>
+</html>
