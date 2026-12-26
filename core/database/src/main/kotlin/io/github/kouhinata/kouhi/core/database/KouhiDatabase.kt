@@ -44,4 +44,5 @@ abstract class KouhiDatabase : KouhiRoomDatabase() {
     abstract fun itemDao(): ItemDao
     abstract fun groupDao(): GroupDao
     abstract fun organisationDao(): OrganisationDao
+    abstract fun libraryBackupDao(): LibraryBackupDao
 }
