@@ -6,9 +6,11 @@ import android.media.MediaMetadataRetriever
 import android.net.Uri
 import android.provider.DocumentsContract
 import android.provider.OpenableColumns
+import androidx.room3.withWriteTransaction
 import dagger.hilt.android.qualifiers.ApplicationContext
 import io.github.kouhinata.kouhi.core.database.GroupDao
 import io.github.kouhinata.kouhi.core.database.ItemDao
+import io.github.kouhinata.kouhi.core.database.KouhiDatabase
 import io.github.kouhinata.kouhi.core.database.entities.ItemEntity
 import io.github.kouhinata.kouhi.core.database.entities.ItemGroupEntity
 import io.github.kouhinata.kouhi.core.database.entities.LibraryGroupEntity
@@ -64,6 +66,7 @@ class LibraryImporter @Inject constructor(
     @ApplicationContext private val context: Context,
     private val itemDao: ItemDao,
     private val groupDao: GroupDao,
+    private val database: KouhiDatabase,
 ) {
     private val files = ImportFiles(context)
     private val covers = CoverStore(context)
@@ -545,8 +548,8 @@ class LibraryImporter @Inject constructor(
             groupName = groupName,
         )
         val wantedGroup = plan.attachGroup
-        val groupId = resolveGroupId(wantedGroup, now)
         if (existing == null) {
+            val groupId = resolveGroupId(wantedGroup, now)
             val entity = ItemEntity(
                 id = 0L,
                 title = prepared.title,
@@ -573,25 +576,42 @@ class LibraryImporter @Inject constructor(
             val groupFailed = wantedGroup != null && (groupId == null || !attachGroup(id, groupId))
             return Persisted(id, ungroupedGroupName(wantedGroup, groupFailed))
         }
-        // Clear the old groups before the row points at the new files: if clearing fails, the
-        // row still references the old copy and cover, so the caller's cleanup of the new
-        // files can never delete what the library item uses (T-111).
-        if (plan.clearGroups && !clearItemGroups(existing.id)) {
-            throw ImportProblemException(ImportFailure.LibrarySaveFailed)
-        }
-        val updated = try {
-            itemDao.updateImported(
-                id = existing.id,
-                title = prepared.title,
-                author = prepared.author,
-                type = prepared.format.type.value,
-                format = prepared.format.code,
-                location = prepared.location,
-                coverPath = prepared.cover?.absolutePath,
-                sizeBytes = prepared.sizeBytes,
-                updatedAt = now,
-            )
+        // Clearing old groups, updating the row and attaching its new group happen in one
+        // write transaction (T-111 F-06). If any step throws, Room rolls everything back,
+        // so the row still points at its old copy and cover and the caller's cleanup of the
+        // new files can never delete what the library item uses.
+        var groupFailed = false
+        var updated = 0
+        try {
+            updated = database.withWriteTransaction {
+                val groupId = resolveGroupId(wantedGroup, now)
+                if (plan.clearGroups && !clearItemGroups(existing.id)) {
+                    throw ImportProblemException(ImportFailure.LibrarySaveFailed)
+                }
+                val changed = try {
+                    itemDao.updateImported(
+                        id = existing.id,
+                        title = prepared.title,
+                        author = prepared.author,
+                        type = prepared.format.type.value,
+                        format = prepared.format.code,
+                        location = prepared.location,
+                        coverPath = prepared.cover?.absolutePath,
+                        sizeBytes = prepared.sizeBytes,
+                        updatedAt = now,
+                    )
+                } catch (error: CancellationException) {
+                    throw error
+                } catch (_: Exception) {
+                    throw ImportProblemException(ImportFailure.LibrarySaveFailed)
+                }
+                if (changed <= 0) throw ImportProblemException(ImportFailure.LibrarySaveFailed)
+                groupFailed = wantedGroup != null && (groupId == null || !attachGroup(existing.id, groupId))
+                changed
+            }
         } catch (error: CancellationException) {
+            throw error
+        } catch (error: ImportProblemException) {
             throw error
         } catch (_: Exception) {
             throw ImportProblemException(ImportFailure.LibrarySaveFailed)
@@ -599,7 +619,6 @@ class LibraryImporter @Inject constructor(
         if (updated <= 0) throw ImportProblemException(ImportFailure.LibrarySaveFailed)
         deleteReplacedKouhiFile(existing.location, prepared.location, ownedImportsDir)
         deleteReplacedKouhiFile(existing.coverPath, prepared.cover?.absolutePath, ownedCoversDir)
-        val groupFailed = wantedGroup != null && (groupId == null || !attachGroup(existing.id, groupId))
         return Persisted(existing.id, ungroupedGroupName(wantedGroup, groupFailed))
     }
 
