@@ -75,4 +75,12 @@ interface OrganisationDao {
     /** Adds one tag to one item; an item already carrying the tag is left alone (T-107). */
     @Insert(onConflict = OnConflictStrategy.IGNORE)
     suspend fun insertItemTag(itemTag: ItemTagEntity): Long
+
+    /** Removes one tag from the listed items only; the tag row and their other tags stay (T-110). */
+    @Query("DELETE FROM item_tag WHERE item_id IN (:itemIds) AND tag_id = :tagId")
+    suspend fun deleteItemTag(itemIds: List<Long>, tagId: Long): Int
+
+    /** How many listed items currently have a non-null reading status (T-110). */
+    @Query("SELECT COUNT(*) FROM item WHERE id IN (:itemIds) AND status_id IS NOT NULL")
+    suspend fun countItemsWithStatus(itemIds: List<Long>): Int
 }

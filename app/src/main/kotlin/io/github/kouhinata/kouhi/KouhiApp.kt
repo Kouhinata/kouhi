@@ -1,6 +1,7 @@
 package io.github.kouhinata.kouhi
 
 import android.content.Intent
+import android.util.Log
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.background
@@ -72,7 +73,9 @@ fun KouhiApp(
             }
             try {
                 context.startActivity(Intent.createChooser(send, shareChooser))
-            } catch (_: Exception) {
+            } catch (error: Exception) {
+                Log.w("KouhiShare", "Could not open the share sheet", error)
+                libraryViewModel.reportShareFailure(error.message)
             }
         }
     }
@@ -238,11 +241,12 @@ fun KouhiApp(
             )
         }
         libraryState.organise?.let { sheet ->
-            key(sheet.kind) {
+            key(sheet.kind, sheet.remove) {
                 SelectOrganiseSheet(
                     state = libraryState,
                     onQueryChange = libraryViewModel::updateOrganiseQuery,
                     onSelectOption = libraryViewModel::selectOrganiseOption,
+                    onToggleRemove = libraryViewModel::setOrganiseRemove,
                     onApply = libraryViewModel::applyOrganise,
                     onDismiss = libraryViewModel::closeOrganise,
                 )

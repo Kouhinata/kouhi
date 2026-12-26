@@ -37,6 +37,14 @@ interface GroupDao {
     @Query("DELETE FROM item_group WHERE item_id IN (:itemIds) AND group_id != :groupId")
     suspend fun deleteOtherItemGroups(itemIds: List<Long>, groupId: Long): Int
 
+    /** Removes listed items from every group, leaving the group rows themselves (T-110). */
+    @Query("DELETE FROM item_group WHERE item_id IN (:itemIds)")
+    suspend fun deleteItemGroups(itemIds: List<Long>): Int
+
+    /** How many listed items currently belong to at least one group (T-110). */
+    @Query("SELECT COUNT(DISTINCT item_id) FROM item_group WHERE item_id IN (:itemIds)")
+    suspend fun countGroupedItems(itemIds: List<Long>): Int
+
     @Query(
         "SELECT ig.item_id AS itemId, g.id AS groupId, g.name AS name " +
             "FROM item_group ig INNER JOIN library_group g ON g.id = ig.group_id " +

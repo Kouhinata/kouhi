@@ -210,4 +210,165 @@ class OwnedFilesTest {
         assertTrue(original.isFile)
         assertArrayEquals("original-two".toByteArray(), original.readBytes())
     }
+
+    @Test
+    fun folderTreeOfExtractsDecodedTreeFromDocumentAndPermissionUris() {
+        val location = "content://com.android.externalstorage.documents/tree/primary%3ABooks/document/primary%3ABooks%2Fone.epub"
+        val permission = "content://com.android.externalstorage.documents/tree/primary%3ABooks"
+        val expected = FolderTreeRef("com.android.externalstorage.documents", "primary:Books")
+
+        assertEquals(expected, folderTreeOf(location))
+        assertEquals(expected, folderTreeOf(permission))
+        assertEquals(expected.key, folderTreeOf(permission)?.key)
+        assertEquals(
+            expected.key,
+            folderTreeOf("content://COM.Android.ExternalStorage.Documents/tree/primary%3ABooks/document/x")?.key,
+        )
+        // Encoded slash stays inside the tree id because the path splits before decoding.
+        assertEquals(
+            FolderTreeRef("auth", "primary:Books/Nested"),
+            folderTreeOf("content://auth/tree/primary%3ABooks%2FNested/document/primary%3ABooks%2FNested%2Fa.epub"),
+        )
+        assertEquals(
+            FolderTreeRef("auth", "primary:Books"),
+            folderTreeOf("  content://auth/tree/primary%3ABooks/document/x?query=1#frag  "),
+        )
+
+        assertNull(folderTreeOf(null))
+        assertNull(folderTreeOf(""))
+        assertNull(folderTreeOf("   "))
+        assertNull(folderTreeOf("/app/imports/book.epub"))
+        assertNull(folderTreeOf("file:///storage/emulated/0/book.epub"))
+        assertNull(folderTreeOf("content://auth/document/primary%3ABooks%2Fone.epub"))
+        assertNull(folderTreeOf("content://auth/tree/"))
+        assertNull(folderTreeOf("content:///tree/primary%3ABooks"))
+
+        assertEquals(
+            listOf(
+                FolderTreeRef("auth", "primary:Books"),
+                FolderTreeRef("auth", "primary:Music"),
+            ),
+            folderTreesOf(
+                listOf(
+                    location,
+                    "/app/imports/book.epub",
+                    "content://auth/tree/primary%3AMusic/document/primary%3AMusic%2Ftrack.mp3",
+                    "content://auth/tree/primary%3ABooks/document/primary%3ABooks%2Ftwo.epub",
+                    null,
+                ),
+            ).toList(),
+        )
+    }
+
+    @Test
+    fun treePermissionsToReleaseOnlyDropsUnusedCandidateTrees() {
+        val booksUri = "content://com.android.externalstorage.documents/tree/primary%3ABooks"
+        val musicUri = "content://com.android.externalstorage.documents/tree/primary%3AMusic"
+        val booksTree = FolderTreeRef("com.android.externalstorage.documents", "primary:Books")
+        val musicTree = FolderTreeRef("com.android.externalstorage.documents", "primary:Music")
+
+        // Both permissions held and both are candidates: only the tree with no remaining item goes.
+        assertEquals(
+            listOf(musicUri),
+            treePermissionsToRelease(
+                heldPermissionUris = listOf(booksUri, musicUri),
+                candidateTrees = listOf(booksTree, musicTree),
+                remainingItemLocations = listOf(
+                    "content://com.android.externalstorage.documents/tree/primary%3ABooks/document/primary%3ABooks%2Fone.epub",
+                ),
+            ),
+        )
+
+        // An item moved to a copied file path (folder Update) no longer uses the tree.
+        assertEquals(
+            listOf(booksUri),
+            treePermissionsToRelease(
+                heldPermissionUris = listOf(booksUri),
+                candidateTrees = listOf(booksTree),
+                remainingItemLocations = listOf("/app/imports/copied.epub", "content://other/tree/x/document/y"),
+            ),
+        )
+
+        // Same tree matched through decoded id and different authority case keeps the permission.
+        assertEquals(
+            emptyList<String>(),
+            treePermissionsToRelease(
+                heldPermissionUris = listOf(booksUri),
+                candidateTrees = listOf(booksTree),
+                remainingItemLocations = listOf(
+                    "content://COM.ANDROID.EXTERNALSTORAGE.DOCUMENTS/tree/primary:Books/document/primary%3ABooks%2Fone.epub",
+                ),
+            ),
+        )
+
+        // Held permissions outside the candidate list are never released; no candidates releases nothing.
+        assertEquals(
+            listOf(booksUri),
+            treePermissionsToRelease(
+                heldPermissionUris = listOf(booksUri, musicUri),
+                candidateTrees = listOf(booksTree),
+                remainingItemLocations = emptyList(),
+            ),
+        )
+        assertEquals(
+            emptyList<String>(),
+            treePermissionsToRelease(
+                heldPermissionUris = listOf(booksUri),
+                candidateTrees = emptyList(),
+                remainingItemLocations = listOf("/app/imports/copied.epub"),
+            ),
+        )
+        // Non-tree held values and malformed values never crash or get released.
+        assertEquals(
+            listOf(booksUri),
+            treePermissionsToRelease(
+                heldPermissionUris = listOf(booksUri, "content://docs/not-a-tree", "/local/path", null),
+                candidateTrees = listOf(booksTree),
+                remainingItemLocations = listOf("file:///storage/emulated/0/book.epub"),
+            ),
+        )
+    }
+
+    @Test
+    fun treePermissionsToReleaseKeepsTreesWithAnActiveFolderImport() {
+        val booksUri = "content://com.android.externalstorage.documents/tree/primary%3ABooks"
+        val musicUri = "content://com.android.externalstorage.documents/tree/primary%3AMusic"
+        val booksTree = FolderTreeRef("com.android.externalstorage.documents", "primary:Books")
+        val musicTree = FolderTreeRef("com.android.externalstorage.documents", "primary:Music")
+
+        // A folder import still reading Books keeps its permission even with no saved item yet.
+        assertEquals(
+            emptyList<String>(),
+            treePermissionsToRelease(
+                heldPermissionUris = listOf(booksUri),
+                candidateTrees = listOf(booksTree),
+                remainingItemLocations = emptyList(),
+                activeRunLocations = listOf(
+                    "content://com.android.externalstorage.documents/tree/primary%3ABooks",
+                ),
+            ),
+        )
+        // Only the active tree is kept; the other unused tree is still released.
+        assertEquals(
+            listOf(musicUri),
+            treePermissionsToRelease(
+                heldPermissionUris = listOf(booksUri, musicUri),
+                candidateTrees = listOf(booksTree, musicTree),
+                remainingItemLocations = emptyList(),
+                activeRunLocations = listOf(
+                    "content://com.android.externalstorage.documents/tree/primary%3ABooks/document/x",
+                ),
+            ),
+        )
+        // A copied folder import has no tree location, so it protects nothing.
+        assertEquals(
+            listOf(booksUri),
+            treePermissionsToRelease(
+                heldPermissionUris = listOf(booksUri),
+                candidateTrees = listOf(booksTree),
+                remainingItemLocations = emptyList(),
+                activeRunLocations = listOf("/app/imports/copied.epub", null),
+            ),
+        )
+    }
 }

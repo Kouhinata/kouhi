@@ -370,6 +370,7 @@ data class LibraryUiState(
     val organise: SelectOrganiseState? = null,
     val deleteConfirm: DeleteConfirmState? = null,
     val selectNotice: SelectNotice? = null,
+    val shareFailure: ShareFailure? = null,
 ) {
     /** Import text stays disabled while the text holds nothing but whitespace (FR-003). */
     val pasteImportEnabled: Boolean get() = pasteCanImport(pasteText)
@@ -421,33 +422,54 @@ data class LibraryUiState(
             organise?.saving != true &&
             deleteConfirm?.deleting != true
 
-    /** Options listed by the open organisation sheet for its kind (T-107). */
+    /** Options listed by the open organisation sheet for its kind and mode (T-107, T-110). */
     val organiseOptions: List<SelectOptionUi>
-        get() = when (organise?.kind) {
-            SelectOrganiseKind.GROUP -> allGroups
-            SelectOrganiseKind.TAG -> allTags
-            SelectOrganiseKind.STATUS -> allStatuses
-            null -> emptyList()
+        get() {
+            val sheet = organise ?: return emptyList()
+            if (sheet.remove) {
+                return if (sheet.kind == SelectOrganiseKind.TAG) {
+                    removableTags(allTags, selectedItems)
+                } else {
+                    emptyList()
+                }
+            }
+            return when (sheet.kind) {
+                SelectOrganiseKind.GROUP -> allGroups
+                SelectOrganiseKind.TAG -> allTags
+                SelectOrganiseKind.STATUS -> allStatuses
+            }
         }
 
     /** The trimmed new name typed in the organisation sheet, empty when none (T-107). */
     val organiseTypedName: String
         get() = organiseNameInput(organise?.query.orEmpty()).trim()
 
-    /** Live validation of the typed name, or null when it is blank or can be saved (T-107). */
+    /** Live validation of the typed name, or null when blank, hidden in remove mode, or can be saved (T-107). */
     val organiseNameProblem: OrganiseNameProblem?
         get() {
             val sheet = organise ?: return null
+            if (sheet.remove) return null
             val typed = organiseTypedName
             if (typed.isEmpty()) return null
             return checkOrganiseName(typed, organiseNames(sheet.kind))
         }
 
-    /** Apply works with a valid typed name or a picked existing option while titles are selected (T-107). */
+    /**
+     * Apply works with a valid typed name or a picked existing option while titles are selected (T-107).
+     * In remove mode Group and Status need no pick; Tag needs a tag present on the selection (T-110).
+     */
     val organiseCanApply: Boolean
         get() {
             val sheet = organise ?: return false
             if (sheet.saving || selectedCount == 0) return false
+            if (sheet.remove) {
+                return when (sheet.kind) {
+                    SelectOrganiseKind.GROUP, SelectOrganiseKind.STATUS -> true
+                    SelectOrganiseKind.TAG -> sheet.selectedId?.let { picked ->
+                        organiseOptions.any { it.id == picked }
+                    } ?: false
+                }
+            }
             if (organiseTypedName.isNotEmpty()) return organiseNameProblem == null
             val selected = sheet.selectedId ?: return false
             return organiseOptions.any { it.id == selected }
@@ -517,12 +539,14 @@ data class LibraryUiState(
                 organise = null,
                 deleteConfirm = null,
                 selectNotice = null,
+                shareFailure = null,
             )
         }
         val statusNames = sortedLibraryOptionNames(items.mapNotNull { it.statusName })
         val tagNames = sortedLibraryOptionNames(items.flatMap { it.tags })
         val existingIds = items.mapTo(HashSet()) { it.id }
         val remainingSelected = selectedIds.filterTo(LinkedHashSet()) { it in existingIds }
+        val selectionPruned = remainingSelected.size != selectedIds.size
         return copy(
             items = items,
             groups = groups,
@@ -537,6 +561,7 @@ data class LibraryUiState(
             selectedIds = remainingSelected,
             organise = organise?.takeIf { remainingSelected.isNotEmpty() },
             deleteConfirm = deleteConfirm?.takeIf { remainingSelected.isNotEmpty() },
+            shareFailure = shareFailure.takeUnless { selectionPruned },
         )
     }
 
@@ -549,6 +574,7 @@ data class LibraryUiState(
             organise = null,
             deleteConfirm = null,
             selectNotice = null,
+            shareFailure = null,
             showSortSheet = false,
             showFilterSheet = false,
         )
@@ -561,6 +587,7 @@ data class LibraryUiState(
         organise = null,
         deleteConfirm = null,
         selectNotice = null,
+        shareFailure = null,
     )
 
     /** Tapping a visible row toggles it; rows hidden by the current view cannot be picked (T-107). */
@@ -568,7 +595,7 @@ data class LibraryUiState(
         if (!selectMode || organise?.saving == true || deleteConfirm?.deleting == true) return this
         if (visibleItems.none { it.id == id }) return this
         val next = if (id in selectedIds) selectedIds - id else selectedIds + id
-        return copy(selectedIds = next, selectNotice = null)
+        return copy(selectedIds = next, selectNotice = null, shareFailure = null)
     }
 
     /** Select all picks every row the list currently shows (T-107). */
@@ -576,21 +603,30 @@ data class LibraryUiState(
         if (!selectMode || organise?.saving == true || deleteConfirm?.deleting == true) return this
         val all = visibleItems.mapTo(LinkedHashSet()) { it.id }
         if (all.isEmpty() || selectedIds.containsAll(all)) return this
-        return copy(selectedIds = selectedIds + all, selectNotice = null)
+        return copy(
+            selectedIds = selectedIds + all,
+            selectNotice = null,
+            shareFailure = null,
+        )
     }
 
     /** Clear empties the selection and leaves Select mode open (T-107). */
     fun clearSelection(): LibraryUiState {
         if (!selectMode || organise?.saving == true || deleteConfirm?.deleting == true) return this
         if (selectedIds.isEmpty()) return this
-        return copy(selectedIds = emptySet(), selectNotice = null)
+        return copy(selectedIds = emptySet(), selectNotice = null, shareFailure = null)
     }
 
     /** Clears search, group and filters from Select mode so every title can be picked; selection stays (T-107). */
     fun showAllInSelect(): LibraryUiState {
         if (!selectMode || organise?.saving == true || deleteConfirm?.deleting == true) return this
         if (selectedGroupId == null && !hasActiveSearch && !filter.isActive) return this
-        return copy(selectedGroupId = null, searchQuery = "", filter = LibraryFilter())
+        return copy(
+            selectedGroupId = null,
+            searchQuery = "",
+            filter = LibraryFilter(),
+            shareFailure = null,
+        )
     }
 
     /** Opening Group, Tag or Status needs at least one selected title (T-107). */
@@ -600,6 +636,7 @@ data class LibraryUiState(
             organise = SelectOrganiseState(kind = kind),
             deleteConfirm = null,
             selectNotice = null,
+            shareFailure = null,
         )
     }
 
@@ -610,10 +647,24 @@ data class LibraryUiState(
         return copy(organise = null)
     }
 
-    /** Typing a new name clears any picked chip and the old failure notice (T-107). */
+    /** Switches the sheet between set and remove; any pick, typed name and failure clear (T-110). */
+    fun withOrganiseRemove(remove: Boolean): LibraryUiState {
+        val sheet = organise ?: return this
+        if (sheet.saving || sheet.remove == remove) return this
+        return copy(
+            organise = sheet.copy(
+                remove = remove,
+                query = "",
+                selectedId = null,
+                failed = false,
+            ),
+        )
+    }
+
+    /** Typing a new name clears any picked chip and the old failure notice; hidden in remove mode (T-107, T-110). */
     fun withOrganiseQuery(query: String): LibraryUiState {
         val sheet = organise ?: return this
-        if (sheet.saving) return this
+        if (sheet.saving || sheet.remove) return this
         return copy(
             organise = sheet.copy(
                 query = organiseNameInput(query),
@@ -623,11 +674,20 @@ data class LibraryUiState(
         )
     }
 
-    /** Picking an existing option clears the new-name draft; tapping it again unpicks it (T-107). */
+    /** Picking an existing option clears the new-name draft; tapping it again unpicks it (T-107, T-110). */
     fun selectOrganiseOption(id: Long): LibraryUiState {
         val sheet = organise ?: return this
         if (sheet.saving) return this
         if (organiseOptions.none { it.id == id }) return this
+        if (sheet.remove) {
+            return copy(
+                organise = sheet.copy(
+                    selectedId = if (sheet.selectedId == id) null else id,
+                    query = "",
+                    failed = false,
+                ),
+            )
+        }
         val wasPicked = sheet.selectedId == id && sheet.query.isEmpty()
         return copy(
             organise = sheet.copy(
@@ -649,7 +709,7 @@ data class LibraryUiState(
     }
 
     fun organiseSucceeded(notice: SelectNotice): LibraryUiState =
-        copy(organise = null, selectNotice = notice)
+        copy(organise = null, selectNotice = notice, shareFailure = null)
 
     /** Opening the delete confirmation needs a selection and clears any earlier result line (T-107). */
     fun requestDelete(): LibraryUiState {
@@ -659,6 +719,7 @@ data class LibraryUiState(
             deleteConfirm = DeleteConfirmState(count = count),
             organise = null,
             selectNotice = null,
+            shareFailure = null,
         )
     }
 
@@ -688,10 +749,27 @@ data class LibraryUiState(
         } else {
             null
         },
+        shareFailure = null,
     )
 
     fun dismissSelectNotice(): LibraryUiState =
         if (selectNotice == null) this else copy(selectNotice = null)
+
+    /** Clears any result line before a Share attempt and keeps the selection (T-110). */
+    fun shareAttempted(): LibraryUiState =
+        if (selectNotice == null && shareFailure == null) {
+            this
+        } else {
+            copy(selectNotice = null, shareFailure = null)
+        }
+
+    /** Records why the share sheet could not open; the detail is kept only when the system gave one (T-110). */
+    fun reportShareFailure(detail: String?): LibraryUiState =
+        if (!selectMode) {
+            this
+        } else {
+            copy(selectNotice = null, shareFailure = ShareFailure(shareErrorDetail(detail)))
+        }
 
     /** All groups clears the filter; an unknown group id is ignored. */
     fun selectGroup(groupId: Long?): LibraryUiState = copy(

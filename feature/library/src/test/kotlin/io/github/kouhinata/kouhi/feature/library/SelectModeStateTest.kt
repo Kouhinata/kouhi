@@ -382,4 +382,196 @@ class SelectModeStateTest {
             checkOrganiseName("a".repeat(ORGANISE_NAME_MAX_LENGTH + 1), emptyList()),
         )
     }
+
+    @Test
+    fun shareFailureKeepsSystemDetailAndClearsOnAttemptsSelectionAndActions() {
+        val base = state(item(1), item(2), item(3))
+            .enterSelectMode()
+            .toggleSelected(1L)
+        assertNull(base.shareFailure)
+        assertEquals(base, base.shareAttempted())
+
+        val failed = base.reportShareFailure("  No Activity found to handle Intent \n")
+        assertEquals(ShareFailure("No Activity found to handle Intent"), failed.shareFailure)
+        assertNull(failed.selectNotice)
+        assertEquals(ShareFailure(null), failed.reportShareFailure("   ").shareFailure)
+        assertEquals(ShareFailure(null), base.reportShareFailure(null).shareFailure)
+        assertEquals("detail", shareErrorDetail(" detail "))
+        assertNull(shareErrorDetail(null))
+        assertNull(shareErrorDetail("  "))
+
+        val withNoticeAndFailure = failed.copy(
+            selectNotice = SelectNotice(SelectNoticeKind.GROUP, 1, "Novels"),
+        )
+        val attempted = withNoticeAndFailure.shareAttempted()
+        assertNull(attempted.shareFailure)
+        assertNull(attempted.selectNotice)
+        assertEquals(setOf(1L), attempted.selectedIds)
+
+        // Selection changes clear the failure.
+        assertNull(failed.toggleSelected(2L).shareFailure)
+        assertNull(failed.selectAllVisible().shareFailure)
+        assertNull(failed.clearSelection().shareFailure)
+        // Another Select action or leaving Select mode clears it.
+        assertNull(failed.openOrganise(SelectOrganiseKind.GROUP).shareFailure)
+        assertNull(failed.requestDelete().shareFailure)
+        assertNull(failed.exitSelectMode().shareFailure)
+        assertNull(failed.organiseSucceeded(SelectNotice(SelectNoticeKind.GROUP_REMOVED, 1)).shareFailure)
+        assertNull(failed.deleteSucceeded(setOf(1L), 1).shareFailure)
+        assertEquals(
+            SelectNotice(SelectNoticeKind.DELETED, 1),
+            failed.deleteSucceeded(setOf(1L), 1).selectNotice,
+        )
+        val filteredFailure = failed.withSearchQuery("Title 1")
+        assertEquals(failed.shareFailure, filteredFailure.shareFailure)
+        assertNull(filteredFailure.showAllInSelect().shareFailure)
+
+        // Library refreshes keep the message while the selection is intact and clear it when pruned.
+        val refreshed = failed.withLibrary(listOf(item(1), item(2), item(3)), emptyList())
+        assertEquals(failed.shareFailure, refreshed.shareFailure)
+        assertNull(failed.withLibrary(listOf(item(2), item(3)), emptyList()).shareFailure)
+        assertNull(failed.withLibrary(emptyList(), emptyList()).shareFailure)
+    }
+
+    @Test
+    fun removeModeSwitchClearsDraftAndControlsApply() {
+        val base = state(item(1), item(2))
+            .withAll(
+                groupOptions = listOf(SelectOptionUi(10L, "Novels")),
+                statusOptions = listOf(SelectOptionUi(11L, "Reading")),
+                tagOptions = listOf(SelectOptionUi(12L, "Fantasy")),
+            )
+            .enterSelectMode()
+            .toggleSelected(1L)
+            .toggleSelected(2L)
+
+        val groupSet = base.openOrganise(SelectOrganiseKind.GROUP)
+            .withOrganiseQuery("New Shelf")
+        assertEquals("New Shelf", groupSet.organiseTypedName)
+        assertTrue(groupSet.organiseCanApply)
+
+        val groupRemove = groupSet.withOrganiseRemove(true)
+        assertEquals(true, groupRemove.organise?.remove)
+        assertEquals("", groupRemove.organise?.query)
+        assertNull(groupRemove.organise?.selectedId)
+        assertFalse(groupRemove.organise?.failed == true)
+        assertNull(groupRemove.organiseNameProblem)
+        assertTrue(groupRemove.organiseCanApply)
+        assertTrue(groupRemove.organiseOptions.isEmpty())
+        // Remove mode ignores typing and picking; Group/Status have no options to pick.
+        assertEquals(groupRemove, groupRemove.withOrganiseQuery("Other"))
+        assertEquals(groupRemove, groupRemove.selectOrganiseOption(10L))
+
+        val backToSet = groupRemove.withOrganiseRemove(false)
+        assertFalse(backToSet.organise?.remove == true)
+        assertFalse(backToSet.organiseCanApply)
+        assertEquals(backToSet, backToSet.withOrganiseRemove(false))
+
+        val statusRemove = base.openOrganise(SelectOrganiseKind.STATUS).withOrganiseRemove(true)
+        assertTrue(statusRemove.organiseOptions.isEmpty())
+        assertTrue(statusRemove.organiseCanApply)
+        assertNull(statusRemove.organiseNameProblem)
+
+        val saving = groupRemove.organiseStarted()
+        assertFalse(saving.organiseCanApply)
+        assertEquals(saving, saving.withOrganiseRemove(false))
+        assertEquals(saving, saving.closeOrganise())
+        val failed = saving.organiseFailed()
+        assertTrue(failed.organise?.failed == true)
+        assertTrue(failed.organiseCanApply)
+        assertNull(failed.closeOrganise().organise)
+        val notice = removeNotice(SelectOrganiseKind.GROUP, 2, 2)
+        val done = failed.organiseSucceeded(notice)
+        assertNull(done.organise)
+        assertEquals(notice, done.selectNotice)
+        assertEquals(setOf(1L, 2L), done.selectedIds)
+    }
+
+    @Test
+    fun removeTagListsOnlyTagsOnSelectedTitlesAndRequiresAPick() {
+        val tags = listOf(
+            SelectOptionUi(12L, "Classic"),
+            SelectOptionUi(13L, "Fantasy"),
+            SelectOptionUi(14L, "Poetry"),
+        )
+        val base = state(
+            item(1, tags = listOf("Fantasy", "Classic")),
+            item(2, tags = listOf("Fantasy")),
+        )
+            .withAll(tagOptions = tags)
+            .enterSelectMode()
+            .toggleSelected(1L)
+            .toggleSelected(2L)
+
+        val setSheet = base.openOrganise(SelectOrganiseKind.TAG)
+        assertEquals(tags, setSheet.organiseOptions)
+        val remove = setSheet.withOrganiseRemove(true)
+        assertEquals(
+            listOf(SelectOptionUi(12L, "Classic"), SelectOptionUi(13L, "Fantasy")),
+            remove.organiseOptions,
+        )
+        assertFalse(remove.organiseCanApply)
+        assertNull(remove.organiseNameProblem)
+
+        val picked = remove.selectOrganiseOption(13L)
+        assertEquals(13L, picked.organise?.selectedId)
+        assertTrue(picked.organiseCanApply)
+        // A tag not carried by any selected title is ignored; tapping the picked tag unpicks it.
+        assertEquals(picked, picked.selectOrganiseOption(14L))
+        assertNull(picked.selectOrganiseOption(13L).organise?.selectedId)
+        assertFalse(picked.selectOrganiseOption(13L).organiseCanApply)
+        // Tapping another removable tag replaces the pick.
+        assertEquals(12L, picked.selectOrganiseOption(12L).organise?.selectedId)
+        // Switching to set mode clears the pick; back in remove mode needs a fresh pick.
+        val setAgain = picked.withOrganiseRemove(false)
+        assertNull(setAgain.organise?.selectedId)
+        assertFalse(setAgain.withOrganiseRemove(true).organiseCanApply)
+
+        // A selection with no tags lists nothing and can never apply.
+        val untagged = state(item(4, tags = listOf("  ")))
+            .withAll(tagOptions = tags)
+            .enterSelectMode()
+            .toggleSelected(4L)
+            .openOrganise(SelectOrganiseKind.TAG)
+            .withOrganiseRemove(true)
+        assertTrue(untagged.organiseOptions.isEmpty())
+        assertFalse(untagged.organiseCanApply)
+        assertEquals(untagged, untagged.selectOrganiseOption(13L))
+    }
+
+    @Test
+    fun removeNoticesUseChangedCountAndNoneLines() {
+        assertEquals(
+            SelectNotice(SelectNoticeKind.GROUP_REMOVED, 2),
+            removeNotice(SelectOrganiseKind.GROUP, 2, 3),
+        )
+        assertEquals(
+            SelectNotice(SelectNoticeKind.GROUP_NONE, 3),
+            removeNotice(SelectOrganiseKind.GROUP, 0, 3),
+        )
+        assertEquals(
+            SelectNotice(SelectNoticeKind.TAG_REMOVED, 1, "Fantasy"),
+            removeNotice(SelectOrganiseKind.TAG, 1, 3, "Fantasy"),
+        )
+        assertEquals(
+            SelectNotice(SelectNoticeKind.TAG_NONE, 3),
+            removeNotice(SelectOrganiseKind.TAG, 0, 3, "Poetry"),
+        )
+        assertEquals(
+            SelectNotice(SelectNoticeKind.STATUS_CLEARED, 1),
+            removeNotice(SelectOrganiseKind.STATUS, 1, 3),
+        )
+        assertEquals(
+            SelectNotice(SelectNoticeKind.STATUS_NONE, 3),
+            removeNotice(SelectOrganiseKind.STATUS, 0, 3),
+        )
+
+        assertEquals(
+            listOf(SelectOptionUi(12L, "Fantasy")),
+            removableTags(
+                listOf(SelectOptionUi(12L, "Fantasy"), SelectOptionUi(13L, "Classic")),
+                listOf(item(1, tags = listOf(" Fantasy "))),
+            ),
+        )
+    }
 }

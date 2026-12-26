@@ -1,6 +1,8 @@
 package io.github.kouhinata.kouhi.feature.library
 
+import java.io.ByteArrayOutputStream
 import java.io.File
+import java.util.Locale
 
 /** The file at [location] when it is inside [ownedDirectory], otherwise null. */
 internal fun ownedKouhiFile(location: String?, ownedDirectory: File): File? {
@@ -94,4 +96,99 @@ internal fun deleteOwnedItemFiles(files: Iterable<OwnedItemFiles>) {
             }
         }
     }
+}
+
+/** A document-tree URI reduced to the authority and decoded tree id for matching (T-110). */
+internal data class FolderTreeRef(
+    val authority: String,
+    val treeId: String,
+) {
+    /** Normalised key: authority ignores case, the tree id stays exact. */
+    val key: String get() = "${authority.lowercase(Locale.ROOT)}|$treeId"
+}
+
+/**
+ * Extracts the tree a `content://<authority>/tree/<treeId>/document/<docId>` item location or
+ * `content://<authority>/tree/<treeId>` permission belongs to (T-110). Percent-encoded ids such
+ * as `primary%3ABooks` and `%2F` document ids are decoded once; anything else returns null.
+ */
+internal fun folderTreeOf(uriOrLocation: String?): FolderTreeRef? {
+    val raw = uriOrLocation?.trim()?.takeIf { it.isNotEmpty() } ?: return null
+    if (!raw.startsWith("content://", ignoreCase = true)) return null
+    val rest = raw.substring("content://".length)
+    val authorityEnd = rest.indexOfFirst { it == '/' || it == '?' || it == '#' }
+    if (authorityEnd <= 0) return null
+    val authority = rest.substring(0, authorityEnd)
+    var path = rest.substring(authorityEnd)
+    val queryOrFragment = path.indexOfFirst { it == '?' || it == '#' }
+    if (queryOrFragment >= 0) path = path.substring(0, queryOrFragment)
+    val segments = path.split('/')
+    if (segments.size < 3 || segments[0].isNotEmpty() || segments[1] != "tree") return null
+    val treeId = percentDecode(segments[2])
+    if (treeId.isEmpty()) return null
+    return FolderTreeRef(authority = authority, treeId = treeId)
+}
+
+/** Distinct document trees referenced by library item locations, in first-seen order (T-110). */
+internal fun folderTreesOf(locations: Iterable<String?>): Set<FolderTreeRef> {
+    val trees = LinkedHashSet<FolderTreeRef>()
+    for (location in locations) {
+        folderTreeOf(location)?.let { trees += it }
+    }
+    return trees
+}
+
+/**
+ * Picks the persisted tree permissions that can be released now (T-110): the tree is one this
+ * cleanup was asked about ([candidateTrees]), no remaining library item lives in it, and no
+ * folder import is still running on it ([activeRunLocations]). Held permissions outside the
+ * candidates are never touched, so other persisted grants stay.
+ */
+internal fun treePermissionsToRelease(
+    heldPermissionUris: Iterable<String?>,
+    candidateTrees: Iterable<FolderTreeRef>,
+    remainingItemLocations: Iterable<String?>,
+    activeRunLocations: Iterable<String?> = emptyList(),
+): List<String> {
+    val used = remainingItemLocations.mapNotNullTo(HashSet()) { folderTreeOf(it)?.key }
+    val active = activeRunLocations.mapNotNullTo(HashSet()) { folderTreeOf(it)?.key }
+    val candidates = candidateTrees.mapTo(HashSet()) { it.key }
+    if (candidates.isEmpty()) return emptyList()
+    val release = LinkedHashSet<String>()
+    for (held in heldPermissionUris) {
+        val raw = held ?: continue
+        val tree = folderTreeOf(raw) ?: continue
+        if (tree.key in candidates && tree.key !in used && tree.key !in active) release += raw
+    }
+    return release.toList()
+}
+
+private fun percentDecode(value: String): String {
+    if ('%' !in value) return value
+    val out = StringBuilder(value.length)
+    val bytes = ByteArrayOutputStream()
+    fun flushBytes() {
+        if (bytes.size() > 0) {
+            out.append(bytes.toByteArray().toString(Charsets.UTF_8))
+            bytes.reset()
+        }
+    }
+    var index = 0
+    while (index < value.length) {
+        val ch = value[index]
+        if (ch == '%' && index + 2 < value.length) {
+            val hi = Character.digit(value[index + 1], 16)
+            val lo = Character.digit(value[index + 2], 16)
+            if (hi >= 0 && lo >= 0) {
+                bytes.write((hi shl 4) or lo)
+                index += 3
+                continue
+            }
+        }
+        flushBytes()
+        out.append(ch)
+        index++
+    }
+    flushBytes()
+    return out.toString()
 }

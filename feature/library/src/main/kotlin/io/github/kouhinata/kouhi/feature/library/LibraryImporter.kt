@@ -333,7 +333,7 @@ class LibraryImporter @Inject constructor(
                 ensureActive()
                 withContext(NonCancellable) {
                     val now = System.currentTimeMillis()
-                    persistPrepared(prepared, updateId, now, file.groupName)
+                    persistPrepared(prepared, updateId, now, file.groupName, replaceGroups = true)
                 }
             } catch (error: Throwable) {
                 prepared.cover?.deleteQuietly()
@@ -364,7 +364,7 @@ class LibraryImporter @Inject constructor(
             ensureActive()
             val persisted = withContext(NonCancellable) {
                 val now = System.currentTimeMillis()
-                persistPrepared(prepared, updateId, now, file.groupName)
+                persistPrepared(prepared, updateId, now, file.groupName, replaceGroups = true)
             }
             keptCopy = null
             repeats.record(fingerprint, entry.displayName)
@@ -536,10 +536,16 @@ class LibraryImporter @Inject constructor(
         existingId: Long?,
         now: Long,
         groupName: String?,
+        replaceGroups: Boolean = false,
     ): Persisted {
-        val wantedGroup = groupName?.trim()?.takeIf { it.isNotEmpty() }
-        val groupId = resolveGroupId(wantedGroup, now)
         val existing = if (existingId != null) itemDao.findById(existingId) else null
+        val plan = groupPersistPlan(
+            existing = existing != null,
+            replaceGroups = replaceGroups,
+            groupName = groupName,
+        )
+        val wantedGroup = plan.attachGroup
+        val groupId = resolveGroupId(wantedGroup, now)
         if (existing == null) {
             val entity = ItemEntity(
                 id = 0L,
@@ -565,7 +571,7 @@ class LibraryImporter @Inject constructor(
                 throw ImportProblemException(ImportFailure.LibrarySaveFailed)
             }
             val groupFailed = wantedGroup != null && (groupId == null || !attachGroup(id, groupId))
-            return Persisted(id, wantedGroup.takeIf { groupFailed })
+            return Persisted(id, ungroupedGroupName(wantedGroup, groupFailed))
         }
         val updated = try {
             itemDao.updateImported(
@@ -587,8 +593,21 @@ class LibraryImporter @Inject constructor(
         if (updated <= 0) throw ImportProblemException(ImportFailure.LibrarySaveFailed)
         deleteReplacedKouhiFile(existing.location, prepared.location, ownedImportsDir)
         deleteReplacedKouhiFile(existing.coverPath, prepared.cover?.absolutePath, ownedCoversDir)
+        if (plan.clearGroups && !clearItemGroups(existing.id)) {
+            throw ImportProblemException(ImportFailure.LibrarySaveFailed)
+        }
         val groupFailed = wantedGroup != null && (groupId == null || !attachGroup(existing.id, groupId))
-        return Persisted(existing.id, wantedGroup.takeIf { groupFailed })
+        return Persisted(existing.id, ungroupedGroupName(wantedGroup, groupFailed))
+    }
+
+    /** Drops every old group membership of one item before folder Update re-links it (T-110). */
+    private suspend fun clearItemGroups(itemId: Long): Boolean = try {
+        groupDao.deleteItemGroups(listOf(itemId))
+        true
+    } catch (error: CancellationException) {
+        throw error
+    } catch (_: Exception) {
+        false
     }
 
     private suspend fun resolveGroupId(groupName: String?, now: Long): Long? {

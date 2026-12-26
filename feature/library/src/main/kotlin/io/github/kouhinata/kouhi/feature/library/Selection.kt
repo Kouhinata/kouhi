@@ -36,13 +36,19 @@ const val ORGANISE_NAME_MAX_LENGTH = 60
 /** Largest number of ids bound into one SQLite `IN (...)` list (stays under the 999 bind limit). */
 const val SQLITE_ID_CHUNK = 500
 
-/** The Group, Tag or Status sheet open over Select mode, including its draft (T-107). */
+/** The Group, Tag or Status sheet open over Select mode, including its mode and draft (T-107, T-110). */
 data class SelectOrganiseState(
     val kind: SelectOrganiseKind,
+    val remove: Boolean = false,
     val query: String = "",
     val selectedId: Long? = null,
     val saving: Boolean = false,
     val failed: Boolean = false,
+)
+
+/** A failed Share attempt: the system detail when the exception carried one (T-110). */
+data class ShareFailure(
+    val detail: String? = null,
 )
 
 /** The delete confirmation over Select mode, including its count and in-flight state (T-107). */
@@ -52,12 +58,18 @@ data class DeleteConfirmState(
     val failed: Boolean = false,
 )
 
-/** What a finished Select action reports in the hint line (T-107). */
+/** What a finished Select action reports in the hint line (T-107, T-110). */
 enum class SelectNoticeKind {
     GROUP,
     TAG,
     STATUS,
     DELETED,
+    GROUP_REMOVED,
+    TAG_REMOVED,
+    STATUS_CLEARED,
+    GROUP_NONE,
+    TAG_NONE,
+    STATUS_NONE,
 }
 
 /** One structured result line so the UI can phrase it in the current locale (T-107). */
@@ -105,3 +117,40 @@ internal fun shareTitlesText(titles: List<String>): String? =
     titles.mapNotNull { title -> title.trim().takeIf { it.isNotEmpty() } }
         .takeIf { it.isNotEmpty() }
         ?.joinToString("\n")
+
+/** Keeps a share failure detail only when the system supplied one (T-110). */
+internal fun shareErrorDetail(message: String?): String? =
+    message?.trim()?.takeIf { it.isNotEmpty() }
+
+/** Tags carried by at least one selected item, in the library's tag order (T-110). */
+internal fun removableTags(
+    allTags: List<SelectOptionUi>,
+    selectedItems: List<LibraryItemUi>,
+): List<SelectOptionUi> {
+    val present = selectedItems.flatMapTo(HashSet()) { item -> item.tags.map { it.trim() } }
+    return allTags.filter { it.name.trim() in present }
+}
+
+/** Builds the result notice for a remove action, using the changed count or the "none" line (T-110). */
+internal fun removeNotice(
+    kind: SelectOrganiseKind,
+    changedCount: Int,
+    selectedCount: Int,
+    name: String? = null,
+): SelectNotice = when (kind) {
+    SelectOrganiseKind.GROUP -> if (changedCount > 0) {
+        SelectNotice(kind = SelectNoticeKind.GROUP_REMOVED, count = changedCount)
+    } else {
+        SelectNotice(kind = SelectNoticeKind.GROUP_NONE, count = selectedCount)
+    }
+    SelectOrganiseKind.TAG -> if (changedCount > 0) {
+        SelectNotice(kind = SelectNoticeKind.TAG_REMOVED, count = changedCount, name = name)
+    } else {
+        SelectNotice(kind = SelectNoticeKind.TAG_NONE, count = selectedCount)
+    }
+    SelectOrganiseKind.STATUS -> if (changedCount > 0) {
+        SelectNotice(kind = SelectNoticeKind.STATUS_CLEARED, count = changedCount)
+    } else {
+        SelectNotice(kind = SelectNoticeKind.STATUS_NONE, count = selectedCount)
+    }
+}

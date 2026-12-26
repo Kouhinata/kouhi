@@ -347,4 +347,169 @@ class LibraryOrganisationSchemaTest {
             assertTrue(connection.queryStrings("PRAGMA foreign_key_check").isEmpty())
         }
     }
+
+    @Test
+    fun folderUpdateReplacesOrClearsGroupsWhereFilePickUpdateKeepsThem() {
+        withConnection("folder-update.db") { connection ->
+            val first = connection.insertItem("First")
+            val second = connection.insertItem("Second")
+            val novels = connection.insert(
+                "INSERT INTO library_group (name, parent_id, sort_order, created_at) VALUES ('Novels', NULL, 0, 10)",
+            )
+            val manga = connection.insert(
+                "INSERT INTO library_group (name, parent_id, sort_order, created_at) VALUES ('Manga', NULL, 1, 10)",
+            )
+            val poetry = connection.insert(
+                "INSERT INTO library_group (name, parent_id, sort_order, created_at) VALUES ('Poetry', NULL, 2, 10)",
+            )
+            connection.insert("INSERT OR IGNORE INTO item_group (item_id, group_id) VALUES (?, ?)", first, novels)
+            connection.insert("INSERT OR IGNORE INTO item_group (item_id, group_id) VALUES (?, ?)", first, manga)
+            connection.insert("INSERT OR IGNORE INTO item_group (item_id, group_id) VALUES (?, ?)", second, novels)
+            val before = connection.queryStrings(
+                "SELECT item_id, group_id FROM item_group ORDER BY item_id, group_id",
+            )
+
+            // Plain file-pick Update (replaceGroups = false) only updates item columns; groups stay.
+            connection.execute(
+                "UPDATE item SET title = ?, updated_at = ? WHERE id = ?",
+                "First Updated",
+                20L,
+                first,
+            )
+            assertEquals(
+                before,
+                connection.queryStrings("SELECT item_id, group_id FROM item_group ORDER BY item_id, group_id"),
+            )
+
+            // Folder Update in groups mode: clear every old membership, then attach the new group.
+            connection.execute("DELETE FROM item_group WHERE item_id IN (?)", first)
+            connection.insert("INSERT OR IGNORE INTO item_group (item_id, group_id) VALUES (?, ?)", first, poetry)
+            assertEquals(
+                listOf("$first:$poetry", "$second:$novels"),
+                connection.queryStrings(
+                    "SELECT item_id || ':' || group_id FROM item_group ORDER BY item_id, group_id",
+                ),
+            )
+
+            // Folder Update in flat mode: clear every old membership and attach nothing.
+            connection.execute("DELETE FROM item_group WHERE item_id IN (?)", second)
+            assertEquals(
+                listOf("$first:$poetry"),
+                connection.queryStrings(
+                    "SELECT item_id || ':' || group_id FROM item_group ORDER BY item_id, group_id",
+                ),
+            )
+
+            // Group rows, titles and locations all survive; only membership rows changed.
+            assertEquals(3L, connection.queryLong("SELECT count(*) FROM library_group"))
+            assertEquals(2L, connection.queryLong("SELECT count(*) FROM item"))
+            assertEquals("First Updated", connection.queryText("SELECT title FROM item WHERE id = $first"))
+            assertEquals("/app/imports/First.epub", connection.queryText("SELECT location FROM item WHERE id = $first"))
+            assertTrue(connection.queryStrings("PRAGMA foreign_key_check").isEmpty())
+            assertEquals("ok", connection.queryText("PRAGMA integrity_check"))
+        }
+    }
+
+    @Test
+    fun removeGroupTagAndStatusSQLOnlyDropsRequestedMembershipsAndKeepsRows() {
+        withConnection("remove-memberships.db") { connection ->
+            val first = connection.insertItem("First")
+            val second = connection.insertItem("Second")
+            val third = connection.insertItem("Third")
+            val novels = connection.insert(
+                "INSERT INTO library_group (name, parent_id, sort_order, created_at) VALUES ('Novels', NULL, 0, 10)",
+            )
+            val manga = connection.insert(
+                "INSERT INTO library_group (name, parent_id, sort_order, created_at) VALUES ('Manga', NULL, 1, 10)",
+            )
+            val fantasy = connection.insert("INSERT INTO tag (name) VALUES (?)", "Fantasy")
+            val classic = connection.insert("INSERT INTO tag (name) VALUES (?)", "Classic")
+            val reading = connection.insert(
+                "INSERT INTO status (name, sort_order) VALUES (?, ?)",
+                "Reading",
+                0L,
+            )
+            for (itemId in listOf(first, second)) {
+                connection.insert("INSERT INTO item_group (item_id, group_id) VALUES (?, ?)", itemId, novels)
+                connection.insert("INSERT INTO item_group (item_id, group_id) VALUES (?, ?)", itemId, manga)
+                connection.insert("INSERT INTO item_tag (item_id, tag_id) VALUES (?, ?)", itemId, fantasy)
+            }
+            connection.insert("INSERT INTO item_tag (item_id, tag_id) VALUES (?, ?)", first, classic)
+            connection.execute(
+                "UPDATE item SET status_id = ? WHERE id IN (?, ?)",
+                reading,
+                first,
+                second,
+            )
+            connection.insert(
+                "INSERT INTO progress (item_id, position, percent, updated_at) VALUES (?, 'p', 0.62, 10)",
+                first,
+            )
+            connection.insert(
+                "INSERT INTO progress (item_id, position, percent, updated_at) VALUES (?, 'p', 0.18, 10)",
+                second,
+            )
+            // Same SQL as GroupDao.countGroupedItems / deleteItemGroups.
+            assertEquals(
+                2L,
+                connection.queryLong(
+                    "SELECT COUNT(DISTINCT item_id) FROM item_group WHERE item_id IN ($first, $second, $third)",
+                ),
+            )
+            connection.execute("DELETE FROM item_group WHERE item_id IN (?, ?, ?)", first, second, third)
+            assertEquals(0L, connection.queryLong("SELECT count(*) FROM item_group"))
+            assertEquals(2L, connection.queryLong("SELECT count(*) FROM library_group"))
+            assertTrue(listOf(novels, manga).all { id -> connection.queryLong("SELECT count(*) FROM library_group WHERE id = $id") == 1L })
+
+            // Same SQL as OrganisationDao.deleteItemTag: only Fantasy goes, Classic stays on first.
+            assertEquals(
+                2L,
+                connection.queryLong(
+                    "SELECT COUNT(*) FROM item_tag WHERE item_id IN ($first, $second, $third) AND tag_id = $fantasy",
+                ),
+            )
+            connection.execute(
+                "DELETE FROM item_tag WHERE item_id IN (?, ?, ?) AND tag_id = ?",
+                first,
+                second,
+                third,
+                fantasy,
+            )
+            assertEquals(1L, connection.queryLong("SELECT count(*) FROM item_tag"))
+            assertEquals(1L, connection.queryLong("SELECT count(*) FROM item_tag WHERE item_id = $first AND tag_id = $classic"))
+            assertEquals(2L, connection.queryLong("SELECT count(*) FROM tag"))
+
+            // Same SQL as OrganisationDao.countItemsWithStatus / updateItemStatus(..., null, ...).
+            assertEquals(
+                2L,
+                connection.queryLong(
+                    "SELECT COUNT(*) FROM item WHERE id IN ($first, $second, $third) AND status_id IS NOT NULL",
+                ),
+            )
+            connection.execute(
+                "UPDATE item SET status_id = ?, updated_at = ? WHERE id IN (?, ?, ?)",
+                null,
+                30L,
+                first,
+                second,
+                third,
+            )
+            assertEquals(0L, connection.queryLong("SELECT count(*) FROM item WHERE status_id IS NOT NULL"))
+            assertEquals(1L, connection.queryLong("SELECT count(*) FROM status"))
+            assertEquals(30L, connection.queryLong("SELECT updated_at FROM item WHERE id = $third"))
+            assertEquals(3L, connection.queryLong("SELECT count(*) FROM item"))
+            assertEquals("First", connection.queryText("SELECT title FROM item WHERE id = $first"))
+            assertEquals("/app/imports/First.epub", connection.queryText("SELECT location FROM item WHERE id = $first"))
+            assertEquals("/app/covers/First.jpg", connection.queryText("SELECT cover_path FROM item WHERE id = $first"))
+            assertEquals(
+                2L,
+                connection.queryLong(
+                    "SELECT count(*) FROM progress WHERE " +
+                        "(item_id = $first AND percent = 0.62) OR (item_id = $second AND percent = 0.18)",
+                ),
+            )
+            assertTrue(connection.queryStrings("PRAGMA foreign_key_check").isEmpty())
+            assertEquals("ok", connection.queryText("PRAGMA integrity_check"))
+        }
+    }
 }

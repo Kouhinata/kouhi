@@ -32,6 +32,7 @@ import androidx.compose.foundation.selection.selectableGroup
 import androidx.compose.foundation.selection.toggleable
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.text.BasicText
 import androidx.compose.foundation.text.BasicTextField
 import androidx.compose.foundation.text.input.TextFieldLineLimits
 import androidx.compose.foundation.text.input.TextFieldState
@@ -62,9 +63,13 @@ import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.liveRegion
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.SpanStyle
 import androidx.compose.ui.text.TextRange
+import androidx.compose.ui.text.TextStyle
+import androidx.compose.ui.text.buildAnnotatedString
 import androidx.compose.ui.text.font.FontStyle
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.withStyle
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
@@ -158,6 +163,7 @@ fun LibrarySelectMode(
         SelectBottomPanel(
             selectedCount = state.selectedCount,
             notice = state.selectNotice,
+            shareFailure = state.shareFailure,
             actionsEnabled = state.canActOnSelection,
             onOrganise = onOrganise,
             onShare = onShare,
@@ -244,7 +250,15 @@ private fun SelectBar(
                 horizontalArrangement = Arrangement.spacedBy(6.dp),
             ) {
                 KouhiText(
-                    text = stringResource(R.string.select_filtered_summary, visibleCount, totalCount),
+                    text = stringResource(
+                        if (totalCount == 1) {
+                            R.string.select_filtered_summary_one
+                        } else {
+                            R.string.select_filtered_summary_many
+                        },
+                        visibleCount,
+                        totalCount,
+                    ),
                     style = KouhiType.captionItalic.copy(lineHeight = 15.525.sp),
                     color = colors.muted,
                     modifier = Modifier.weight(1f),
@@ -420,6 +434,7 @@ private fun SelectRow(
 private fun SelectBottomPanel(
     selectedCount: Int,
     notice: SelectNotice?,
+    shareFailure: ShareFailure?,
     actionsEnabled: Boolean,
     onOrganise: (SelectOrganiseKind) -> Unit,
     onShare: () -> Unit,
@@ -446,18 +461,34 @@ private fun SelectBottomPanel(
                     .fillMaxWidth()
                     .padding(start = 8.dp, end = 8.dp, bottom = 6.dp)
                     .heightIn(min = 26.dp),
-                verticalAlignment = Alignment.CenterVertically,
+                verticalAlignment = Alignment.Top,
                 horizontalArrangement = Arrangement.spacedBy(8.dp),
             ) {
                 Image(
                     painter = painterResource(R.drawable.kouhi_ic_info),
                     contentDescription = null,
-                    modifier = Modifier.size(15.dp),
-                    colorFilter = ColorFilter.tint(colors.gold),
+                    modifier = Modifier
+                        .padding(top = 1.dp)
+                        .size(15.dp),
+                    colorFilter = ColorFilter.tint(
+                        when {
+                            shareFailure != null -> colors.verm
+                            else -> colors.gold
+                        },
+                    ),
                 )
-                val isResult = notice != null
+                val isResult = shareFailure != null || notice != null
+                val hintText = if (shareFailure != null) {
+                    if (shareFailure.detail == null) {
+                        stringResource(R.string.select_share_failed)
+                    } else {
+                        stringResource(R.string.select_share_failed_detail, shareFailure.detail)
+                    }
+                } else {
+                    selectHintText(selectedCount, notice)
+                }
                 KouhiText(
-                    text = selectHintText(selectedCount, notice),
+                    text = hintText,
                     style = if (isResult) {
                         KouhiType.caption.copy(
                             fontWeight = FontWeight.Medium,
@@ -466,7 +497,11 @@ private fun SelectBottomPanel(
                     } else {
                         KouhiType.captionItalic.copy(lineHeight = 15.525.sp)
                     },
-                    color = if (isResult) colors.goldHi else colors.muted,
+                    color = when {
+                        shareFailure != null -> colors.verm
+                        notice != null -> colors.goldHi
+                        else -> colors.muted
+                    },
                     modifier = Modifier
                         .weight(1f)
                         .semantics { liveRegion = LiveRegionMode.Polite },
@@ -542,6 +577,24 @@ private fun selectHintText(selectedCount: Int, notice: SelectNotice?): String {
             } else {
                 stringResource(R.string.select_notice_deleted_many, notice.count)
             }
+            SelectNoticeKind.GROUP_REMOVED -> if (notice.count == 1) {
+                stringResource(R.string.select_notice_group_removed_one, notice.count)
+            } else {
+                stringResource(R.string.select_notice_group_removed_many, notice.count)
+            }
+            SelectNoticeKind.GROUP_NONE -> stringResource(R.string.select_notice_group_none)
+            SelectNoticeKind.TAG_REMOVED -> if (notice.count == 1) {
+                stringResource(R.string.select_notice_tag_removed_one, notice.count, name)
+            } else {
+                stringResource(R.string.select_notice_tag_removed_many, notice.count, name)
+            }
+            SelectNoticeKind.TAG_NONE -> stringResource(R.string.select_notice_tag_none)
+            SelectNoticeKind.STATUS_CLEARED -> if (notice.count == 1) {
+                stringResource(R.string.select_notice_status_cleared_one, notice.count)
+            } else {
+                stringResource(R.string.select_notice_status_cleared_many, notice.count)
+            }
+            SelectNoticeKind.STATUS_NONE -> stringResource(R.string.select_notice_status_none)
         }
     }
     return when (selectedCount) {
@@ -598,8 +651,9 @@ private fun SelectActionButton(
 }
 
 /**
- * The Group, Tag or Status sheet (FR-004, T-107): pick an existing option or type a new
- * name; Apply creates the new row when needed and assigns it to every selected title.
+ * The Group, Tag or Status sheet (FR-004, T-107, T-110): in set mode pick an existing
+ * option or type a new name; in remove mode clear the group/status or drop one tag from
+ * the selected titles. The header switches modes; switching clears any pick and draft.
  */
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
@@ -607,6 +661,7 @@ fun SelectOrganiseSheet(
     state: LibraryUiState,
     onQueryChange: (String) -> Unit,
     onSelectOption: (Long) -> Unit,
+    onToggleRemove: (Boolean) -> Unit,
     onApply: () -> Unit,
     onDismiss: () -> Unit,
     modifier: Modifier = Modifier,
@@ -620,6 +675,10 @@ fun SelectOrganiseSheet(
     val emptyRes: Int
     val newHeaderRes: Int
     val placeholderRes: Int
+    val removeSectionRes: Int
+    val removeSwitchRes: Int
+    val setSwitchRes: Int
+    val removeCtaRes: Int
     when (sheet.kind) {
         SelectOrganiseKind.GROUP -> {
             titleRes = R.string.select_group_title
@@ -629,6 +688,10 @@ fun SelectOrganiseSheet(
             emptyRes = R.string.select_group_empty
             newHeaderRes = R.string.select_group_new
             placeholderRes = R.string.select_group_placeholder
+            removeSectionRes = R.string.select_remove_group
+            removeSwitchRes = R.string.select_set_group
+            setSwitchRes = R.string.select_remove_group
+            removeCtaRes = R.string.select_remove_group
         }
         SelectOrganiseKind.TAG -> {
             titleRes = R.string.select_tag_title
@@ -638,6 +701,10 @@ fun SelectOrganiseSheet(
             emptyRes = R.string.select_tag_empty
             newHeaderRes = R.string.select_tag_new
             placeholderRes = R.string.select_tag_placeholder
+            removeSectionRes = R.string.select_tags_on_selected
+            removeSwitchRes = R.string.select_set_tag
+            setSwitchRes = R.string.select_remove_tag
+            removeCtaRes = R.string.select_remove_tag
         }
         SelectOrganiseKind.STATUS -> {
             titleRes = R.string.select_status_title
@@ -647,6 +714,10 @@ fun SelectOrganiseSheet(
             emptyRes = R.string.select_status_empty
             newHeaderRes = R.string.select_status_new
             placeholderRes = R.string.select_status_placeholder
+            removeSectionRes = R.string.select_clear_status
+            removeSwitchRes = R.string.select_set_status
+            setSwitchRes = R.string.select_clear_status
+            removeCtaRes = R.string.select_clear_status
         }
     }
     BackHandler(enabled = true) {
@@ -689,6 +760,7 @@ fun SelectOrganiseSheet(
                     modifier = Modifier.padding(start = 2.dp, end = 2.dp, bottom = 8.dp),
                 )
             } else if (
+                !sheet.remove &&
                 !state.organiseCanApply &&
                 !sheet.saving &&
                 state.organiseTypedName.isEmpty() &&
@@ -712,9 +784,13 @@ fun SelectOrganiseSheet(
                     modifier = Modifier.weight(1f),
                 )
                 KouhiCtaButton(
-                    text = stringResource(
-                        if (sheet.saving) R.string.select_organise_saving else R.string.select_organise_apply,
-                    ),
+                    text = if (sheet.saving) {
+                        stringResource(R.string.select_organise_saving)
+                    } else if (sheet.remove) {
+                        stringResource(removeCtaRes)
+                    } else {
+                        stringResource(R.string.select_organise_apply)
+                    },
                     onClick = onApply,
                     enabled = state.organiseCanApply,
                     modifier = Modifier.weight(1.45f),
@@ -728,15 +804,160 @@ fun SelectOrganiseSheet(
                 .padding(start = 16.dp, end = 16.dp, top = 2.dp, bottom = 12.dp),
             verticalArrangement = Arrangement.spacedBy(10.dp),
         ) {
-            KouhiText(
-                text = stringResource(existingHeaderRes),
-                style = KouhiType.label,
-                color = colors.goldHi,
+            Row(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .heightIn(min = 48.dp),
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(8.dp),
+            ) {
+                KouhiText(
+                    text = stringResource(if (sheet.remove) removeSectionRes else existingHeaderRes),
+                    style = KouhiType.label,
+                    color = colors.goldHi,
+                    modifier = Modifier.weight(1f),
+                )
+                SelectTextButton(
+                    text = stringResource(if (sheet.remove) removeSwitchRes else setSwitchRes),
+                    enabled = !sheet.saving,
+                    onClick = { onToggleRemove(!sheet.remove) },
+                )
+            }
+            if (sheet.remove) {
+                OrganiseRemoveBody(
+                    state = state,
+                    sheet = sheet,
+                    options = options,
+                    onSelectOption = onSelectOption,
+                )
+            } else {
+                if (options.isEmpty()) {
+                    KouhiText(
+                        text = stringResource(emptyRes),
+                        style = metaStyle,
+                        color = colors.muted,
+                    )
+                } else {
+                    FlowRow(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .selectableGroup(),
+                        horizontalArrangement = Arrangement.spacedBy(2.dp),
+                        verticalArrangement = Arrangement.spacedBy(0.dp),
+                    ) {
+                        for (option in options) {
+                            SelectOptionChip(
+                                label = option.name,
+                                selected = sheet.selectedId == option.id && sheet.query.isEmpty(),
+                                enabled = !sheet.saving,
+                                onClick = { onSelectOption(option.id) },
+                            )
+                        }
+                    }
+                }
+                Spacer(Modifier.height(2.dp))
+                KouhiText(
+                    text = stringResource(newHeaderRes),
+                    style = KouhiType.label,
+                    color = colors.goldHi,
+                )
+                OrganiseField(
+                    state = fieldState,
+                    placeholder = stringResource(placeholderRes),
+                    enabled = !sheet.saving,
+                    modifier = Modifier.fillMaxWidth(),
+                )
+                if (problem != null) {
+                    val problemText = when (problem) {
+                        OrganiseNameProblem.TOO_LONG ->
+                            stringResource(R.string.select_organise_too_long, ORGANISE_NAME_MAX_LENGTH)
+                        OrganiseNameProblem.DUPLICATE ->
+                            stringResource(R.string.select_organise_duplicate)
+                    }
+                    KouhiText(
+                        text = problemText,
+                        style = metaStyle,
+                        color = colors.verm,
+                        modifier = Modifier.padding(horizontal = 2.dp),
+                    )
+                } else {
+                    KouhiText(
+                        text = stringResource(R.string.select_organise_note, ORGANISE_NAME_MAX_LENGTH),
+                        style = metaStyle,
+                        color = colors.muted,
+                        modifier = Modifier.padding(horizontal = 2.dp),
+                    )
+                }
+            }
+        }
+    }
+}
+
+/** Body of the organisation sheet in remove mode: group/status explainer or removable tag chips (T-110). */
+@OptIn(ExperimentalLayoutApi::class)
+@Composable
+private fun OrganiseRemoveBody(
+    state: LibraryUiState,
+    sheet: SelectOrganiseState,
+    options: List<SelectOptionUi>,
+    onSelectOption: (Long) -> Unit,
+) {
+    val colors = KouhiTheme.colors
+    val explainStyle = KouhiType.captionItalic.copy(lineHeight = 17.25.sp)
+    when (sheet.kind) {
+        SelectOrganiseKind.GROUP -> {
+            val countText = stringResource(
+                if (state.selectedCount == 1) {
+                    R.string.select_remove_selected_one
+                } else {
+                    R.string.select_remove_selected_many
+                },
+                state.selectedCount,
             )
+            RemoveExplain(
+                before = stringResource(R.string.select_remove_group_explain_before),
+                bold = countText,
+                after = stringResource(R.string.select_remove_group_explain_after),
+                style = explainStyle,
+            )
+            KouhiText(
+                text = stringResource(R.string.select_remove_group_note),
+                style = explainStyle,
+                color = colors.muted,
+            )
+        }
+        SelectOrganiseKind.STATUS -> {
+            val countText = stringResource(
+                if (state.selectedCount == 1) {
+                    R.string.select_remove_selected_one
+                } else {
+                    R.string.select_remove_selected_many
+                },
+                state.selectedCount,
+            )
+            RemoveExplain(
+                before = stringResource(R.string.select_clear_status_explain_before),
+                bold = countText,
+                after = stringResource(R.string.select_clear_status_explain_after),
+                style = explainStyle,
+            )
+            KouhiText(
+                text = stringResource(R.string.select_clear_status_note),
+                style = explainStyle,
+                color = colors.muted,
+            )
+        }
+        SelectOrganiseKind.TAG -> {
             if (options.isEmpty()) {
                 KouhiText(
-                    text = stringResource(emptyRes),
-                    style = KouhiType.captionItalic.copy(lineHeight = 16.1.sp),
+                    text = stringResource(
+                        if (state.selectedCount == 1) {
+                            R.string.select_remove_tag_empty_one
+                        } else {
+                            R.string.select_remove_tag_empty_many
+                        },
+                    ),
+                    style = explainStyle,
                     color = colors.muted,
                 )
             } else {
@@ -750,48 +971,52 @@ fun SelectOrganiseSheet(
                     for (option in options) {
                         SelectOptionChip(
                             label = option.name,
-                            selected = sheet.selectedId == option.id && sheet.query.isEmpty(),
+                            selected = sheet.selectedId == option.id,
+                            removeMark = true,
                             enabled = !sheet.saving,
                             onClick = { onSelectOption(option.id) },
                         )
                     }
                 }
-            }
-            Spacer(Modifier.height(2.dp))
-            KouhiText(
-                text = stringResource(newHeaderRes),
-                style = KouhiType.label,
-                color = colors.goldHi,
-            )
-            OrganiseField(
-                state = fieldState,
-                placeholder = stringResource(placeholderRes),
-                enabled = !sheet.saving,
-                modifier = Modifier.fillMaxWidth(),
-            )
-            if (problem != null) {
-                val problemText = when (problem) {
-                    OrganiseNameProblem.TOO_LONG ->
-                        stringResource(R.string.select_organise_too_long, ORGANISE_NAME_MAX_LENGTH)
-                    OrganiseNameProblem.DUPLICATE ->
-                        stringResource(R.string.select_organise_duplicate)
+                val picked = options.firstOrNull { it.id == sheet.selectedId }
+                if (picked != null) {
+                    RemoveExplain(
+                        before = stringResource(R.string.select_remove_tag_explain_before),
+                        bold = picked.name,
+                        after = stringResource(R.string.select_remove_tag_explain_after),
+                        style = explainStyle,
+                    )
                 }
-                KouhiText(
-                    text = problemText,
-                    style = metaStyle,
-                    color = colors.verm,
-                    modifier = Modifier.padding(horizontal = 2.dp),
-                )
-            } else {
-                KouhiText(
-                    text = stringResource(R.string.select_organise_note, ORGANISE_NAME_MAX_LENGTH),
-                    style = metaStyle,
-                    color = colors.muted,
-                    modifier = Modifier.padding(horizontal = 2.dp),
-                )
             }
         }
     }
+}
+
+/** Explain line whose key phrase (the count or tag name) is bold gold, per the T-110 mockup. */
+@Composable
+private fun RemoveExplain(
+    before: String,
+    bold: String,
+    after: String,
+    style: TextStyle,
+) {
+    val colors = KouhiTheme.colors
+    val text = buildAnnotatedString {
+        append(before)
+        withStyle(
+            SpanStyle(
+                fontWeight = FontWeight.SemiBold,
+                fontStyle = FontStyle.Normal,
+                color = colors.goldHi,
+            ),
+        ) { append(bold) }
+        append(after)
+    }
+    BasicText(
+        text = text,
+        style = style.copy(color = colors.muted),
+        softWrap = true,
+    )
 }
 
 @Composable
@@ -800,6 +1025,7 @@ private fun SelectOptionChip(
     selected: Boolean,
     enabled: Boolean,
     onClick: () -> Unit,
+    removeMark: Boolean = false,
 ) {
     val colors = KouhiTheme.colors
     val gradients = KouhiTheme.gradients
@@ -837,6 +1063,14 @@ private fun SelectOptionChip(
             verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.spacedBy(5.dp),
         ) {
+            if (removeMark) {
+                Image(
+                    painter = painterResource(R.drawable.kouhi_ic_minus),
+                    contentDescription = null,
+                    modifier = Modifier.size(13.dp),
+                    colorFilter = ColorFilter.tint(if (selected) colors.verm else colors.gold),
+                )
+            }
             KouhiText(
                 text = label,
                 style = KouhiType.caption.copy(

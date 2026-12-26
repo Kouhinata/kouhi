@@ -1,6 +1,7 @@
 package io.github.kouhinata.kouhi.feature.library
 
 import android.content.Context
+import android.content.Intent
 import android.net.Uri
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
@@ -61,6 +62,10 @@ class LibraryViewModel @Inject constructor(
     private var pendingDuplicateChoice: CompletableDeferred<DuplicateChoice>? = null
     private var folderJob: Job? = null
     private var folderRunId = 0
+    private val folderPermissionLock = Any()
+    private val trackedFolderPermissions = LinkedHashSet<String>()
+    private val activeFolderRuns = HashMap<Int, String>()
+    private var folderPermissionEpoch = 0L
 
     init {
         viewModelScope.launch {
@@ -221,7 +226,12 @@ class LibraryViewModel @Inject constructor(
         _state.update { it.selectOrganiseOption(id) }
     }
 
-    /** Creates the typed group, status or tag when needed, then assigns the selection in one transaction (T-107). */
+    /** Switches the open organisation sheet between set and remove; picks and drafts clear (T-110). */
+    fun setOrganiseRemove(remove: Boolean) {
+        _state.update { it.withOrganiseRemove(remove) }
+    }
+
+    /** Creates the typed group, status or tag when needed and assigns it, or clears the chosen membership, in one transaction (T-107, T-110). */
     fun applyOrganise() {
         val before = _state.value
         val sheet = before.organise ?: return
@@ -231,67 +241,101 @@ class LibraryViewModel @Inject constructor(
         val kind = sheet.kind
         val typed = before.organiseTypedName
         val pickedId = sheet.selectedId
+        val removing = sheet.remove
         _state.update { it.organiseStarted() }
         viewModelScope.launch {
             try {
                 val now = System.currentTimeMillis()
                 val count = ids.size
                 val notice = database.withWriteTransaction {
-                    when (kind) {
-                        SelectOrganiseKind.GROUP -> {
-                            val groupId: Long
-                            val name: String
-                            if (typed.isNotEmpty()) {
-                                groupId = createGroup(typed, now)
-                                name = typed
-                            } else {
-                                groupId = pickedId ?: throw IllegalStateException("No group picked")
-                                name = before.allGroups.firstOrNull { it.id == groupId }?.name
-                                    ?: throw IllegalStateException("Group missing")
-                            }
-                            for (chunk in ids.chunked(SQLITE_ID_CHUNK)) {
-                                for (itemId in chunk) {
-                                    groupDao.insertItemGroup(ItemGroupEntity(itemId = itemId, groupId = groupId))
+                    if (removing) {
+                        when (kind) {
+                            SelectOrganiseKind.GROUP -> {
+                                var changed = 0
+                                for (chunk in ids.chunked(SQLITE_ID_CHUNK)) {
+                                    changed += groupDao.countGroupedItems(chunk)
+                                    groupDao.deleteItemGroups(chunk)
                                 }
+                                removeNotice(kind, changed, before.selectedCount)
                             }
-                            for (chunk in ids.chunked(SQLITE_ID_CHUNK)) {
-                                groupDao.deleteOtherItemGroups(chunk, groupId)
-                            }
-                            SelectNotice(SelectNoticeKind.GROUP, count, name)
-                        }
-                        SelectOrganiseKind.TAG -> {
-                            val tagId: Long
-                            val name: String
-                            if (typed.isNotEmpty()) {
-                                tagId = createTag(typed)
-                                name = typed
-                            } else {
-                                tagId = pickedId ?: throw IllegalStateException("No tag picked")
-                                name = before.allTags.firstOrNull { it.id == tagId }?.name
+                            SelectOrganiseKind.TAG -> {
+                                val tagId = pickedId ?: throw IllegalStateException("No tag picked")
+                                val name = before.organiseOptions.firstOrNull { it.id == tagId }?.name
                                     ?: throw IllegalStateException("Tag missing")
-                            }
-                            for (chunk in ids.chunked(SQLITE_ID_CHUNK)) {
-                                for (itemId in chunk) {
-                                    organisationDao.insertItemTag(ItemTagEntity(itemId = itemId, tagId = tagId))
+                                var changed = 0
+                                for (chunk in ids.chunked(SQLITE_ID_CHUNK)) {
+                                    changed += organisationDao.deleteItemTag(chunk, tagId)
                                 }
+                                removeNotice(kind, changed, before.selectedCount, name)
                             }
-                            SelectNotice(SelectNoticeKind.TAG, count, name)
+                            SelectOrganiseKind.STATUS -> {
+                                var changed = 0
+                                for (chunk in ids.chunked(SQLITE_ID_CHUNK)) {
+                                    changed += organisationDao.countItemsWithStatus(chunk)
+                                }
+                                for (chunk in ids.chunked(SQLITE_ID_CHUNK)) {
+                                    organisationDao.updateItemStatus(chunk, null, now)
+                                }
+                                removeNotice(kind, changed, before.selectedCount)
+                            }
                         }
-                        SelectOrganiseKind.STATUS -> {
-                            val statusId: Long
-                            val name: String
-                            if (typed.isNotEmpty()) {
-                                statusId = createStatus(typed)
-                                name = typed
-                            } else {
-                                statusId = pickedId ?: throw IllegalStateException("No status picked")
-                                name = before.allStatuses.firstOrNull { it.id == statusId }?.name
-                                    ?: throw IllegalStateException("Status missing")
+                    } else {
+                        when (kind) {
+                            SelectOrganiseKind.GROUP -> {
+                                val groupId: Long
+                                val name: String
+                                if (typed.isNotEmpty()) {
+                                    groupId = createGroup(typed, now)
+                                    name = typed
+                                } else {
+                                    groupId = pickedId ?: throw IllegalStateException("No group picked")
+                                    name = before.allGroups.firstOrNull { it.id == groupId }?.name
+                                        ?: throw IllegalStateException("Group missing")
+                                }
+                                for (chunk in ids.chunked(SQLITE_ID_CHUNK)) {
+                                    for (itemId in chunk) {
+                                        groupDao.insertItemGroup(ItemGroupEntity(itemId = itemId, groupId = groupId))
+                                    }
+                                }
+                                for (chunk in ids.chunked(SQLITE_ID_CHUNK)) {
+                                    groupDao.deleteOtherItemGroups(chunk, groupId)
+                                }
+                                SelectNotice(SelectNoticeKind.GROUP, count, name)
                             }
-                            for (chunk in ids.chunked(SQLITE_ID_CHUNK)) {
-                                organisationDao.updateItemStatus(chunk, statusId, now)
+                            SelectOrganiseKind.TAG -> {
+                                val tagId: Long
+                                val name: String
+                                if (typed.isNotEmpty()) {
+                                    tagId = createTag(typed)
+                                    name = typed
+                                } else {
+                                    tagId = pickedId ?: throw IllegalStateException("No tag picked")
+                                    name = before.allTags.firstOrNull { it.id == tagId }?.name
+                                        ?: throw IllegalStateException("Tag missing")
+                                }
+                                for (chunk in ids.chunked(SQLITE_ID_CHUNK)) {
+                                    for (itemId in chunk) {
+                                        organisationDao.insertItemTag(ItemTagEntity(itemId = itemId, tagId = tagId))
+                                    }
+                                }
+                                SelectNotice(SelectNoticeKind.TAG, count, name)
                             }
-                            SelectNotice(SelectNoticeKind.STATUS, count, name)
+                            SelectOrganiseKind.STATUS -> {
+                                val statusId: Long
+                                val name: String
+                                if (typed.isNotEmpty()) {
+                                    statusId = createStatus(typed)
+                                    name = typed
+                                } else {
+                                    statusId = pickedId ?: throw IllegalStateException("No status picked")
+                                    name = before.allStatuses.firstOrNull { it.id == statusId }?.name
+                                        ?: throw IllegalStateException("Status missing")
+                                }
+                                for (chunk in ids.chunked(SQLITE_ID_CHUNK)) {
+                                    organisationDao.updateItemStatus(chunk, statusId, now)
+                                }
+                                SelectNotice(SelectNoticeKind.STATUS, count, name)
+                            }
                         }
                     }
                 }
@@ -376,6 +420,7 @@ class LibraryViewModel @Inject constructor(
                     DeleteOutcome(wanted = wanted, deletedCount = deletedCount, files = files)
                 }
                 withContext(NonCancellable + Dispatchers.IO) { deleteOwnedItemFiles(outcome.files) }
+                releaseUnusedFolderPermissions()
                 _state.update { it.deleteSucceeded(outcome.wanted, outcome.deletedCount) }
             } catch (error: CancellationException) {
                 throw error
@@ -391,13 +436,18 @@ class LibraryViewModel @Inject constructor(
         val files: List<OwnedItemFiles>,
     )
 
-    /** Plain-text body for sharing the selected titles; clears any earlier result line (T-107). */
+    /** Plain-text body for sharing the selected titles; clears any earlier result line (T-107, T-110). */
     fun shareSelectedText(): String? {
         val before = _state.value
         if (!before.selectMode) return null
         val text = shareTitlesText(before.selectedItems.map { it.title })
-        _state.update { it.dismissSelectNotice() }
+        _state.update { it.shareAttempted() }
         return text
+    }
+
+    /** Records why the share sheet could not open; only the system's detail, never an invented cause (T-110). */
+    fun reportShareFailure(detail: String?) {
+        _state.update { it.reportShareFailure(detail) }
     }
 
     private val importsDir: File
@@ -474,6 +524,7 @@ class LibraryViewModel @Inject constructor(
             failures = failedImports(outcomes)
         } finally {
             _state.update { it.importFinished(failures) }
+            releaseUnusedFolderPermissions()
         }
     }
 
@@ -579,6 +630,7 @@ class LibraryViewModel @Inject constructor(
                     try {
                         importer.importPastedText(title, text, updateId)
                         _state.update { it.pasteImportSucceeded() }
+                        releaseUnusedFolderPermissions()
                     } catch (error: CancellationException) {
                         throw error
                     } catch (error: OutOfMemoryError) {
@@ -648,6 +700,12 @@ class LibraryViewModel @Inject constructor(
     fun startFolderImport(treeUri: Uri, accessKept: Boolean) {
         val options = _state.value.folderOptions
         val runId = ++folderRunId
+        val treeText = treeUri.toString()
+        synchronized(folderPermissionLock) {
+            activeFolderRuns[runId] = treeText
+            if (accessKept) trackedFolderPermissions += treeText
+            folderPermissionEpoch++
+        }
         folderJob?.cancel()
         folderJob = viewModelScope.launch {
             var failures: List<ImportFailureItem> = emptyList()
@@ -735,6 +793,9 @@ class LibraryViewModel @Inject constructor(
                 cancelled = true
                 // Cancel stops the rest of the folder; items already added stay in the library.
             } finally {
+                synchronized(folderPermissionLock) {
+                    if (activeFolderRuns.remove(runId) != null) folderPermissionEpoch++
+                }
                 if (folderRunId == runId) {
                     val report = finishedFolderSkippedReport(
                         cancelled = cancelled,
@@ -743,6 +804,7 @@ class LibraryViewModel @Inject constructor(
                     )
                     _state.update { it.folderImportFinished(failures, report, ungrouped) }
                     folderJob = null
+                    releaseUnusedFolderPermissions()
                 }
             }
         }
@@ -757,6 +819,73 @@ class LibraryViewModel @Inject constructor(
 
     fun dismissSkipped() {
         _state.update { it.dismissSkipped() }
+    }
+
+    /**
+     * Releases persisted folder-tree permissions once no library item reads from that tree (T-110).
+     * Only permissions Kouhi holds are considered, trees used by a running folder import are left
+     * alone, and failures never disturb the library action that triggered the check.
+     */
+    private suspend fun releaseUnusedFolderPermissions() {
+        withContext(NonCancellable + Dispatchers.IO) {
+            try {
+                // Retries when a folder import starts or finishes while the item list is being read,
+                // so a tree that is in flight or just gained an item is never released.
+                repeat(3) {
+                    val persisted = try {
+                        appContext.contentResolver.persistedUriPermissions
+                            .filter { it.isReadPermission }
+                            .map { it.uri.toString() }
+                    } catch (_: Exception) {
+                        emptyList()
+                    }
+                    val (tracked, active, epoch) = synchronized(folderPermissionLock) {
+                        Triple(
+                            trackedFolderPermissions.toList(),
+                            activeFolderRuns.values.toList(),
+                            folderPermissionEpoch,
+                        )
+                    }
+                    val held = LinkedHashSet<String>()
+                    held.addAll(tracked)
+                    held.addAll(persisted)
+                    if (held.isEmpty()) return@withContext
+                    val candidates = held.mapNotNull { folderTreeOf(it) }.distinct()
+                    if (candidates.isEmpty()) return@withContext
+                    val remaining = try {
+                        itemDao.getAll().map { it.location }
+                    } catch (_: Exception) {
+                        return@withContext
+                    }
+                    var retry = false
+                    synchronized(folderPermissionLock) {
+                        if (folderPermissionEpoch != epoch) {
+                            retry = true
+                        } else {
+                            val release = treePermissionsToRelease(
+                                heldPermissionUris = held,
+                                candidateTrees = candidates,
+                                remainingItemLocations = remaining,
+                                activeRunLocations = active,
+                            )
+                            for (raw in release) {
+                                try {
+                                    appContext.contentResolver.releasePersistableUriPermission(
+                                        Uri.parse(raw),
+                                        Intent.FLAG_GRANT_READ_URI_PERMISSION,
+                                    )
+                                } catch (_: Exception) {
+                                }
+                                trackedFolderPermissions.remove(raw)
+                            }
+                            if (release.isNotEmpty()) folderPermissionEpoch++
+                        }
+                    }
+                    if (!retry) return@withContext
+                }
+            } catch (_: Exception) {
+            }
+        }
     }
 
     private fun folderLabel(treeUri: Uri): String {

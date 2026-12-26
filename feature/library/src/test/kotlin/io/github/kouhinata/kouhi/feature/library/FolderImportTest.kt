@@ -311,4 +311,39 @@ class FolderImportTest {
         assertEquals(listOf("Novels", "Novels"), plan.files.map { it.groupName })
         assertEquals(listOf("b.png"), plan.skipped.map { it.displayName })
     }
+
+    @Test
+    fun folderUpdateReplacesGroupsWhileFilePickUpdateKeepsThem() {
+        // Folder import Update in groups mode: old memberships clear, the new group is attached.
+        assertEquals(
+            GroupPersistPlan(clearGroups = true, attachGroup = "Fantasy"),
+            groupPersistPlan(existing = true, replaceGroups = true, groupName = "  Fantasy  "),
+        )
+        // Flat folder mode (no subfolder group): Update still clears the old group.
+        assertEquals(
+            GroupPersistPlan(clearGroups = true, attachGroup = null),
+            groupPersistPlan(existing = true, replaceGroups = true, groupName = null),
+        )
+        // Plain file-pick Update keeps whatever group the item already had.
+        assertEquals(
+            GroupPersistPlan(clearGroups = false, attachGroup = null),
+            groupPersistPlan(existing = true, replaceGroups = false, groupName = null),
+        )
+        // A newly added item never deletes memberships (it has none) and ignores blank names.
+        assertEquals(
+            GroupPersistPlan(clearGroups = false, attachGroup = null),
+            groupPersistPlan(existing = false, replaceGroups = true, groupName = "   "),
+        )
+        assertEquals(
+            GroupPersistPlan(clearGroups = false, attachGroup = "Novels"),
+            groupPersistPlan(existing = false, replaceGroups = true, groupName = "Novels"),
+        )
+    }
+
+    @Test
+    fun ungroupedIsReportedOnlyWhenAWantedGroupFailedToAttach() {
+        assertEquals("Fantasy", ungroupedGroupName("Fantasy", attachFailed = true))
+        assertNull(ungroupedGroupName("Fantasy", attachFailed = false))
+        assertNull(ungroupedGroupName(null, attachFailed = true))
+    }
 }

@@ -62,6 +62,33 @@ data class FolderPlannedFile(
     val groupName: String?,
 )
 
+/**
+ * How persisting an imported file changes its group membership (T-110):
+ * [clearGroups] drops every old membership first (folder import Update, including flat mode),
+ * and [attachGroup] is the trimmed group the item should join, or null for none.
+ */
+internal data class GroupPersistPlan(
+    val clearGroups: Boolean,
+    val attachGroup: String?,
+)
+
+/**
+ * Folder import Update replaces the old group (or clears it in flat mode / when the file sits
+ * outside a group), while a plain file-pick Update keeps whatever group the item already had (T-110).
+ */
+internal fun groupPersistPlan(
+    existing: Boolean,
+    replaceGroups: Boolean,
+    groupName: String?,
+): GroupPersistPlan = GroupPersistPlan(
+    clearGroups = existing && replaceGroups,
+    attachGroup = groupName?.trim()?.takeIf { it.isNotEmpty() },
+)
+
+/** The honest "added without a group" name: only when a group was wanted and linking it failed (T-110). */
+internal fun ungroupedGroupName(wantedGroup: String?, attachFailed: Boolean): String? =
+    wantedGroup?.takeIf { attachFailed }
+
 /** Why a file found in the folder was left out (FR-002). */
 enum class FolderSkipReason {
     TOO_SMALL,

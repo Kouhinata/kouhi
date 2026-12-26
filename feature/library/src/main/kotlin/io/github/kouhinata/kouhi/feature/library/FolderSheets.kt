@@ -250,7 +250,15 @@ fun FolderProgressSheet(
                     )
                 } else {
                     KouhiText(
-                        text = stringResource(R.string.folder_progress_count, progress.done, progress.total),
+                        text = stringResource(
+                            if (progress.total == 1) {
+                                R.string.folder_progress_count_one
+                            } else {
+                                R.string.folder_progress_count_many
+                            },
+                            progress.done,
+                            progress.total,
+                        ),
                         style = KouhiType.heading,
                         color = colors.text,
                     )
