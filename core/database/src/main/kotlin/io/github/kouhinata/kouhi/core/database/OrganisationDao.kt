@@ -27,7 +27,7 @@ data class ItemProgress(
     val percent: Double?,
 )
 
-/** Reads and writes reading status, tags and progress (US-02, FR-004, T-105, T-107). */
+/** Reads and writes reading status, tags and progress (US-02, FR-004, T-105, T-107, T-112). */
 @Dao
 interface OrganisationDao {
     @Query(
@@ -59,6 +59,12 @@ interface OrganisationDao {
     @Query("SELECT * FROM tag WHERE name = :name COLLATE NOCASE LIMIT 1")
     suspend fun findTagByName(name: String): TagEntity?
 
+    @Query("SELECT name FROM status WHERE id != :excludeId")
+    suspend fun statusNamesExcluding(excludeId: Long): List<String>
+
+    @Query("SELECT name FROM tag WHERE id != :excludeId")
+    suspend fun tagNamesExcluding(excludeId: Long): List<String>
+
     @Query("SELECT COALESCE(MAX(sort_order), -1) + 1 FROM status")
     suspend fun nextStatusSortOrder(): Int
 
@@ -67,6 +73,28 @@ interface OrganisationDao {
 
     @Insert(onConflict = OnConflictStrategy.ABORT)
     suspend fun insertTag(tag: TagEntity): Long
+
+    /** Renames one status; the UNIQUE COLLATE NOCASE column still rejects a clash (T-112). */
+    @Query("UPDATE status SET name = :name WHERE id = :id")
+    suspend fun renameStatus(id: Long, name: String): Int
+
+    /** Renames one tag; the UNIQUE COLLATE NOCASE column still rejects a clash (T-112). */
+    @Query("UPDATE tag SET name = :name WHERE id = :id")
+    suspend fun renameTag(id: Long, name: String): Int
+
+    /** Deletes only the status row; items fall back to no status and progress stays (T-112). */
+    @Query("DELETE FROM status WHERE id = :id")
+    suspend fun deleteStatus(id: Long): Int
+
+    /** Deletes only the tag row; item links cascade and the titles' other tags stay (T-112). */
+    @Query("DELETE FROM tag WHERE id = :id")
+    suspend fun deleteTag(id: Long): Int
+
+    @Query("SELECT COUNT(*) FROM item WHERE status_id = :statusId")
+    suspend fun countItemsWithStatusId(statusId: Long): Int
+
+    @Query("SELECT COUNT(*) FROM item_tag WHERE tag_id = :tagId")
+    suspend fun countItemsWithTag(tagId: Long): Int
 
     /** Sets or clears (`null`) the reading status on every listed item (T-107). */
     @Query("UPDATE item SET status_id = :statusId, updated_at = :updatedAt WHERE id IN (:itemIds)")
