@@ -545,6 +545,27 @@ class FormatInspectorTest {
         assertNull(FormatInspector.inspect(noTitle, "notitle.htm").title)
     }
 
+    @Test fun htmlEntitiesDecodeOnceAndNamedOnesResolve() {
+        // "&amp;lt;" is the six characters & l t ; in the page, not a "<" (K-04, T-111).
+        val once = textFile(
+            "once.html",
+            "<title>1 &amp;lt; 2 &amp;#60; &#38;#60;</title>",
+        )
+        assertEquals("1 &lt; 2 &#60; &#60;", FormatInspector.inspect(once, "once.html").title)
+
+        val named = textFile(
+            "named.html",
+            "<title>Caf&eacute; &mdash; d&eacute;j&agrave; &hellip; &copy; &#x2014; &Eacute;</title>",
+        )
+        assertEquals(
+            "Café — déjà … © — É",
+            FormatInspector.inspect(named, "named.html").title,
+        )
+
+        val unknown = textFile("unknown.html", "<title>A &frobnicate; B</title>")
+        assertEquals("A &frobnicate; B", FormatInspector.inspect(unknown, "unknown.html").title)
+    }
+
     @Test fun mhtmlAndRtfValidation() {
         val mhtml = textFile(
             "mail.mht",
