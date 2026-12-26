@@ -1165,6 +1165,7 @@ fun DeleteConfirmDialog(
             .pointerInput(confirm.deleting) {
                 detectTapGestures(onTap = { if (!confirm.deleting) onCancel() })
             },
+        contentAlignment = Alignment.Center,
     ) {
         // Same scroll wrapper as the Manage delete dialog: at font 2.0 in landscape the
         // card is taller than the screen, so it scrolls instead of clipping its buttons (T-111).
