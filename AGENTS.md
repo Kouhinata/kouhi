@@ -46,6 +46,7 @@ Follow `docs/05-work/ANTIGEM-TESTING.md`. No proof, not done.
 
 ## Forbidden
 
+- Editing locked files without the owner asking, or setting `RULES_LOCK` (K-16).
 - Disabling tests or `check-rules.sh` to get green.
 - Rewriting files nobody asked about.
 - Answering with a plan or an apology instead of the work.

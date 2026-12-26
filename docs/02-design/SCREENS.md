@@ -13,7 +13,8 @@ Library, Discover, History, Settings. The add button is in Library.
 - Add: file, folder, pasted text, web browser, web novel, feed URL, online catalog.
 - Duplicate import: picked files that match the library show a notice with Skip or Update.
 - Import failures: first few reasons plus a count of the rest, with Dismiss.
-- Select mode: open, group, tag, status, details, download, send, nearby share, pack, delete, cancel.
+- Manage groups, tags and statuses: rename, delete.
+- Select mode: open, group, tag, status, details, download, send (files, through the Android share sheet, which includes Quick Share), pack, delete, cancel.
 
 ## Discover
 
@@ -32,6 +33,8 @@ One screen for everything.
 - Bottom: position (slider, percent, page), quick actions: orientation, day/night, voice, auto scroll, contents, search, more.
 - Menu: display, controls, misc, themes, name replacement, more operations, share, book info.
 - Gestures: tap zones, edge swipe for brightness, volume keys to turn pages; all configurable.
+- Also: reading ruler, two-page view, statistics, dictionary/translate/note menu on selected text, PDF annotation tools.
+- Read aloud: play/pause, previous/next sentence, speed, voice list (engine, language, preview, licence, size).
 
 ## Watching
 

@@ -25,6 +25,6 @@ Report only, do not change code yet.
 
 ```
 Run tools/check-rules.sh, then check the code
-against K-01 to K-14. Name files and lines.
+against K-01 to K-16. Name files and lines.
 Change nothing.
 ```

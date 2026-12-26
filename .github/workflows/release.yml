@@ -6,7 +6,24 @@ on:
   workflow_dispatch:
 
 jobs:
+  lock:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      # Kept inline on purpose, so it does not depend on any file the check protects.
+      - name: Rule files are unchanged
+        env:
+          RULES_LOCK: ${{ vars.RULES_LOCK }}
+        run: |
+          now=$(git ls-files -z README.md AGENTS.md tools .github | xargs -0 sha256sum | sha256sum | cut -d' ' -f1)
+          echo "Current lock: $now"
+          if [ "$now" != "$RULES_LOCK" ]; then
+            echo "::error::Locked rule files differ from the owner's lock. See docs/05-work/RULE-LOCK.md"
+            exit 1
+          fi
+
   release:
+    needs: lock
     runs-on: ubuntu-latest
     timeout-minutes: 45
     steps:

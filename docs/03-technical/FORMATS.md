@@ -9,7 +9,7 @@
 | Documents | DOCX, ODT, RTF, MHTML | 2 |
 | Comics | CBZ, CBR, CB7, CBT, image folders | 2 |
 | Archives | ZIP, RAR, 7Z holding books/comics | 2 |
-| Rare | DJVU, CHM, UMD | 8 |
+| Rare | CHM, UMD | 8 |
 | Video | MP4, MKV, WEBM, MOV, AVI, TS | 3 |
 | Streams | HLS (m3u8), DASH (mpd) | 3 |
 | Subtitles | SRT, ASS/SSA, VTT | 3 |

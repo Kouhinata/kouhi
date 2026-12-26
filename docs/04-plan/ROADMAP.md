@@ -23,4 +23,6 @@ Basic backup and Mitsuki data separation are prepared from Phases 0 and 1.
 - A button or field whose feature does not exist yet is left out (K-08). The task that builds the feature adds it, and its row says so.
 - Screens without an approved mockup need one before code.
 - Done means "Definition of done" in `AGENTS.md`.
+- The Proof column is the minimum. Every acceptance criterion of the task's FRs needs its own proof.
+- Tasks run in table order. If a task needs something that is not built yet, say so before starting.
 - After each task, a second AI in a new session audits that task only and changes nothing. Bugs and broken FR or K rules are fixed before the next task. New ideas go to `docs/06-ideas/IDEAS.md` and do not block.

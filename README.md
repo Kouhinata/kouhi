@@ -23,6 +23,7 @@ Read all of them every time you start work. One violation = the work is rejected
 | K-13 | Do not add notes or log entries to documents for small changes. | Document diff |
 | K-14 | Rules clash or the request has two meanings: stop and ask one clear question. | - |
 | K-15 | Fix small mistakes you notice while working or testing, even when the owner's test list or an FR acceptance criterion does not mention them. Do not only log them. | Fix in the same task + Antigem proof |
+| K-16 | `README.md`, `AGENTS.md`, `tools/` and `.github/` are locked. Change them only when the owner asks, and never set `RULES_LOCK`. | CI job `lock` |
 
 ## How to work
 
@@ -36,7 +37,7 @@ Follow `AGENTS.md`. The current position is in `docs/STATUS.md`.
 | Design direction | `docs/02-design/` |
 | How it is built | `docs/03-technical/` |
 | Task list | `docs/04-plan/ROADMAP.md` |
-| Antigem testing, phase audit and prompts | `docs/05-work/` |
+| Antigem testing, phase audit, rule lock and prompts | `docs/05-work/` |
 | Unapproved ideas | `docs/06-ideas/IDEAS.md` |
 
 ## Priority when things clash

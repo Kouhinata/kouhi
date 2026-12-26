@@ -8,7 +8,7 @@
 | Document version | 1.0 |
 | Date | 2026-12-24 |
 | Owner | Oundayou |
-| Status | Approved by owner 2026-12-24 |
+| Status | Approved by owner 2026-12-24; FR-007, FR-008, FR-054 to FR-056 and FR-060 to FR-086 added by owner request 2026-12-26 |
 | Platform | Android |
 
 ## 2. Background and problem
@@ -22,7 +22,7 @@
 | ID | Goal | Measured by |
 | --- | --- | --- |
 | G1 | One app for reading and watching | FR-010, FR-020; M1 |
-| G2 | Same reading experience for every format and source | FR-010 to FR-015; M2 |
+| G2 | Same reading experience for every format and source | FR-010 to FR-015, FR-060 to FR-086; M2 |
 | G3 | Same watching experience for every source | FR-020 to FR-025; M3 |
 | G4 | Sources added through plugins and own sites | FR-030 to FR-039; M4 |
 | G5 | Adult content separated and hidden | FR-040 to FR-043; M5 |
@@ -70,9 +70,9 @@ Primary user: the owner [Assumption: may be shared with others later].
 
 | Priority | Content |
 | --- | --- |
-| Must | Library, file/folder import, reading layout, watching layout, LNReader and Mihon plugins, Mitsuki, backup/restore |
-| Should | Anime/movie plugins, own sites, browser, pasted text, feeds, OPDS catalogs, offline downloads, TTS |
-| Could | Statistics, trackers, cloud sync, own plugin repo |
+| Must | Library, file/folder import, all Moon+ Reader Pro reading features (FR-060 to FR-077), read aloud (FR-080 to FR-086), reading layout, watching layout, LNReader and Mihon plugins, Mitsuki, backup/restore |
+| Should | Anime/movie plugins, own sites, browser, pasted text, feeds, OPDS catalogs, offline downloads |
+| Could | Trackers, own plugin repo |
 | Won't (for now) | iOS, desktop, web |
 
 Phases: `docs/04-plan/ROADMAP.md`. [Assumption: this priority split is a proposal]
@@ -86,9 +86,11 @@ Phases: `docs/04-plan/ROADMAP.md`. [Assumption: this priority split is a proposa
 | FR-001 | Import one or many files | Must | Given files are picked, When imported, Then they appear with title and cover if any; when a picked file has the same content as one already in the library, Kouhi notifies the user and offers Skip or Update; failures are listed with reasons, showing the first few and how many more when the list is long |
 | FR-002 | Folder import: formats, minimum size, read in place, subfolders as groups | Must | Given a folder with subfolders, When imported as groups, Then each first-level subfolder is a group |
 | FR-003 | Import pasted text | Should | Given text and title, When imported, Then it is readable and identical |
-| FR-004 | Multi-select: open, group, tag, status, details, share, pack, delete | Must | Given 2+ items, When deleting, Then a confirmation states the count and whether original files go too |
+| FR-004 | Multi-select: open, group, tag, status, details, share titles, send files, pack, delete | Must | Given 2+ items, When deleting, Then a confirmation states the count and whether original files go too |
 | FR-005 | Search, sort, filter | Must | Given 50+ items, When typing a title, Then results filter as you type |
 | FR-006 | Item details: title, author, format, size, location, progress, source, date | Must | Given an item, When details open, Then all available information shows |
+| FR-007 | Rename and delete groups, tags and statuses | Must | Given a group with items, When deleted after confirming, Then its items stay in the library without that group. Given a name already in use, When renaming to it, Then an error shows |
+| FR-008 | Video files are read from their original place, never copied into the app | Must | Given a video is added, When storage is checked, Then no copy exists. Given the file was moved or deleted, When opened, Then the reason shows. Removing it from the library never deletes the file |
 
 ### Reading
 
@@ -99,7 +101,46 @@ Phases: `docs/04-plan/ROADMAP.md`. [Assumption: this priority split is a proposa
 | FR-012 | Settings that do not apply to image pages are hidden | Must | Given a comic, When settings open, Then font options are not shown |
 | FR-013 | Paged and scroll modes; left-to-right and right-to-left | Must | Given manga, When right-to-left, Then page order is correct |
 | FR-014 | Contents, text search, bookmarks, highlights, resume | Must | Given a closed book, When reopened, Then the position is the same |
-| FR-015 | Auto scroll, read aloud, name replacement, reading ruler, blue light filter | Should | Given name replacement is on, When turned off, Then the original text returns |
+| FR-015 | Auto scroll, read aloud, name replacement, reading ruler, blue light filter | Must | Given name replacement is on, When turned off, Then the original text returns |
+
+### Reading: full feature set
+
+Reference for the function list: Moon+ Reader Pro. The design is Kouhi's own (K-03).
+
+| ID | Description | Priority | Acceptance criteria |
+| --- | --- | --- | --- |
+| FR-060 | Text styling: built-in and imported fonts, size, line/letter/paragraph spacing, margins, indent, trim blank space, justify, hyphenation, bold, italic, shadow, colours, edge fading | Must | Given text, When an option changes, Then it applies at once and the position stays |
+| FR-061 | At least 10 themes, custom themes, background images, day/night switch | Must | Given a custom theme, When saved, Then it can be picked for any book |
+| FR-062 | Turn pages by touch, swipe, volume, camera, search and back keys, and by tilting | Must | Given volume keys are on, When pressed, Then the page turns |
+| FR-063 | Assign any reader action to tap zones, swipes and hardware keys | Must | Given a swipe set to bookmark, When swiped, Then a bookmark is added |
+| FR-064 | Five auto-scroll modes: rolling blind, by pixel, by line, by page, and one fixed at mockup stage; speed changes live | Must | Given auto scroll, When speed changes, Then it applies without restarting |
+| FR-065 | Brightness by sliding the left edge; blue light filter up to 95% | Must | Given the reader, When sliding on the edge, Then brightness and its value change |
+| FR-066 | Reading ruler with 6 styles | Must | Given the ruler is on, When dragged, Then it moves and the text does not |
+| FR-067 | Page turn animations with speed, colour and transparency options | Must | Given an animation, When its speed changes, Then the next turn uses it |
+| FR-068 | Four screen orientations; two pages side by side in landscape | Must | Given landscape, When two-page is on, Then page order follows the reading direction |
+| FR-069 | Multi-finger gestures | Must | Given a two-finger gesture with an action, When performed, Then that action runs |
+| FR-070 | Choose and order the buttons on the reader bar | Must | Given a removed button, When the reader reopens, Then it stays removed |
+| FR-071 | Name replacement and role reversal, per book | Must | Given two names are swapped, When turned off, Then the original text returns |
+| FR-072 | Headset and Bluetooth key control | Must | Given a headset, When its button is pressed, Then the assigned action runs |
+| FR-073 | Highlight, note, offline and online dictionary, translate, share, pop-up footnotes | Must | Given selected text, When the menu shows, Then each action works |
+| FR-074 | PDF: highlight, annotate, handwriting, form filling, scroll lock, night mode and 6 more page themes; the original file is not overwritten | Must | Given an annotated PDF, When reopened, Then annotations show and the original file is unchanged |
+| FR-075 | Reading statistics: time and speed per book | Must | Given a reading session, When statistics open, Then its time is counted |
+| FR-076 | EPUB3 audio and video | Must | Given a book with audio, When play is tapped, Then it plays |
+| FR-077 | Sync positions, bookmarks, highlights and notes by WebDAV or Dropbox | Must | Given two phones on one account, When one syncs, Then the other shows the same position |
+
+On image pages, options that need text are hidden (FR-012).
+
+### Read aloud
+
+| ID | Description | Priority | Acceptance criteria |
+| --- | --- | --- | --- |
+| FR-080 | Use every speech engine and voice installed on the phone | Must | Given 2 engines, When the voice list opens, Then both appear with their voices |
+| FR-081 | Kouhi's own offline neural voices, many to choose, downloaded on demand | Must | Given airplane mode and a downloaded voice, When read aloud starts, Then it speaks |
+| FR-082 | Voice list: language filter, preview, speed, pitch, voice per book | Must | Given a voice, When preview is tapped, Then a sample plays |
+| FR-083 | Highlight the spoken sentence and follow it | Must | Given read aloud runs, When a page ends, Then the page turns and it continues |
+| FR-084 | Keeps reading with the screen off, with notification, headset and Bluetooth controls | Must | Given the screen is off, When pause is pressed on the headset, Then it pauses |
+| FR-085 | Shake the phone to start read aloud (can be turned off) | Must | Given the option is on, When shaken, Then reading starts |
+| FR-086 | Show each voice's licence and size before download | Must | Given a voice, When its details open, Then licence and size show |
 
 ### Watching
 
@@ -144,6 +185,9 @@ Phases: `docs/04-plan/ROADMAP.md`. [Assumption: this priority split is a proposa
 | FR-051 | Offline downloads and storage management | Should | Given a download, When in airplane mode, Then it still opens |
 | FR-052 | Backup and restore | Must | Given a backup, When restored on another phone, Then library, progress and settings return |
 | FR-053 | Copy error report | Must | Given an error, When copy is tapped, Then it is copied without Mitsuki data or passwords |
+| FR-054 | App lock with fingerprint or the phone's screen lock; off by default; says nothing about Mitsuki | Should | Given the lock is on, When Kouhi is reopened, Then it asks before showing anything |
+| FR-055 | Home screen shortcut to one title | Should | Given a shortcut, When tapped, Then that title opens at the last position. Given a removed title, Then the reason shows |
+| FR-056 | Home screen bookshelf widget; never shows Mitsuki content | Should | Given the widget, When a cover is tapped, Then that title opens |
 
 ## 9. Non-functional requirements
 
@@ -155,6 +199,7 @@ Phases: `docs/04-plan/ROADMAP.md`. [Assumption: this priority split is a proposa
 - NFR-06 Availability: local file features work without internet.
 - NFR-07 Modular: new features are added as modules without changing the reading/watching layouts.
 - NFR-08 Localisation: the app language is English; all UI text lives in resources so it can be translated.
+- NFR-09 Licences: no GPL, LGPL or AGPL, direct or transitive (`DECISIONS.md`); voices show their licence (FR-086).
 
 ## 10. Flows
 
@@ -209,6 +254,8 @@ Baseline: none yet. Measured at the end of each phase.
 | AI breaks the rules | Automatic CI check, one task per session, Antigem testing, return to green commit |
 | Signing key lost | Back it up in two places |
 | Android developer verification (global 2027) | Register before sharing with others |
+| Many offline voice stacks rely on espeak-ng (GPL) | Use a stack without it (T-224); installed engines stay available (FR-080) |
+| Dropbox sync needs an app key | Owner registers it; WebDAV needs none |
 
 Dependencies: GitHub Actions; Antigem virtual screen; libraries in `ARCHITECTURE.md`.
 
