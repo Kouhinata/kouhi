@@ -107,7 +107,7 @@ class BackupFormattingTest {
         val getString: (Int, Array<out Any>) -> String = { id, args ->
             calls += id to args.toList()
             val pattern = template.getValue(id)
-            if (args.isEmpty()) pattern else pattern.format(*args.toTypedArray())
+            if (args.isEmpty()) pattern else pattern.format(*args)
         }
         val nested = BackupText.Res(1, listOf(BackupText.Res(2), BackupText.Plain("done")))
         assertEquals("100% ready and done", nested.resolveText(getString))

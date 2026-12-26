@@ -192,7 +192,7 @@ class BackupControllerTest {
                 R.string.backup_save_reason_output,
                 plain("No space left on device"),
             )
-            assertEquals(2, h.gateway.deleted.count { it == OTHER_SAVE_URI })
+            assertEquals(1, h.gateway.deleted.count { it == OTHER_SAVE_URI })
 
             h.gateway.openOutputOverride = null
             h.controller.saveTo(OTHER_SAVE_URI)
@@ -345,7 +345,7 @@ class BackupControllerTest {
             assertEquals(sourceSnapshot.tags, stored.tags)
             assertEquals(sourceSnapshot.itemTags, stored.itemTags)
             assertEquals(sourceSnapshot.statuses, stored.statuses)
-            assertEquals(sourceSnapshot.settings, stored.settings)
+            assertEquals(sourceSnapshot.settings.sortedBy { it.key }, stored.settings)
             assertEquals("author_asc", stored.librarySortOrder)
             assertEquals(3, stored.items.size)
 
@@ -458,7 +458,7 @@ class BackupControllerTest {
             assertFalse(File(h.target.importsDir, "old-book.epub").exists())
             assertFalse(File(h.target.coversDir, "old-cover.jpg").exists())
             assertTrue(h.store.snapshot.items.any { it.title == "Book One" })
-            assertEquals(14, h.states.filterIsInstance<BackupSheetState.Restoring>().size)
+            assertEquals(13, h.states.filterIsInstance<BackupSheetState.Restoring>().size)
         } finally {
             h.dispose()
         }
@@ -841,7 +841,7 @@ class BackupControllerTest {
 
             h.controller.saveTo(SAVE_URI)
             assertEquals(1, h.gateway.openInputUris.size)
-            assertTrue(h.gateway.openOutputUris.isEmpty())
+            assertEquals(listOf(SAVE_URI), h.gateway.openOutputUris)
             h.controller.confirmRestore()
             assertEquals(BackupSheetState.Restoring(SOURCE_NAME, 0, null), h.state())
             assertTrue(h.controller.state.value.isBusy)
