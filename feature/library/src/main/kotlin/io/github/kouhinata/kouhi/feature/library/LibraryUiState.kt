@@ -617,11 +617,20 @@ data class LibraryUiState(
             organise = organise?.takeIf { remainingSelected.isNotEmpty() },
             deleteConfirm = deleteConfirm?.takeIf { remainingSelected.isNotEmpty() },
             shareFailure = shareFailure.takeUnless { selectionPruned },
+            // Prune against the refreshed stored values, not the old state's manageOptions (T-112).
             renameForm = renameForm?.takeIf { form ->
-                manageOptions(form.kind).any { it.id == form.id }
+                when (form.kind) {
+                    SelectOrganiseKind.GROUP -> allGroups.any { it.id == form.id }
+                    SelectOrganiseKind.TAG -> allTags.any { it.id == form.id }
+                    SelectOrganiseKind.STATUS -> allStatuses.any { it.id == form.id }
+                }
             },
             manageDelete = manageDelete?.takeIf { target ->
-                target.deleting || manageOptions(target.kind).any { it.id == target.id }
+                target.deleting || when (target.kind) {
+                    SelectOrganiseKind.GROUP -> allGroups.any { it.id == target.id }
+                    SelectOrganiseKind.TAG -> allTags.any { it.id == target.id }
+                    SelectOrganiseKind.STATUS -> allStatuses.any { it.id == target.id }
+                }
             },
         )
     }

@@ -188,7 +188,7 @@ class ManageStateTest {
 
         val failed = saving.renameFailed()
         assertFalse(failed.renameForm!!.saving)
-        assertTrue(failed.renameForm!!.failed)
+        assertTrue(failed.renameForm.failed)
         assertEquals(RenameNameState.VALID, failed.renameNameState)
         val retyped = failed.updateRenameDraft("Comics 2")
         assertFalse(retyped.renameForm!!.failed)
@@ -228,7 +228,7 @@ class ManageStateTest {
 
         val failed = saving.manageDeleteFailed()
         assertFalse(failed.manageDelete!!.deleting)
-        assertTrue(failed.manageDelete!!.failed)
+        assertTrue(failed.manageDelete.failed)
 
         val done = confirming.manageDeleteSucceeded(2)
         assertNull(done.manageDelete)
@@ -314,7 +314,9 @@ class ManageStateTest {
             )
             .openManage()
             .selectManageTab(ManageTab.STATUSES)
-        assertEquals(0, base.manageRows.size)
+        // Stored statuses still list with "No titles" over an empty library.
+        assertEquals(listOf("Reading", "Finished"), base.manageRows.map { it.name })
+        assertEquals(listOf(0, 0), base.manageRows.map { it.count })
         assertTrue(base.canManageOrganisation)
 
         val notice = ManageNotice(SelectOrganiseKind.STATUS, "Reading", count = 0)
