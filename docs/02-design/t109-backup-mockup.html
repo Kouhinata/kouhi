@@ -153,6 +153,8 @@ button.prow:active{background:var(--wash)}
 .bkwarn b{display:block;font-weight:600;color:var(--verm);margin-bottom:2px}
 .bkerr{font:400 13px/1.5 var(--font-serif);color:var(--verm);margin:4px 2px 0;overflow-wrap:anywhere}
 .bkfine{font:italic 400 12px/1.5 var(--font-serif);color:var(--muted);margin:10px 2px 0}
+.bkread{margin:10px 2px 0;padding:8px 11px;border:1px solid var(--line-soft);border-radius:var(--r-s);background:var(--wash);font:400 12px/1.5 var(--font-serif);color:var(--muted);overflow-wrap:anywhere}
+.bkread b{font-weight:600;color:var(--text)}
 .bkdone{display:flex;align-items:center;gap:10px;margin:4px 2px 2px}
 .bkdone .ic{width:24px;height:24px;color:var(--gold-hi);flex:none}
 .bkdone b{font:500 16px/1.3 var(--font-serif);color:var(--text)}
@@ -178,6 +180,8 @@ button.prow:active{background:var(--wash)}
 .fs2 .bkfact .v{font-size:26px;line-height:1.3}
 .fs2 .bkwarn{font-size:25px;line-height:1.45;padding:12px 12px 13px}
 .fs2 .bkwarn b{font-size:25px}
+.fs2 .bkread{font-size:23px;line-height:1.4;padding:11px 12px}
+.fs2 .bkread b{font-size:23px}
 .fs2 .btn{font-size:26px;min-height:64px;padding:12px 20px}
 .fs2 .sheet-body{padding-left:16px;padding-right:16px}
 
@@ -223,7 +227,7 @@ button.prow:active{background:var(--wash)}
     <div>
       <div class="kicker"><svg class="kmark" aria-hidden="true"><use href="#logo-mark"/></svg>Kouhi · T-109 backup and restore mockup</div>
       <h1>Backup and restore</h1>
-      <p class="tagline">A new Backup panel on Settings opens one bottom sheet. Save makes a <code>.kouhibak</code> archive of the library, groups, tags, statuses, settings, covers and Kouhi’s copied files; restore reads a backup, shows what it holds and asks before replacing, with errors that say why. Mitsuki data is never included. Switch the theme to check both sides.</p>
+      <p class="tagline">A new Backup panel on Settings opens one bottom sheet. Save makes a <code>.kouhibak</code> archive of the library, groups, tags, statuses, settings, covers and Kouhi’s copied files; restore checks the whole backup, shows what it holds and what it will replace, and asks before changing anything. Errors say why. Mitsuki data is never included. Switch the theme to check both sides.</p>
     </div>
     <div class="headside">
       <div class="themeswitch" role="group" aria-label="Preview theme">
@@ -252,12 +256,12 @@ button.prow:active{background:var(--wash)}
 
     <section class="frame">
       <div class="phone-wrap"><div class="phone" data-state="saved" aria-label="Backup saved summary with counts and Done"></div></div>
-      <p class="caption"><b>4 · Backup saved.</b> Done view: what went into the file and its size, a line that Mitsuki data was not included, and a pinned Done button. X, scrim and Back close as well.</p>
+      <p class="caption"><b>4 · Backup saved.</b> Done view: what went into the file, its size, the count of titles read in place (their files are not in the file) and a line that Mitsuki data was not included, with a pinned Done button.</p>
     </section>
 
     <section class="frame">
       <div class="phone-wrap"><div class="phone" data-state="confirm" aria-label="Restore confirmation showing backup details and warning"></div></div>
-      <p class="caption"><b>5 · Restore, confirm.</b> After picking a file, the sheet reads and checks it (files are staged in cache; nothing is replaced yet) and asks first. Created date, app version, size and counts sit above a plain warning; the footer pins Cancel and the vermilion Replace library action.</p>
+      <p class="caption"><b>5 · Restore, confirm.</b> After picking a file, Kouhi validates the whole backup in cache before anything changes, then asks. It shows the backup’s made date, version, size, counts, read-in-place note and how many titles the current library has; the footer pins Cancel and vermilion Replace library.</p>
     </section>
 
     <section class="frame">
@@ -267,32 +271,42 @@ button.prow:active{background:var(--wash)}
 
     <section class="frame">
       <div class="phone-wrap"><div class="phone" data-state="restored" aria-label="Backup restored summary with counts and Done"></div></div>
-      <p class="caption"><b>7 · Backup restored.</b> Done view with the counts that are back, a line that Mitsuki data was not changed, and an honest note that titles read in place still point at their original files. Done closes the sheet.</p>
+      <p class="caption"><b>7 · Backup restored.</b> Done view with the counts that are back, a line that Mitsuki data was not changed, and the read-in-place note: their files were not included and folder access must be granted again to read them.</p>
     </section>
 
     <section class="frame">
       <div class="phone-wrap"><div class="phone" data-state="err-save" aria-label="Could not save backup error with system detail"></div></div>
-      <p class="caption"><b>8 · Save failed.</b> Every failure keeps one error layout: a vermilion reason with the system detail (K-09), a muted line saying what was left untouched, and Close plus a retry action in the pinned footer.</p>
+      <p class="caption"><b>8 · Save failed.</b> Every failure keeps one error layout: a vermilion reason with the system detail (K-09), a muted line saying what happened to the partial file and that the library was not changed, with Close and Try again (reopens the save picker) in the pinned footer.</p>
+    </section>
+
+    <section class="frame">
+      <div class="phone-wrap"><div class="phone" data-state="err-save-partial" aria-label="Save failed and the incomplete file could not be removed"></div></div>
+      <p class="caption"><b>9 · Save failed, partial file left.</b> If Kouhi cannot delete the incomplete file (or the system write fails after the file exists), the error says plainly that the file may be incomplete and should be deleted before trying again.</p>
     </section>
 
     <section class="frame">
       <div class="phone-wrap"><div class="phone" data-state="err-invalid" aria-label="Not a Kouhi backup error with choose another file"></div></div>
-      <p class="caption"><b>9 · Not a Kouhi backup.</b> A file that is not a backup is refused before anything changes. The message names what is missing or damaged; Choose another file reopens the picker.</p>
+      <p class="caption"><b>10 · Not a Kouhi backup.</b> A file that is not a backup is refused before anything changes. The message names what is missing or damaged; Choose another file reopens the picker.</p>
+    </section>
+
+    <section class="frame">
+      <div class="phone-wrap"><div class="phone" data-state="err-unsafe" aria-label="Backup rejected because it contains an unsafe absolute or parent path"></div></div>
+      <p class="caption"><b>11 · Unsafe or invalid backup.</b> The whole archive is checked first: entries with absolute paths, <code>..</code> segments or paths outside <code>imports/</code> and <code>covers/</code> are rejected, as are missing files, bad checksums, broken data and newer app versions. Nothing changes.</p>
     </section>
 
     <section class="frame">
       <div class="phone-wrap"><div class="phone" data-state="err-restore" aria-label="Could not restore backup error with long detail wrapping"></div></div>
-      <p class="caption"><b>10 · Restore failed.</b> If applying fails, the database transaction rolls back and newly staged files are removed: the current library, covers and copies stay as they were. The exact reason wraps inside the sheet; Try again reopens the picker.</p>
+      <p class="caption"><b>12 · Restore failed.</b> If applying fails, the database transaction rolls back and newly written files are removed: the current library, covers and copies stay as they were. Try again retries the same file; Choose another file opens the picker.</p>
     </section>
 
     <section class="frame">
       <div class="phone-wrap"><div class="phone" data-state="long" aria-label="Restore confirmation with a very long file name and large counts"></div></div>
-      <p class="caption"><b>11 · Long file name and big counts.</b> A long backup name wraps in the header subtitle and body without pushing the close button; counts stay right-aligned and never clip. This example also has 1,284 titles.</p>
+      <p class="caption"><b>13 · Long file name and big counts.</b> A long backup name wraps in the header subtitle and body without pushing the close button; counts and the current-library sentence wrap without clipping. This example backs up 1,284 titles over a current library of 37.</p>
     </section>
 
     <section class="frame">
       <div class="phone-wrap"><div class="phone fs2" data-state="confirm" aria-label="Restore confirmation at font scale 2.0 with pinned footer"></div></div>
-      <p class="caption"><b>12 · Restore confirm at font scale 2.0.</b> Text doubles. The header and pinned footer stay reachable and the facts and warning scroll between them. The two footer actions wrap onto their own rows so no label clips; all targets stay at least 48dp.</p>
+      <p class="caption"><b>14 · Restore confirm at font scale 2.0.</b> Text doubles. The header and pinned footer stay reachable and the facts, read-in-place note and warning scroll between them. The two footer actions wrap onto their own rows so no label clips; all targets stay at least 48dp.</p>
     </section>
   </main>
 
@@ -301,16 +315,20 @@ button.prow:active{background:var(--wash)}
     <ul>
       <li><b>Entry in Settings.</b> A new “Backup” panel (caption “Save or restore”) sits at the top of Settings with one 48dp-minimum action row, “Backup and restore”, note “Your library and settings; never Mitsuki.” The Settings subtitle adds “Backup”. About, Typefaces and Appearance panels are unchanged and stay below.</li>
       <li><b>One Backup sheet, states inside it.</b> Reuses the approved bottom sheet: handle, display title, italic subtitle, 48dp close, scrollable body and, where actions exist, a pinned footer over a hairline. Idle offers Save backup (system save picker) and Restore backup (system open picker). No nested sheets or extra pages.</li>
-      <li><b>What a backup holds.</b> Titles, groups and their links, tags and their links, statuses, the settings table, the saved Library sort setting, covers and Kouhi’s copied files. Never Mitsuki: the archive reads only the main library database tables, the covers folder and Kouhi’s imports folder — no Mitsuki database, vault state, keys, Mitsuki covers, downloads or backups.</li>
-      <li><b>Archive.</b> A ZIP file named <code>kouhi-backup-YYYY-MM-DD-HHMM.kouhibak</code> holding a versioned manifest, a data file and the owned files under <code>imports/</code> and <code>covers/</code>. On restore, owned paths are rewritten to the current install; read-in-place titles keep their original URI or path, and a file missing on the new phone explains itself when opened (T-108).</li>
-      <li><b>Read, confirm, then replace.</b> Picking a file only reads and validates it into cache. Restore runs in one database transaction: rows are replaced and owned files copied under fresh names, then the old owned files are removed. Any failure rolls back and removes the new files, so the current library and its files stay whole.</li>
-      <li><b>Progress and locking.</b> While saving or restoring, the sheet hides the close button and ignores scrim, Back and bottom navigation. Progress shows the real step (files counter and bar), never a timer; quick work simply lands on the Done view. Done closes the sheet.</li>
-      <li><b>Error states (K-09).</b> Same layout for every failure with the system’s detail when there is one: save failed (e.g. “The backup could not be saved to the chosen file: No space left on device.”), not a Kouhi backup (“This file is not a Kouhi backup: it has no backup manifest.”), damaged archive (“The backup file is damaged: …”), newer app (“This backup was made by Kouhi 0.2.0; this build is 0.0.1.”), and restore failed. Retry actions reopen the system picker; Try again on restore re-picks the same file.</li>
-      <li><b>Empty and missing.</b> An empty library can still be backed up: counts read 0 and settings are saved. After restore, a read-in-place title whose file is not on this phone stays in the library and its T-108 details/open path names the missing file. No empty dead ends.</li>
-      <li><b>Long text and font 2.0.</b> File names, details and error lines wrap anywhere. At font scale 2.0 the sheet body scrolls between the pinned header and footer, and footer buttons wrap onto separate right-aligned rows; labels stay single-line only where the shared button allows it, and 48dp targets do not shrink. Every state uses the approved Direction D tokens in light and dark.</li>
-      <li><b>Scope kept.</b> No new third-party library (ZIP is the JDK’s; manifest and data are Kouhi’s own text format). No schema change. Progress, bookmarks, highlights, sources and downloads wait for T-802 (Phase 8). The only existing screen change is Settings, moved into the new <code>feature/settings</code> module with its existing panels intact.</li>
+      <li><b>What a backup holds.</b> Titles (and their fields), groups and item-group links, tags and item-tag links, statuses, the settings table, the saved Library sort setting, covers and Kouhi’s copied files. Sources and plugin links, progress, bookmarks, highlights and downloads wait for T-802; restored titles have their source link cleared. <b>Read-in-place titles are counted but their files are not included.</b> Saved, restore confirmation and restored each show the count (“Read in place”) and say their files are not included; on another phone or after reinstalling, folder access must be granted again to read them. There is no Open action yet, so the mockup promises nothing about opening a missing file.</li>
+      <li><b>Never Mitsuki.</b> The archive reads only the main library database tables, the covers folder and Kouhi’s imports folder — no Mitsuki database, vault state, keys, Mitsuki covers, downloads or backups. Mitsuki data is never changed by a restore.</li>
+      <li><b>Archive and full validation.</b> A ZIP file named <code>kouhi-backup-YYYY-MM-DD-HHMM.kouhibak</code> holding a versioned manifest (format version, app version, created time, counts and each owned file’s size and SHA-256), a data file and the owned files under <code>imports/</code> and <code>covers/</code>. Picking a file copies it into a private cache staging area and validates the <em>whole</em> backup before anything is replaced: manifest and version, every data row and link, every referenced owned file present with matching size and SHA-256, checksums of every entry, and no unknown or duplicate entries. Every entry path is checked first: absolute paths, drive-letter paths, backslashes and any <code>..</code> segment are rejected, and only <code>manifest</code>, <code>data</code>, <code>imports/&lt;name&gt;</code> and <code>covers/&lt;name&gt;</code> are allowed. A newer app version, damaged archive, missing file or unsafe path stops before any change and names the reason.</li>
+      <li><b>Read, confirm, then replace.</b> The confirmation shows the backup’s made date, app version, size, counts, the read-in-place note and <b>how many titles the current library has</b> (“Your library now has 8 titles… replaced by the 5 titles in this backup”), so what will be replaced is visible before the vermilion Replace library action. Owned locations are rewritten to the current install under fresh names; read-in-place titles keep their original URI or folder path. Original files outside Kouhi are never touched.</li>
+      <li><b>One transaction and crash safety.</b> On Replace library, staged owned files are copied into <code>imports/</code> and <code>covers/</code> under fresh unique names (old files are never overwritten), a restore journal records the new and old owned names, then all rows are swapped in one database transaction. On commit the old owned files and journal are removed. If applying fails, the transaction rolls back and the new files are removed: the current library, covers and copies stay whole. If Kouhi is killed mid-restore, SQLite rolls the uncommitted transaction back and the old files are still there; on next start a cleanup uses the journal to remove leftover staged/new files when the restore did not commit, or old files when it did, never deleting files the current library references.</li>
+      <li><b>Save failure and partial files.</b> If saving fails, the error shows the system detail (K-09) and Kouhi closes and deletes the partial file through the system file API; if that deletion fails, the copy says plainly that the chosen file may be incomplete and should be deleted before trying again. Try again on a save error reopens the save picker; Close dismisses. Done closes the sheet.</li>
+      <li><b>Error states (K-09).</b> Same layout for every failure with the system detail when there is one: not a Kouhi backup (“This file is not a Kouhi backup: it has no backup manifest.”), damaged archive (“The backup file is damaged: …”), unsafe path (“This backup was not restored: it contains an unsafe file path (../library.db).”), newer app (“This backup was made by Kouhi 0.2.0; this build is 0.0.1.”), save failed and restore failed. <b>Try again on a failed restore retries the same file</b> (same staged copy, no picker); <b>Choose another file</b> opens the picker. Nothing is changed by any read or validation error.</li>
+      <li><b>Progress and locking.</b> While saving or restoring, the sheet hides the close button and ignores scrim, Back and bottom navigation. Progress shows the real step (files counter and bar), never a timer; quick work simply lands on the Done view.</li>
+      <li><b>Empty and missing.</b> An empty library can still be backed up: counts read 0 and settings are saved. An empty backup restores to an empty library. Read-in-place titles stay in the library after restore; their count and the folder-access note appear on the Done view.</li>
+      <li><b>Long text and font 2.0.</b> File names, details, the current-library sentence and error lines wrap anywhere. At font scale 2.0 the sheet body scrolls between the pinned header and footer, and footer buttons wrap onto separate right-aligned rows; labels stay single-line only where the shared button allows it, and 48dp targets do not shrink. Every state uses the approved Direction D tokens in light and dark.</li>
+      <li><b>Tests run in CI.</b> Pure-JVM tests in the new <code>core:repository</code> and <code>feature:settings</code> modules cover the archive round-trip with real temp files, bad archives (not a ZIP, missing manifest, damaged checksum, newer version, absolute path, <code>..</code> path, duplicate entry, missing owned file, wrong hash) and failed restore (transaction failure rolls back, files are restored/cleaned, next-start journal cleanup for both committed and uncommitted crashes, retry reuses the same staged file). CI already runs <code>./gradlew testDebugUnitTest</code>, so these run automatically with no <code>.github/</code> change; the real Room database and system file pickers are proved on the CI APK in the Antigem test.</li>
+      <li><b>Scope kept.</b> No new third-party library (ZIP and SHA-256 are the JDK’s; manifest and data are Kouhi’s own text format). No schema change. The only existing screen change is Settings, moved into the new <code>feature/settings</code> module with its existing panels intact; <code>core:repository</code> is new.</li>
     </ul>
-    <p class="ask">Awaiting owner approval before any UI code. Please approve this mockup or name changes: entry placement, sheet wording, the vermilion “Replace library” confirm label, and the error copy.</p>
+    <p class="ask">Updated for the owner’s seven changes: read-in-place counts and folder-access wording (no promise about opening), current library count on restore confirmation, full validation with unsafe-path rejection, partial save file deletion or clear incomplete message, Try again retries the same restore file while Choose another file opens the picker, crash-safe restore with next-start cleanup, and CI-run round-trip, bad-archive and failed-restore tests (no .github change needed). Awaiting approval before UI code.</p>
   </section>
 </div>
 
@@ -385,6 +403,17 @@ button.prow:active{background:var(--wash)}
   var BTN_CLOSE = '<button class="btn quiet" type="button">Close</button>';
   var BTN_RETRY = '<button class="btn cta" type="button">Try again</button>';
   var BTN_CHOOSE = '<button class="btn cta" type="button">Choose another file</button>';
+  var BTN_CHOOSE_QUIET = '<button class="btn quiet" type="button">Choose another file</button>';
+  var CONFIRM_FOOT = '<button class="btn quiet" type="button">Cancel</button><button class="btn danger" type="button">Replace library</button>';
+
+  function readNote(count, afterRestore){
+    var lead = count === 1 ? '1 title is read in place:' : count + ' titles are read in place:';
+    var files = afterRestore ? 'their files were not included.' : 'their files are not included.';
+    var tail = afterRestore
+      ? 'Grant folder access again to read them.'
+      : 'On another phone or after reinstalling, folder access must be granted again to read them.';
+    return '<div class="bkread"><b>' + esc(lead) + '</b> ' + files + ' ' + tail + '</div>';
+  }
 
   var STATES = {
     settings: null,
@@ -414,9 +443,10 @@ button.prow:active{background:var(--wash)}
       body: function(){
         return '<div class="bkdone">' + ic('ic-check') + '<b>Saved to the file you chose.</b></div>' +
           factsMarkup([
-            ['Titles', '5'], ['Groups', '2'], ['Tags', '4'], ['Statuses', '3'],
+            ['Titles', '5'], ['Read in place', '2'], ['Groups', '2'], ['Tags', '4'], ['Statuses', '3'],
             ['Settings', '1'], ['Covers', '3'], ['Copied files', '3'], ['File size', '4.2 MB']
           ]) +
+          readNote(2, false) +
           '<p class="bkfine">Mitsuki data was not included.</p>';
       },
       foot: BTN_DONE
@@ -426,12 +456,13 @@ button.prow:active{background:var(--wash)}
       body: function(){
         return '<p class="bkmeta">Made 26 Dec 2026, 09:41 by Kouhi 0.0.1 · 4.2 MB</p>' +
           factsMarkup([
-            ['Titles', '5'], ['Groups', '2'], ['Tags', '4'], ['Statuses', '3'],
+            ['Titles', '5'], ['Read in place', '2'], ['Groups', '2'], ['Tags', '4'], ['Statuses', '3'],
             ['Settings', '1'], ['Covers', '3'], ['Copied files', '3']
           ]) +
-          '<div class="bkwarn"><b>Replaces your current library</b>Restoring replaces your titles, groups, tags, statuses, settings, covers and Kouhi’s copied files. Original files outside Kouhi are never touched. Mitsuki data is not changed.</div>';
+          readNote(2, false) +
+          '<div class="bkwarn"><b>Replaces your current library</b>Your library now has 8 titles. Restoring replaces them and their groups, tags, statuses, settings, covers and Kouhi’s copied files with the 5 titles in this backup. Original files outside Kouhi are never touched. Mitsuki data is not changed.</div>';
       },
-      foot: '<button class="btn quiet" type="button">Cancel</button><button class="btn danger" type="button">Replace library</button>'
+      foot: CONFIRM_FOOT
     },
     restoring: {
       title: 'Restoring backup', subtitle: 'Keep Kouhi open until this finishes.', close: false,
@@ -446,11 +477,11 @@ button.prow:active{background:var(--wash)}
       body: function(){
         return '<div class="bkdone">' + ic('ic-check') + '<b>Your library is back.</b></div>' +
           factsMarkup([
-            ['Titles', '5'], ['Groups', '2'], ['Tags', '4'], ['Statuses', '3'],
+            ['Titles', '5'], ['Read in place', '2'], ['Groups', '2'], ['Tags', '4'], ['Statuses', '3'],
             ['Settings', '1'], ['Covers', '3'], ['Copied files', '3']
           ]) +
-          '<p class="bkfine">Mitsuki data was not changed.</p>' +
-          '<p class="bkfine">Titles read in place still point to their original files. If a file is not on this device, opening it will say so.</p>';
+          readNote(2, true) +
+          '<p class="bkfine">Mitsuki data was not changed.</p>';
       },
       foot: BTN_DONE
     },
@@ -458,6 +489,15 @@ button.prow:active{background:var(--wash)}
       title: 'Could not save backup', subtitle: 'kouhi-backup-2026-12-26-0941.kouhibak', close: true,
       body: function(){
         return '<p class="bkerr">The backup could not be saved to the chosen file: No space left on device.</p>' +
+          '<p class="bkfine">The incomplete file was deleted, and your library was not changed.</p>';
+      },
+      foot: BTN_CLOSE + BTN_RETRY
+    },
+    'err-save-partial': {
+      title: 'Could not save backup', subtitle: 'kouhi-backup-2026-12-26-0941.kouhibak', close: true,
+      body: function(){
+        return '<p class="bkerr">The backup could not be saved to the chosen file: No space left on device.</p>' +
+          '<p class="bkfine">The file you chose may be incomplete: delete it before trying again.</p>' +
           '<p class="bkfine">Your library was not changed.</p>';
       },
       foot: BTN_CLOSE + BTN_RETRY
@@ -470,13 +510,21 @@ button.prow:active{background:var(--wash)}
       },
       foot: BTN_CLOSE + BTN_CHOOSE
     },
+    'err-unsafe': {
+      title: 'Backup rejected', subtitle: 'old-backup.kouhibak', close: true,
+      body: function(){
+        return '<p class="bkerr">This backup was not restored: it contains an unsafe file path (../library.db).</p>' +
+          '<p class="bkfine">The whole backup is checked before anything changes. Nothing in your library was changed.</p>';
+      },
+      foot: BTN_CLOSE + BTN_CHOOSE
+    },
     'err-restore': {
       title: 'Could not restore backup', subtitle: 'kouhi-backup-2026-12-26-0941.kouhibak', close: true,
       body: function(){
         return '<p class="bkerr">The backup could not be restored: No space left on device while copying a cover into Kouhi.</p>' +
-          '<p class="bkfine">Your library and files were not changed. You can free some space and try again.</p>';
+          '<p class="bkfine">Your library and files were not changed. Free some space, then try again.</p>';
       },
-      foot: BTN_CLOSE + BTN_RETRY
+      foot: BTN_CLOSE + BTN_CHOOSE_QUIET + BTN_RETRY
     },
     long: {
       title: 'Restore this backup?',
@@ -485,12 +533,13 @@ button.prow:active{background:var(--wash)}
       body: function(){
         return '<p class="bkmeta">Made 24 Dec 2026, 22:16 by Kouhi 0.0.1 · 2.4 GB</p>' +
           factsMarkup([
-            ['Titles', '1,284'], ['Groups', '42'], ['Tags', '87'], ['Statuses', '6'],
+            ['Titles', '1,284'], ['Read in place', '138'], ['Groups', '42'], ['Tags', '87'], ['Statuses', '6'],
             ['Settings', '3'], ['Covers', '1,102'], ['Copied files', '1,146']
           ]) +
-          '<div class="bkwarn"><b>Replaces your current library</b>Restoring replaces your titles, groups, tags, statuses, settings, covers and Kouhi’s copied files. Original files outside Kouhi are never touched. Mitsuki data is not changed.</div>';
+          readNote(138, false) +
+          '<div class="bkwarn"><b>Replaces your current library</b>Your library now has 37 titles. Restoring replaces them and their groups, tags, statuses, settings, covers and Kouhi’s copied files with the 1,284 titles in this backup. Original files outside Kouhi are never touched. Mitsuki data is not changed.</div>';
       },
-      foot: '<button class="btn quiet" type="button">Cancel</button><button class="btn danger" type="button">Replace library</button>'
+      foot: CONFIRM_FOOT
     }
   };
   STATES.fs2confirm = STATES.confirm;
