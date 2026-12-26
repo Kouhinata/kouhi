@@ -361,7 +361,7 @@ private fun ManageRow(
                 modifier = Modifier
                     .size(34.dp)
                     .clip(tileShape)
-                    .background(gradients.field.toVerticalBrush(), tileShape)
+                    .background(Brush.verticalGradient(*gradients.field.toTypedArray()), tileShape)
                     .border(1.dp, colors.lineSoft, tileShape),
                 contentAlignment = Alignment.Center,
             ) {
@@ -716,7 +716,7 @@ private fun ManageSheetShell(
                     spotColor = Color.Black.copy(alpha = 0.75f),
                 )
                 .clip(shape)
-                .background(gradients.sheet.toVerticalBrush())
+                .background(Brush.verticalGradient(*gradients.sheet.toTypedArray()))
                 .border(1.dp, colors.line, shape)
                 .pointerInput(Unit) {
                     awaitPointerEventScope {
@@ -855,7 +855,7 @@ private fun ManageCtaButton(
                 },
             )
             .clip(shape)
-            .background(gradients.gold.toVerticalBrush(), shape)
+            .background(Brush.verticalGradient(*gradients.gold.toTypedArray()), shape)
             .clickable(enabled = enabled, role = Role.Button, onClick = onClick)
             .heightIn(min = 48.dp)
             .padding(horizontal = 14.dp, vertical = 8.dp),
@@ -887,7 +887,7 @@ private fun ManageQuietButton(
         modifier = modifier
             .alpha(if (enabled) 1f else 0.55f)
             .clip(shape)
-            .background(gradients.field.toVerticalBrush(), shape)
+            .background(Brush.verticalGradient(*gradients.field.toTypedArray()), shape)
             .border(1.dp, colors.lineSoft, shape)
             .clickable(enabled = enabled, role = Role.Button, onClick = onClick)
             .heightIn(min = 48.dp)
