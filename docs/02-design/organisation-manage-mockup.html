@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Kouhi · Manage groups, tags and statuses (T-112 mockup)</title>
+<title>Kouhi · Manage groups, tags and statuses (T-112 mockup, revised)</title>
 <style>
 /* ===== Tokens: copied from docs/02-design/tokens.css (Direction D · Impression, approved) ===== */
 :root,[data-theme="dark"]{
@@ -66,7 +66,7 @@ button{font:inherit;color:inherit}
 .kmark{display:block;flex:none;width:24px;height:24px}
 .head{display:flex;flex-wrap:wrap;gap:18px 28px;align-items:flex-end;justify-content:space-between;max-width:960px;margin:0 auto 22px}
 h1{font:500 clamp(32px,5vw,48px)/1.02 var(--font-display);letter-spacing:var(--ls-display);margin:0 0 10px;color:var(--text)}
-.tagline{font:400 15.5px/1.56 var(--font-serif);color:var(--muted);margin:0;max-width:660px}
+.tagline{font:400 15.5px/1.56 var(--font-serif);color:var(--muted);margin:0;max-width:690px}
 .headside{display:flex;flex-direction:column;align-items:flex-end;gap:8px}
 .themeswitch{display:flex;gap:6px;align-items:center}
 .themebtn{display:inline-flex;align-items:center;gap:7px;height:48px;padding:0 14px;border-radius:var(--r-s);border:1px solid var(--line-soft);background:var(--field);color:var(--muted);font:500 13.5px var(--font-serif);cursor:pointer}
@@ -104,8 +104,9 @@ h1{font:500 clamp(32px,5vw,48px)/1.02 var(--font-display);letter-spacing:var(--l
 .gstrip{display:flex;gap:2px;align-items:center;flex:none;height:58px;padding:8px 7px 0;overflow-x:auto;overflow-y:hidden;scrollbar-width:none;position:relative;z-index:2}
 .gstrip::-webkit-scrollbar{width:0;height:0}
 .gchip{flex:none;height:48px;padding:0 3px;border:0;background:transparent;display:flex;align-items:center;border-radius:var(--r-s)}
-.gchip .pill{display:inline-flex;align-items:center;gap:5px;height:32px;padding:0 11px;border-radius:var(--r-s);border:1px solid var(--line-soft);background:var(--grad-field);color:var(--muted);font:600 12px/1 var(--font-serif);white-space:nowrap}
+.gchip .pill{display:inline-flex;align-items:center;gap:5px;height:32px;max-width:210px;padding:0 11px;border-radius:var(--r-s);border:1px solid var(--line-soft);background:var(--grad-field);color:var(--muted);font:600 12px/1 var(--font-serif);white-space:nowrap}
 .gchip .pill .ic{width:13px;height:13px;color:var(--gold);stroke-width:1.7;opacity:.85}
+.gchip .pill .gtxt{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .gchip .pill b{font-weight:600;font-size:11px;color:var(--gold);font-variant-numeric:tabular-nums}
 .gchip.on .pill{background:var(--wash-strong);border-color:var(--gold);color:var(--text)}
 .gchip.on .pill .ic{color:var(--gold-hi);opacity:1}
@@ -155,16 +156,18 @@ h1{font:500 clamp(32px,5vw,48px)/1.02 var(--font-display);letter-spacing:var(--l
 .sheet-body::-webkit-scrollbar{width:0;height:0}
 .sheet-foot{border-top:1px solid var(--line-soft);margin-top:4px;padding:12px 16px 0;flex:none}
 .qbtn{flex:1;display:inline-flex;align-items:center;justify-content:center;gap:6px;height:48px;padding:0 12px;border-radius:var(--r-s);border:1px solid var(--line-soft);background:var(--grad-field);color:var(--gold-hi);font:500 13px/1.15 var(--font-serif);cursor:pointer;white-space:nowrap}
+.qbtn[disabled]{opacity:.5;cursor:not-allowed}
 .cta{flex:1;display:inline-flex;align-items:center;justify-content:center;gap:8px;height:48px;padding:0 16px;border:0;border-radius:var(--r-s);background:var(--grad-gold);color:var(--gold-ink);font:700 13px/1 var(--font-serif);letter-spacing:.015em;cursor:pointer;box-shadow:var(--shadow-gold);white-space:nowrap}
 .cta[disabled]{opacity:.55;cursor:not-allowed;box-shadow:none}
 .foot-row{display:flex;gap:10px;width:100%}
 
 /* ===== Manage sheet (new in T-112) ===== */
-.mtabs{display:flex;flex:none;margin:0 8px;border-bottom:1px solid var(--line-soft)}
-.mtab{flex:1;min-width:0;height:62px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px;border:0;background:transparent;cursor:pointer;position:relative;padding:0 2px;font:500 12.5px/1.1 var(--font-serif);color:var(--muted)}
+.mtabs{display:flex;align-items:stretch;flex:none;margin:0 8px;border-bottom:1px solid var(--line-soft)}
+/* min-height only: the tab grows with wrapped labels at large font scales (T-112). */
+.mtab{flex:1;min-width:0;min-height:62px;height:auto;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px;border:0;background:transparent;cursor:pointer;position:relative;padding:8px 2px;font:500 12.5px/1.2 var(--font-serif);color:var(--muted)}
 .mtab .ic{width:20px;height:20px;color:var(--gold);opacity:.76}
-.mtab .tl{display:inline-flex;align-items:center;gap:5px;white-space:nowrap}
-.mtab .tc{font:600 11px/1 var(--font-serif);font-variant-numeric:tabular-nums;color:var(--gold)}
+.mtab .tl{display:inline-flex;align-items:center;justify-content:center;flex-wrap:wrap;gap:5px;text-align:center;white-space:normal;line-height:1.2;max-width:100%}
+.mtab .tc{font:600 11px/1 var(--font-serif);font-variant-numeric:tabular-nums;color:var(--gold);white-space:nowrap}
 .mtab.on{color:var(--text)}
 .mtab.on .ic{color:var(--gold-hi);opacity:1}
 .mtab.on .tc{color:var(--verm)}
@@ -194,15 +197,16 @@ h1{font:500 clamp(32px,5vw,48px)/1.02 var(--font-display);letter-spacing:var(--l
 /* ===== Rename sheet (new in T-112) ===== */
 .rsheet .sheet-body{padding:6px 16px 12px;display:flex;flex-direction:column;gap:8px;flex:1 1 auto}
 .rlabel{font:600 var(--fs-label)/1.2 var(--font-serif);color:var(--gold-hi);margin:0 2px}
-.rfield{display:flex;align-items:center;min-height:50px;padding:0 13px;border-radius:var(--r-s);border:1px solid var(--line-soft);background:var(--field);font:400 15px/21px var(--font-serif);color:var(--text);box-sizing:border-box}
+/* The field wraps and grows so a long folder-imported name is fully visible in the field. */
+.rfield{display:block;min-height:50px;padding:14px 13px;border-radius:var(--r-s);border:1px solid var(--line-soft);background:var(--field);font:400 15px/21px var(--font-serif);color:var(--text);box-sizing:border-box;white-space:pre-wrap;overflow-wrap:anywhere}
 .rfield.error{border-color:var(--verm)}
-.rfield .caret{width:1.5px;height:18px;background:var(--gold-hi);margin-left:1px}
+.rfield .sel{background:var(--wash-press);border-radius:2px;-webkit-box-decoration-break:clone;box-decoration-break:clone}
+.rfield .caret{display:inline-block;width:1.5px;height:18px;background:var(--gold-hi);margin-left:1px;vertical-align:-3px}
 .rhelp{margin:0 2px;font:italic 400 var(--fs-caption)/1.5 var(--font-serif);color:var(--muted)}
 .rhelp.error{color:var(--verm)}
-.rhelp.ok{color:var(--muted)}
 
 /* ===== Confirm dialog ===== */
-.dialog-scrim{position:absolute;inset:0;background:var(--sheet-scrim);z-index:70;display:grid;place-items:center;padding:24px;box-sizing:border-box}
+.dialog-scrim{position:absolute;inset:0;background:var(--sheet-scrim);z-index:70;display:grid;place-items:center;padding:24px;box-sizing:border-box;overflow-y:auto}
 .dialog{width:100%;max-width:320px;border-radius:10px;background:var(--grad-panel);border:1px solid var(--line);box-shadow:0 18px 44px -12px rgba(0,0,0,.9),inset 0 1px 0 rgba(242,236,217,.08);padding:18px 18px 14px;box-sizing:border-box}
 .dialog h3{margin:0 0 7px;font:500 21px/1.15 var(--font-display);letter-spacing:-.005em;color:var(--text)}
 .dialog p{margin:0;font:italic 400 13px/1.5 var(--font-serif);color:var(--muted)}
@@ -210,13 +214,55 @@ h1{font:500 clamp(32px,5vw,48px)/1.02 var(--font-display);letter-spacing:var(--l
 .dialog .acts{display:flex;justify-content:flex-end;flex-wrap:wrap;gap:10px;margin-top:16px}
 .dialog .qbtn{flex:none;padding:0 14px}
 .btn-danger{display:inline-flex;align-items:center;justify-content:center;height:48px;padding:0 16px;border:0;border-radius:var(--r-s);background:var(--verm);color:var(--bg);font:600 var(--fs-ui-s)/1.25 var(--font-serif);letter-spacing:.0625em;cursor:pointer;white-space:nowrap}
+.btn-danger[disabled]{opacity:.55;cursor:not-allowed}
+
+/* ===== Keyboard (system IME sketch for the rename-with-keyboard screen) ===== */
+.ime{position:absolute;left:0;right:0;bottom:0;height:230px;z-index:55;background:var(--card-3);border-top:1px solid var(--line-soft);padding:10px 6px 12px;display:flex;flex-direction:column;gap:7px;box-sizing:border-box}
+.krow{flex:1;display:flex;gap:4px;min-height:0}
+.key{flex:1;min-width:0;display:flex;align-items:center;justify-content:center;border-radius:4px;background:var(--card);border:1px solid var(--line-row-soft);color:var(--text);font:500 15px/1 var(--font-serif)}
+.key.wide{flex:1.5;font-size:10.5px;color:var(--muted)}
+.key.space{flex:3.6;font-size:11px;color:var(--muted)}
+.sheet.above-ime{bottom:230px;border-bottom:1px solid var(--line);border-radius:14px 14px 0 0}
+
+/* ===== Font scale 2.0 (font sizes doubled; tabs grow past min-height, nothing clipped) ===== */
+.fs2 .sheet-title h3{font-size:40px;line-height:1.15}
+.fs2 .sheet-title p{font-size:23px;line-height:1.35}
+.fs2 .sheet-head{padding:0 8px 10px 20px;align-items:flex-start}
+.fs2 .sheet-close{width:56px;height:56px}
+.fs2 .sheet-close .ic{width:32px;height:32px}
+.fs2 .mtab{font-size:25px;line-height:1.15;padding:10px 2px;gap:4px}
+.fs2 .mtab .ic{width:32px;height:32px}
+.fs2 .mtab .tc{font-size:22px}
+.fs2 .mtab .tl{flex-direction:column;gap:2px;line-height:1.15}
+.fs2 .mrow{min-height:86px;padding:8px 0 8px 2px}
+.fs2 .mlead{width:44px;height:44px}
+.fs2 .mlead .ic{width:26px;height:26px}
+.fs2 .mtext b{font-size:31px;line-height:1.2}
+.fs2 .mtext span{font-size:23px;line-height:1.3}
+.fs2 .mact .ic{width:28px;height:28px}
+.fs2 .mnotice{font-size:24px;line-height:1.4}
+.fs2 .mnotice .ic{width:26px;height:26px;margin-top:4px}
+.fs2 .cta{font-size:26px;line-height:1.2;height:auto;min-height:64px;padding:10px 16px}
+.fs2 .msheet .sheet-foot{padding:12px 16px 0}
+.fs2 .dialog{max-width:340px;padding:22px 20px 18px}
+.fs2 .dialog h3{font-size:42px;line-height:1.15;margin-bottom:10px}
+.fs2 .dialog p{font-size:26px;line-height:1.42}
+.fs2 .dialog .fail{font-size:23px}
+.fs2 .dialog .acts{flex-direction:column;align-items:stretch;gap:10px;margin-top:18px}
+.fs2 .dialog .qbtn,.fs2 .dialog .btn-danger{flex:none;width:100%;height:auto;min-height:64px;font-size:25px;line-height:1.2;white-space:normal;text-align:center;padding:10px 14px}
+.fs2 .dialog .qbtn{flex:none}
 
 /* ===== Approval notes ===== */
 .notes{max-width:960px;margin:36px auto 0;padding:20px 22px 8px;border:1px solid var(--line-soft);border-radius:var(--r-m);background:var(--card);box-shadow:var(--shadow-panel)}
 .notes h2{font:500 22px/1.15 var(--font-display);margin:0 0 10px;color:var(--text)}
+.notes h3{font:600 15.5px/1.3 var(--font-serif);color:var(--gold-hi);margin:16px 0 6px}
 .notes ul{margin:0;padding:0 0 0 18px}
 .notes li{font:400 14px/1.55 var(--font-serif);color:var(--text);margin-bottom:8px}
 .notes li b{color:var(--gold-hi);font-weight:600}
+.notes code{font:500 12.5px ui-monospace,SFMono-Regular,Menlo,monospace;color:var(--gold-hi);background:var(--field);padding:1px 4px;border-radius:3px}
+.notes table{border-collapse:collapse;width:100%;margin:0 0 10px;font:400 13.5px/1.45 var(--font-serif);color:var(--text)}
+.notes th,.notes td{border-bottom:1px solid var(--line-row);padding:5px 8px;text-align:left;vertical-align:top}
+.notes th{color:var(--gold-hi);font-weight:600}
 .notes .ask{margin:12px 0 8px;font:italic 400 13px/1.5 var(--font-serif);color:var(--muted)}
 @media (max-width:420px){body{padding:18px 10px 40px}}
 </style>
@@ -281,9 +327,9 @@ h1{font:500 clamp(32px,5vw,48px)/1.02 var(--font-display);letter-spacing:var(--l
 <div class="page">
   <header class="head">
     <div>
-      <div class="kicker"><svg class="kmark" aria-hidden="true"><use href="#logo-mark"/></svg>Kouhi · T-112 mockup for approval</div>
+      <div class="kicker"><svg class="kmark" aria-hidden="true"><use href="#logo-mark"/></svg>Kouhi · T-112 mockup for approval · revised</div>
       <h1>Manage groups, tags and statuses</h1>
-      <p class="tagline">Rename and delete groups, tags and statuses from one Manage sheet in the Library (FR-007). Deleting never removes titles or files. Seven screens cover the entry, the three tabs, rename with the duplicate-name error, the delete confirmation and the empty state. Switch the theme to check both sides.</p>
+      <p class="tagline">Rename and delete groups, tags and statuses from one Manage sheet in the Library (FR-007). Deleting never removes titles or files. Sixteen screens cover the entry, the three tabs, rename (duplicate, valid with keyboard, over-long folder name), all three delete dialogs, deleting and failure, the result states, and font scale 2.0. Every screen uses the same sample library. Switch the theme to check both sides.</p>
     </div>
     <div class="headside">
       <div class="themeswitch" role="group" aria-label="Preview theme">
@@ -298,274 +344,220 @@ h1{font:500 clamp(32px,5vw,48px)/1.02 var(--font-display);letter-spacing:var(--l
     <!-- ===== 1 · Library with Manage button ===== -->
     <section class="frame">
       <div class="phone-wrap"><div class="phone" aria-label="Library with the new Manage button in the masthead">
-        <div class="status"><span>09:41</span><span class="st-icons">
-          <svg width="14" height="12" viewBox="0 0 14 12" aria-hidden="true"><use href="#st-signal"/></svg>
-          <svg width="15" height="12" viewBox="0 0 16 12" aria-hidden="true"><use href="#st-wifi"/></svg>
-          <svg width="22" height="12" viewBox="0 0 24 12" aria-hidden="true"><use href="#st-batt"/></svg>
-        </span></div>
-        <div class="libslot" data-lib></div>
+        <div class="status" data-status></div>
+        <div class="libslot" data-lib="default"></div>
       </div></div>
-      <p class="caption"><b>1 · Library, entry point.</b> A third 48dp button joins Select and Sort in the masthead, rightmost for the thumb: a pencil marked “Manage groups, tags and statuses”. It stays visible on an empty library when groups, tags or statuses are left to clean up. One tap opens the Manage sheet.</p>
+      <p class="caption"><b>1 · Library, entry point.</b> A third 48dp pencil button sits rightmost in the masthead, next to Select and Sort: “Manage groups, tags and statuses”. It stays visible on an empty library when groups, tags or statuses remain. One tap opens the Manage sheet. Sample library: 5 titles, 3 groups, 4 tags, 3 statuses.</p>
     </section>
 
     <!-- ===== 2 · Manage sheet, Groups tab ===== -->
     <section class="frame">
       <div class="phone-wrap"><div class="phone" aria-label="Manage library sheet with the Groups tab open">
-        <div class="status"><span>09:41</span><span class="st-icons">
-          <svg width="14" height="12" viewBox="0 0 14 12" aria-hidden="true"><use href="#st-signal"/></svg>
-          <svg width="15" height="12" viewBox="0 0 16 12" aria-hidden="true"><use href="#st-wifi"/></svg>
-          <svg width="22" height="12" viewBox="0 0 24 12" aria-hidden="true"><use href="#st-batt"/></svg>
-        </span></div>
-        <div class="libslot" data-lib></div>
+        <div class="status" data-status></div>
+        <div class="libslot" data-lib="default"></div>
         <div class="scrim"></div>
-        <div class="sheet msheet" role="dialog" aria-modal="true" aria-label="Manage library">
-          <span class="handle"></span>
-          <div class="sheet-head">
-            <div class="sheet-title"><h3>Manage library</h3><p>Rename or delete groups, tags and statuses. Titles and files are never deleted here.</p></div>
-            <span class="sheet-close" aria-hidden="true"><svg class="ic"><use href="#ic-close"/></svg></span>
-          </div>
-          <div class="mtabs" role="tablist" aria-label="Library organisation">
-            <button class="mtab on" type="button" role="tab" aria-selected="true"><svg class="ic" aria-hidden="true"><use href="#ic-folder"/></svg><span class="tl">Groups<b class="tc">3</b></span></button>
-            <button class="mtab" type="button" role="tab" aria-selected="false"><svg class="ic" aria-hidden="true"><use href="#ic-tag"/></svg><span class="tl">Tags<b class="tc">4</b></span></button>
-            <button class="mtab" type="button" role="tab" aria-selected="false"><svg class="ic" aria-hidden="true"><use href="#ic-flag"/></svg><span class="tl">Statuses<b class="tc">3</b></span></button>
-          </div>
-          <div class="sheet-body">
-            <div class="mrow">
-              <span class="mlead"><svg class="ic" aria-hidden="true"><use href="#ic-folder"/></svg></span>
-              <div class="mtext"><b>Novels</b><span>3 titles</span></div>
-              <button class="mact" type="button" aria-label="Rename Novels"><svg class="ic" aria-hidden="true"><use href="#ic-pencil"/></svg></button>
-              <button class="mact danger" type="button" aria-label="Delete Novels"><svg class="ic" aria-hidden="true"><use href="#ic-trash"/></svg></button>
-            </div>
-            <div class="mrow">
-              <span class="mlead"><svg class="ic" aria-hidden="true"><use href="#ic-folder"/></svg></span>
-              <div class="mtext"><b>Manga</b><span>2 titles</span></div>
-              <button class="mact" type="button" aria-label="Rename Manga"><svg class="ic" aria-hidden="true"><use href="#ic-pencil"/></svg></button>
-              <button class="mact danger" type="button" aria-label="Delete Manga"><svg class="ic" aria-hidden="true"><use href="#ic-trash"/></svg></button>
-            </div>
-            <div class="mrow">
-              <span class="mlead"><svg class="ic" aria-hidden="true"><use href="#ic-folder"/></svg></span>
-              <div class="mtext"><b>Short Stories</b><span>1 title</span></div>
-              <button class="mact" type="button" aria-label="Rename Short Stories"><svg class="ic" aria-hidden="true"><use href="#ic-pencil"/></svg></button>
-              <button class="mact danger" type="button" aria-label="Delete Short Stories"><svg class="ic" aria-hidden="true"><use href="#ic-trash"/></svg></button>
-            </div>
-          </div>
-          <div class="sheet-foot">
-            <button class="cta" type="button">Done</button>
-          </div>
-        </div>
+        <div data-sheet="manage" data-tab="groups"></div>
       </div></div>
-      <p class="caption"><b>2 · Manage sheet, Groups.</b> Three icon tabs (Groups, Tags, Statuses) each carry how many values exist. Every row shows the name, how many titles use it, a 48dp pencil (Rename) and a 48dp vermilion trash (Delete). Names stay on one line with an ellipsis; the list scrolls inside, tabs and Done stay pinned.</p>
+      <p class="caption"><b>2 · Manage sheet, Groups.</b> Groups (3), Tags (4), Statuses (3). Each row shows the mark, the name, its title count, a 48dp pencil (Rename) and a 48dp vermilion trash (Delete). The third group is folder-imported and longer than 60 characters: it ellipsizes on one line in the row. Rename and Delete stay fully available.</p>
     </section>
 
     <!-- ===== 3 · Manage sheet, Tags tab ===== -->
     <section class="frame">
       <div class="phone-wrap"><div class="phone" aria-label="Manage library sheet with the Tags tab open">
-        <div class="status"><span>09:41</span><span class="st-icons">
-          <svg width="14" height="12" viewBox="0 0 14 12" aria-hidden="true"><use href="#st-signal"/></svg>
-          <svg width="15" height="12" viewBox="0 0 16 12" aria-hidden="true"><use href="#st-wifi"/></svg>
-          <svg width="22" height="12" viewBox="0 0 24 12" aria-hidden="true"><use href="#st-batt"/></svg>
-        </span></div>
-        <div class="libslot" data-lib></div>
+        <div class="status" data-status></div>
+        <div class="libslot" data-lib="default"></div>
         <div class="scrim"></div>
-        <div class="sheet msheet" role="dialog" aria-modal="true" aria-label="Manage library">
-          <span class="handle"></span>
-          <div class="sheet-head">
-            <div class="sheet-title"><h3>Manage library</h3><p>Rename or delete groups, tags and statuses. Titles and files are never deleted here.</p></div>
-            <span class="sheet-close" aria-hidden="true"><svg class="ic"><use href="#ic-close"/></svg></span>
-          </div>
-          <div class="mtabs" role="tablist" aria-label="Library organisation">
-            <button class="mtab" type="button" role="tab" aria-selected="false"><svg class="ic" aria-hidden="true"><use href="#ic-folder"/></svg><span class="tl">Groups<b class="tc">3</b></span></button>
-            <button class="mtab on" type="button" role="tab" aria-selected="true"><svg class="ic" aria-hidden="true"><use href="#ic-tag"/></svg><span class="tl">Tags<b class="tc">4</b></span></button>
-            <button class="mtab" type="button" role="tab" aria-selected="false"><svg class="ic" aria-hidden="true"><use href="#ic-flag"/></svg><span class="tl">Statuses<b class="tc">3</b></span></button>
-          </div>
-          <div class="sheet-body">
-            <div class="mrow">
-              <span class="mlead"><svg class="ic" aria-hidden="true"><use href="#ic-tag"/></svg></span>
-              <div class="mtext"><b>Fantasy</b><span>3 titles</span></div>
-              <button class="mact" type="button" aria-label="Rename Fantasy"><svg class="ic" aria-hidden="true"><use href="#ic-pencil"/></svg></button>
-              <button class="mact danger" type="button" aria-label="Delete Fantasy"><svg class="ic" aria-hidden="true"><use href="#ic-trash"/></svg></button>
-            </div>
-            <div class="mrow">
-              <span class="mlead"><svg class="ic" aria-hidden="true"><use href="#ic-tag"/></svg></span>
-              <div class="mtext"><b>Literary fantasy with a very long name</b><span>1 title</span></div>
-              <button class="mact" type="button" aria-label="Rename Literary fantasy with a very long name"><svg class="ic" aria-hidden="true"><use href="#ic-pencil"/></svg></button>
-              <button class="mact danger" type="button" aria-label="Delete Literary fantasy with a very long name"><svg class="ic" aria-hidden="true"><use href="#ic-trash"/></svg></button>
-            </div>
-            <div class="mrow">
-              <span class="mlead"><svg class="ic" aria-hidden="true"><use href="#ic-tag"/></svg></span>
-              <div class="mtext"><b>Slow burn</b><span>2 titles</span></div>
-              <button class="mact" type="button" aria-label="Rename Slow burn"><svg class="ic" aria-hidden="true"><use href="#ic-pencil"/></svg></button>
-              <button class="mact danger" type="button" aria-label="Delete Slow burn"><svg class="ic" aria-hidden="true"><use href="#ic-trash"/></svg></button>
-            </div>
-            <div class="mrow">
-              <span class="mlead"><svg class="ic" aria-hidden="true"><use href="#ic-tag"/></svg></span>
-              <div class="mtext"><b>To reread</b><span>No titles</span></div>
-              <button class="mact" type="button" aria-label="Rename To reread"><svg class="ic" aria-hidden="true"><use href="#ic-pencil"/></svg></button>
-              <button class="mact danger" type="button" aria-label="Delete To reread"><svg class="ic" aria-hidden="true"><use href="#ic-trash"/></svg></button>
-            </div>
-          </div>
-          <div class="sheet-foot">
-            <button class="cta" type="button">Done</button>
-          </div>
-        </div>
+        <div data-sheet="manage" data-tab="tags"></div>
       </div></div>
-      <p class="caption"><b>3 · Tags tab.</b> Same row for tags: tag mark, name, title count. Unused values stay listed as “No titles” so they can be renamed or deleted. A long name ellipsizes on one line; the two 48dp actions keep their width.</p>
+      <p class="caption"><b>3 · Manage sheet, Tags.</b> Fantasy (2 titles), Literary fantasy with a very long name (2 titles), Slow burn (1 title), To reread (No titles). Unused tags stay listed so they can be renamed or deleted. A long name ellipsizes on one line; the 48dp actions keep their width.</p>
     </section>
 
     <!-- ===== 4 · Manage sheet, Statuses tab ===== -->
     <section class="frame">
       <div class="phone-wrap"><div class="phone" aria-label="Manage library sheet with the Statuses tab open">
-        <div class="status"><span>09:41</span><span class="st-icons">
-          <svg width="14" height="12" viewBox="0 0 14 12" aria-hidden="true"><use href="#st-signal"/></svg>
-          <svg width="15" height="12" viewBox="0 0 16 12" aria-hidden="true"><use href="#st-wifi"/></svg>
-          <svg width="22" height="12" viewBox="0 0 24 12" aria-hidden="true"><use href="#st-batt"/></svg>
-        </span></div>
-        <div class="libslot" data-lib></div>
+        <div class="status" data-status></div>
+        <div class="libslot" data-lib="default"></div>
         <div class="scrim"></div>
-        <div class="sheet msheet" role="dialog" aria-modal="true" aria-label="Manage library">
-          <span class="handle"></span>
-          <div class="sheet-head">
-            <div class="sheet-title"><h3>Manage library</h3><p>Rename or delete groups, tags and statuses. Titles and files are never deleted here.</p></div>
-            <span class="sheet-close" aria-hidden="true"><svg class="ic"><use href="#ic-close"/></svg></span>
-          </div>
-          <div class="mtabs" role="tablist" aria-label="Library organisation">
-            <button class="mtab" type="button" role="tab" aria-selected="false"><svg class="ic" aria-hidden="true"><use href="#ic-folder"/></svg><span class="tl">Groups<b class="tc">3</b></span></button>
-            <button class="mtab" type="button" role="tab" aria-selected="false"><svg class="ic" aria-hidden="true"><use href="#ic-tag"/></svg><span class="tl">Tags<b class="tc">4</b></span></button>
-            <button class="mtab on" type="button" role="tab" aria-selected="true"><svg class="ic" aria-hidden="true"><use href="#ic-flag"/></svg><span class="tl">Statuses<b class="tc">3</b></span></button>
-          </div>
-          <div class="sheet-body">
-            <div class="mrow">
-              <span class="mlead"><svg class="ic" aria-hidden="true"><use href="#ic-flag"/></svg></span>
-              <div class="mtext"><b>Reading</b><span>2 titles</span></div>
-              <button class="mact" type="button" aria-label="Rename Reading"><svg class="ic" aria-hidden="true"><use href="#ic-pencil"/></svg></button>
-              <button class="mact danger" type="button" aria-label="Delete Reading"><svg class="ic" aria-hidden="true"><use href="#ic-trash"/></svg></button>
-            </div>
-            <div class="mrow">
-              <span class="mlead"><svg class="ic" aria-hidden="true"><use href="#ic-flag"/></svg></span>
-              <div class="mtext"><b>Finished</b><span>1 title</span></div>
-              <button class="mact" type="button" aria-label="Rename Finished"><svg class="ic" aria-hidden="true"><use href="#ic-pencil"/></svg></button>
-              <button class="mact danger" type="button" aria-label="Delete Finished"><svg class="ic" aria-hidden="true"><use href="#ic-trash"/></svg></button>
-            </div>
-            <div class="mrow">
-              <span class="mlead"><svg class="ic" aria-hidden="true"><use href="#ic-flag"/></svg></span>
-              <div class="mtext"><b>On Hold</b><span>No titles</span></div>
-              <button class="mact" type="button" aria-label="Rename On Hold"><svg class="ic" aria-hidden="true"><use href="#ic-pencil"/></svg></button>
-              <button class="mact danger" type="button" aria-label="Delete On Hold"><svg class="ic" aria-hidden="true"><use href="#ic-trash"/></svg></button>
-            </div>
-          </div>
-          <div class="sheet-foot">
-            <button class="cta" type="button">Done</button>
-          </div>
-        </div>
+        <div data-sheet="manage" data-tab="statuses"></div>
       </div></div>
-      <p class="caption"><b>4 · Statuses tab.</b> Same row with the flag mark. All three tabs list every stored value, including ones no title uses, so unused names can be cleaned up. Close, Done, Back and the scrim all close the sheet without changing anything.</p>
+      <p class="caption"><b>4 · Manage sheet, Statuses.</b> Reading (2 titles), Finished (2 titles), On Hold (1 title). All three tabs list every stored value, including unused ones. Close, Done, Back and the scrim close the sheet without changing anything.</p>
     </section>
 
-    <!-- ===== 5 · Rename sheet with duplicate-name error ===== -->
+    <!-- ===== 5 · Rename: duplicate name ===== -->
     <section class="frame">
       <div class="phone-wrap"><div class="phone" aria-label="Rename group sheet with a duplicate name error">
-        <div class="status"><span>09:41</span><span class="st-icons">
-          <svg width="14" height="12" viewBox="0 0 14 12" aria-hidden="true"><use href="#st-signal"/></svg>
-          <svg width="15" height="12" viewBox="0 0 16 12" aria-hidden="true"><use href="#st-wifi"/></svg>
-          <svg width="22" height="12" viewBox="0 0 24 12" aria-hidden="true"><use href="#st-batt"/></svg>
-        </span></div>
-        <div class="libslot" data-lib></div>
+        <div class="status" data-status></div>
+        <div class="libslot" data-lib="default"></div>
         <div class="scrim"></div>
-        <div class="sheet rsheet" role="dialog" aria-modal="true" aria-label="Rename group">
-          <span class="handle"></span>
-          <div class="sheet-head">
-            <div class="sheet-title"><h3>Rename group</h3><p>Type a new name for “Short Stories”.</p></div>
-            <span class="sheet-close" aria-hidden="true"><svg class="ic"><use href="#ic-close"/></svg></span>
-          </div>
-          <div class="sheet-body">
-            <span class="rlabel">Group name</span>
-            <div class="rfield error"><span>Novels</span><span class="caret" aria-hidden="true"></span></div>
-            <p class="rhelp error" role="alert">That name is already used. Type a different name.</p>
-          </div>
-          <div class="sheet-foot">
-            <div class="foot-row">
-              <button class="qbtn" type="button">Cancel</button>
-              <button class="cta" type="button" disabled>Rename</button>
-            </div>
-          </div>
-        </div>
+        <div data-sheet="rename" data-kind="group" data-current="Manga" data-value="Novels" data-problem="duplicate"></div>
       </div></div>
-      <p class="caption"><b>5 · Rename, duplicate name.</b> The pencil opens the rename form in the same sheet. The field starts with the current name fully selected. “Novels” already exists, so the field rim turns vermilion, the reason shows under it, and Rename stays disabled. Cancel, X or Back returns to the Manage list with the same tab open.</p>
+      <p class="caption"><b>5 · Rename, duplicate name.</b> Rename group “Manga” to “Novels”. Duplicate check uses <code>checkOrganiseName</code> against the other group names, ignoring capitals and excluding Manga itself. “Novels” is taken, so the rim turns vermilion, the reason shows under the field, and Rename stays disabled. Cancel, X or Back returns to the Manage list with the same tab open.</p>
     </section>
 
-    <!-- ===== 6 · Delete group confirmation ===== -->
+    <!-- ===== 6 · Rename: valid name with keyboard open ===== -->
     <section class="frame">
-      <div class="phone-wrap"><div class="phone" aria-label="Delete group confirmation dialog for Novels">
-        <div class="status"><span>09:41</span><span class="st-icons">
-          <svg width="14" height="12" viewBox="0 0 14 12" aria-hidden="true"><use href="#st-signal"/></svg>
-          <svg width="15" height="12" viewBox="0 0 16 12" aria-hidden="true"><use href="#st-wifi"/></svg>
-          <svg width="22" height="12" viewBox="0 0 24 12" aria-hidden="true"><use href="#st-batt"/></svg>
-        </span></div>
-        <div class="libslot" data-lib></div>
-        <div class="dialog-scrim">
-          <div class="dialog" role="alertdialog" aria-modal="true" aria-labelledby="del-title" aria-describedby="del-body">
-            <h3 id="del-title">Delete group “Novels”?</h3>
-            <p id="del-body">3 titles will stay in your library without a group. The group name is removed from Kouhi; no titles, files or covers are deleted.</p>
-            <div class="acts">
-              <button class="qbtn" type="button">Cancel</button>
-              <button class="btn-danger" type="button">Delete group</button>
-            </div>
-          </div>
-        </div>
+      <div class="phone-wrap"><div class="phone" aria-label="Rename group sheet with a valid new name and the keyboard open">
+        <div class="status" data-status></div>
+        <div class="libslot" data-lib="default"></div>
+        <div class="scrim"></div>
+        <div data-sheet="rename" data-kind="group" data-current="Manga" data-value="Comics" data-ime="true"></div>
       </div></div>
-      <p class="caption"><b>6 · Delete confirmation.</b> Confirm sits over the Manage sheet. The dialog names the value and spells out the count and what stays: titles keep their place in the library, only the group is removed. Cancel, Back and the scrim keep everything. Delete group is vermilion; while working it reads “Deleting…” and both buttons disable.</p>
+      <p class="caption"><b>6 · Rename, valid name, keyboard open.</b> Typed “Comics”: valid, not used by another group. The helper reads “60 characters at most.” and the Rename button is enabled. The sheet sits above the open keyboard and the list/sheet area scrolls if needed; Cancel and X remain 48dp targets above the IME.</p>
     </section>
 
-    <!-- ===== 7 · Empty tab after deleting the last status ===== -->
+    <!-- ===== 7 · Rename: folder-imported group over 60 characters ===== -->
     <section class="frame">
-      <div class="phone-wrap"><div class="phone" aria-label="Manage library sheet, Statuses tab empty after deleting the last status">
-        <div class="status"><span>09:41</span><span class="st-icons">
-          <svg width="14" height="12" viewBox="0 0 14 12" aria-hidden="true"><use href="#st-signal"/></svg>
-          <svg width="15" height="12" viewBox="0 0 16 12" aria-hidden="true"><use href="#st-wifi"/></svg>
-          <svg width="22" height="12" viewBox="0 0 24 12" aria-hidden="true"><use href="#st-batt"/></svg>
-        </span></div>
-        <div class="libslot" data-lib></div>
+      <div class="phone-wrap"><div class="phone" aria-label="Rename group sheet for a folder-imported group name longer than 60 characters">
+        <div class="status" data-status></div>
+        <div class="libslot" data-lib="default"></div>
         <div class="scrim"></div>
-        <div class="sheet msheet" role="dialog" aria-modal="true" aria-label="Manage library">
-          <span class="handle"></span>
-          <div class="sheet-head">
-            <div class="sheet-title"><h3>Manage library</h3><p>Rename or delete groups, tags and statuses. Titles and files are never deleted here.</p></div>
-            <span class="sheet-close" aria-hidden="true"><svg class="ic"><use href="#ic-close"/></svg></span>
-          </div>
-          <div class="mtabs" role="tablist" aria-label="Library organisation">
-            <button class="mtab" type="button" role="tab" aria-selected="false"><svg class="ic" aria-hidden="true"><use href="#ic-folder"/></svg><span class="tl">Groups<b class="tc">3</b></span></button>
-            <button class="mtab" type="button" role="tab" aria-selected="false"><svg class="ic" aria-hidden="true"><use href="#ic-tag"/></svg><span class="tl">Tags<b class="tc">4</b></span></button>
-            <button class="mtab on" type="button" role="tab" aria-selected="true"><svg class="ic" aria-hidden="true"><use href="#ic-flag"/></svg><span class="tl">Statuses<b class="tc">0</b></span></button>
-          </div>
-          <div class="sheet-body">
-            <div class="mempty">
-              <svg class="ic" aria-hidden="true"><use href="#ic-flag"/></svg>
-              <b>No statuses yet</b>
-              <p>Create statuses from Select mode: pick titles, then Status.</p>
-            </div>
-          </div>
-          <div class="sheet-foot">
-            <div class="mnotice" role="status"><svg class="ic" aria-hidden="true"><use href="#ic-info"/></svg><span>Deleted status “Reading”. 2 titles now show no status.</span></div>
-            <button class="cta" type="button">Done</button>
-          </div>
-        </div>
+        <div data-sheet="rename" data-kind="group" data-current="Literary fantasy book club reading list for long autumn evenings" data-problem="too_long" data-selected="true"></div>
       </div></div>
-      <p class="caption"><b>7 · Empty tab and result notice.</b> After a delete the list refreshes on its own and the footer states what happened. When the last value of a tab is gone, a dashed empty state explains where values come from. A rename shows the same kind of notice: Renamed “Short Stories” to “Fiction”.</p>
+      <p class="caption"><b>7 · Rename, folder-imported name over 60 characters.</b> The field shows the full 64-character name, wrapped across lines, selected. Because it is over 60 characters, the 60-character message shows and Rename stays disabled until the name is shortened. Delete on the group row stays available, and Cancel/X/Back work.</p>
+    </section>
+
+    <!-- ===== 8 · Delete group confirmation ===== -->
+    <section class="frame">
+      <div class="phone-wrap"><div class="phone" aria-label="Delete group confirmation dialog over the Manage sheet">
+        <div class="status" data-status></div>
+        <div class="libslot" data-lib="default"></div>
+        <div data-dialog="delete" data-kind="group" data-value="Novels" data-tab="groups" data-state="normal"></div>
+      </div></div>
+      <p class="caption"><b>8 · Delete group confirmation.</b> The dialog sits over the Manage sheet, Groups tab. Novels has 2 titles: they stay in the library without a group; only the group is removed. No titles, files or covers are deleted. Cancel, Back and the scrim keep everything.</p>
+    </section>
+
+    <!-- ===== 9 · Delete tag confirmation ===== -->
+    <section class="frame">
+      <div class="phone-wrap"><div class="phone" aria-label="Delete tag confirmation dialog over the Manage sheet">
+        <div class="status" data-status></div>
+        <div class="libslot" data-lib="default"></div>
+        <div data-dialog="delete" data-kind="tag" data-value="Fantasy" data-tab="tags" data-state="normal"></div>
+      </div></div>
+      <p class="caption"><b>9 · Delete tag confirmation.</b> Over the Manage sheet, Tags tab. Fantasy is removed from 2 titles; their other tags stay. No titles, files or covers are deleted.</p>
+    </section>
+
+    <!-- ===== 10 · Delete status confirmation ===== -->
+    <section class="frame">
+      <div class="phone-wrap"><div class="phone" aria-label="Delete status confirmation dialog over the Manage sheet">
+        <div class="status" data-status></div>
+        <div class="libslot" data-lib="default"></div>
+        <div data-dialog="delete" data-kind="status" data-value="Reading" data-tab="statuses" data-state="normal"></div>
+      </div></div>
+      <p class="caption"><b>10 · Delete status confirmation.</b> Over the Manage sheet, Statuses tab. Reading has 2 titles: they will show no reading status; their reading progress stays. No titles, files or covers are deleted. Buttons: Cancel and Delete status.</p>
+    </section>
+
+    <!-- ===== 11 · Delete status: Deleting… ===== -->
+    <section class="frame">
+      <div class="phone-wrap"><div class="phone" aria-label="Delete status confirmation dialog in the deleting state over the Manage sheet">
+        <div class="status" data-status></div>
+        <div class="libslot" data-lib="default"></div>
+        <div data-dialog="delete" data-kind="status" data-value="Reading" data-tab="statuses" data-state="deleting"></div>
+      </div></div>
+      <p class="caption"><b>11 · Delete status, Deleting…</b> Over the Manage sheet, Statuses tab. After confirming Delete status, both buttons disable and the button reads “Deleting…”. Reading has 2 titles: their reading status clears; their reading progress stays. No titles, files or covers are deleted.</p>
+    </section>
+
+    <!-- ===== 12 · Delete failure ===== -->
+    <section class="frame">
+      <div class="phone-wrap"><div class="phone" aria-label="Delete tag confirmation dialog showing a failure message over the Manage sheet">
+        <div class="status" data-status></div>
+        <div class="libslot" data-lib="default"></div>
+        <div data-dialog="delete" data-kind="tag" data-value="Fantasy" data-tab="tags" data-state="failure"></div>
+      </div></div>
+      <p class="caption"><b>12 · Delete failure.</b> If the delete fails, the dialog stays over the Manage sheet and shows “Could not delete. Try again.” in vermilion. Both buttons are enabled again so the owner can retry or cancel. Nothing changed in the library.</p>
+    </section>
+
+    <!-- ===== 13 · Status deleted result state ===== -->
+    <section class="frame">
+      <div class="phone-wrap"><div class="phone" aria-label="Manage library sheet after deleting the Reading status">
+        <div class="status" data-status></div>
+        <div class="libslot" data-lib="after-reading"></div>
+        <div class="scrim"></div>
+        <div data-sheet="manage" data-ds="after-reading" data-tab="statuses" data-notice="Deleted status “Reading”. 2 titles now show no status."></div>
+      </div></div>
+      <p class="caption"><b>13 · After deleting status “Reading”.</b> The row is gone, Statuses reads 2 (Finished: 2 titles, On Hold: 1 title), and the footer states the result. The 2 titles that had Reading (The Glass Orchard, Salt &amp; Ember) now show no status in the library behind the sheet.</p>
+    </section>
+
+    <!-- ===== 14 · Empty tab after deleting every status ===== -->
+    <section class="frame">
+      <div class="phone-wrap"><div class="phone" aria-label="Manage library sheet with the Statuses tab empty after deleting the last status">
+        <div class="status" data-status></div>
+        <div class="libslot" data-lib="no-statuses"></div>
+        <div class="scrim"></div>
+        <div data-sheet="manage" data-ds="no-statuses" data-tab="statuses" data-notice="Deleted status “Finished”. 2 titles now show no status."></div>
+      </div></div>
+      <p class="caption"><b>14 · Empty Statuses tab.</b> After deleting Reading, On Hold and then Finished, Statuses reads 0 and all 5 titles show no status. The empty state points to Select mode for creating new statuses. The last delete notice reports the 2 titles just affected; the empty state notes that all 5 titles now show no status.</p>
+    </section>
+
+    <!-- ===== 15 · Font scale 2.0, Manage sheet ===== -->
+    <section class="frame">
+      <div class="phone-wrap"><div class="phone fs2" aria-label="Manage library sheet at font scale 2.0">
+        <div class="status" data-status></div>
+        <div class="libslot" data-lib="default"></div>
+        <div class="scrim"></div>
+        <div data-sheet="manage" data-tab="groups"></div>
+      </div></div>
+      <p class="caption"><b>15 · Font scale 2.0, Manage sheet.</b> Font sizes are doubled. The tab row has only a 62dp minimum height, so it grows to fit the wrapped tab labels and counts instead of clipping. Rows grow with their two-line text, the list scrolls inside, and Done stays pinned.</p>
+    </section>
+
+    <!-- ===== 16 · Font scale 2.0, delete dialog ===== -->
+    <section class="frame">
+      <div class="phone-wrap"><div class="phone fs2" aria-label="Delete status confirmation dialog at font scale 2.0">
+        <div class="status" data-status></div>
+        <div class="libslot" data-lib="default"></div>
+        <div data-dialog="delete" data-kind="status" data-value="Reading" data-tab="statuses" data-state="normal"></div>
+      </div></div>
+      <p class="caption"><b>16 · Font scale 2.0, delete confirmation.</b> The title and body wrap without clipping, and Cancel and Delete status stack full-width so both labels stay whole. If the dialog is taller than the screen it scrolls inside the scrim; no text is cut off.</p>
     </section>
   </main>
 
   <section class="notes">
-    <h2>What this mockup adds for T-112</h2>
+    <h2>What this mockup adds for T-112 · revised</h2>
+
+    <h3>Sample data used on every screen</h3>
+    <table>
+      <thead><tr><th>Title</th><th>Group</th><th>Status</th><th>Tag</th></tr></thead>
+      <tbody>
+        <tr><td>The Glass Orchard</td><td>Novels</td><td>Reading</td><td>Literary fantasy with a very long name</td></tr>
+        <tr><td>Salt &amp; Ember</td><td>Novels</td><td>Reading</td><td>Slow burn</td></tr>
+        <tr><td>Nine Tides of Sora</td><td>Manga</td><td>Finished</td><td>Fantasy</td></tr>
+        <tr><td>Paper Lanterns</td><td>Literary fantasy book club reading list for long autumn evenings</td><td>On Hold</td><td>Literary fantasy with a very long name</td></tr>
+        <tr><td>The Longest Monsoon</td><td>Manga</td><td>Finished</td><td>Fantasy</td></tr>
+      </tbody>
+    </table>
     <ul>
-      <li><b>Entry point.</b> A new 48dp pencil button in the Library masthead, right of Sort, described as “Manage groups, tags and statuses”. It shows whenever anything exists to manage — including an empty library that still holds groups, tags or statuses. One new icon: a pencil on the 24px grid, 1.6 stroke. Hosting the new sheets in <code>KouhiApp.kt</code> (app module) is the only wiring outside <code>feature/library</code> and <code>core/database</code>, the same way T-107 wired its sheets.</li>
-      <li><b>Manage sheet.</b> Title “Manage library”, subtitle “Rename or delete groups, tags and statuses. Titles and files are never deleted here.” Three icon tabs — Groups, Tags, Statuses — each with how many values that tab holds. Each row: the value’s mark in a quiet tile, the name on one line (ellipsis at 60 characters), how many titles use it (“3 titles”, “1 title”, “No titles”), then a 48dp Rename pencil and a 48dp vermilion Delete trash. List scrolls inside the sheet; tabs and the Done button stay pinned. Tabs keep their place while the sheet is open.</li>
-      <li><b>Rename.</b> The pencil switches the same sheet to the rename form: title “Rename group / tag / status”, subtitle “Type a new name for “X”.”, label “Group name / Tag name / Status name”, field prefilled with the current name and fully selected so typing replaces it. Helper line normally reads “60 characters at most.” The Rename button is enabled only when the trimmed name is valid. Validation, shown under the field in vermilion: empty → “Type a name.” (helper); unchanged → “This is the current name. Type a new one.” (helper, Rename disabled); over 60 characters → “Keep it to 60 characters or fewer.”; a name already used by another group, tag or status (ignoring capitals, the same rule the database uses) → “That name is already used. Type a different name.” and the field rim turns vermilion. Changing only capitals of the same value (“novels” → “Novels”) is allowed. Saving shows “Renaming…”, then returns to the Manage list with a notice: Renamed “X” to “Y”. A database error keeps the form open and shows “Could not rename. Try again.” in the footer.</li>
-      <li><b>Delete.</b> The trash opens the approved centered confirm dialog. Its title names the kind and value — Delete group “Novels”?, Delete tag “Fantasy”? or Delete status “Reading”?. The body always states the count and what stays. Group with 3 titles: 3 titles will stay in your library without a group. The group name is removed from Kouhi; no titles, files or covers are deleted. Tag: Fantasy is removed from 3 titles; their other tags stay. No titles, files or covers are deleted. Status: 3 titles will show no reading status. Their reading progress stays; no titles, files or covers are deleted. Unused values: No titles use this value. It is removed from Kouhi; no titles or files are deleted. Buttons: Cancel and Delete group / tag / status. While working both disable and the button reads “Deleting…”. A failure keeps the dialog open with “Could not delete. Try again.” On success the dialog closes, the row disappears and the Manage footer shows what happened: Deleted group “Novels”. 3 titles stay in your library without a group. / Deleted tag “Fantasy”. Removed from 3 titles; their other tags stay. / Deleted status “Reading”. 3 titles now show no status. When the count was zero the second sentence reads “No titles used it.”</li>
-      <li><b>Nothing else is deleted.</b> Deleting removes only the group, tag or status row. Link rows cascade and a deleted status clears the item’s status; titles, progress, bookmarks, covers, saved copies, original files and folder permissions are untouched. If the deleted group was the selected group chip, the Library returns to All groups; if the deleted tag or status was an active filter, that filter clears, so no invisible filter can hide titles.</li>
-      <li><b>Empty tabs.</b> When a tab has no values: “No groups yet” + “Create groups from Select mode, or import a folder with subfolders.”; “No tags yet” + “Create tags from Select mode: pick titles, then Tag.”; “No statuses yet” + “Create statuses from Select mode: pick titles, then Status.” Dashed panel, centered, as approved. Creating values stays in Select mode; this sheet only renames and deletes (FR-007).</li>
-      <li><b>Access and layout.</b> Every button is 48dp; rename and delete buttons announce “Rename X” and “Delete X”; tabs use tab semantics; result notices are polite live regions. The sheet scrolls inside, the footer stays pinned, and long names never wrap or clip. Light and dark both use tokens only.</li>
+      <li><b>Counts from that dataset.</b> Groups (3): Novels 2, Manga 2, the folder-imported group 1. Tags (4): Fantasy 2, Literary fantasy with a very long name 2, Slow burn 1, To reread 0. Statuses (3): Reading 2, Finished 2, On Hold 1. After Reading is deleted: Statuses (2): Finished 2, On Hold 1, and 2 titles show no status. After Reading, On Hold and Finished are deleted: Statuses (0), all 5 titles show no status. These match the screens and the library behind them.</li>
     </ul>
-    <p class="ask">Ask: approve this mockup (Manage button in the Library masthead, Manage sheet with Groups / Tags / Statuses tabs, rename form, delete confirmation and the copy above) so T-112 can be implemented?</p>
+
+    <h3>Entry point and sheet</h3>
+    <ul>
+      <li><b>Entry point.</b> A new 48dp pencil button in the Library masthead, right of Select and Sort, described as “Manage groups, tags and statuses”. It shows whenever anything exists to manage — including an empty library that still holds groups, tags or statuses. One new icon: a pencil on the 24px grid, 1.6 stroke. Hosting the new sheets in <code>KouhiApp.kt</code> (app module) is the only wiring outside <code>feature/library</code> and <code>core/database</code>, the same way T-107 wired its sheets.</li>
+      <li><b>Manage sheet.</b> Title “Manage library”, subtitle “Rename or delete groups, tags and statuses. Titles and files are never deleted here.” Three icon tabs — Groups, Tags, Statuses — each with how many values that tab holds. Each row: the value’s mark in a quiet tile, the name on one line (ellipsis), how many titles use it (“2 titles”, “1 title”, “No titles”), a 48dp Rename pencil and a 48dp vermilion Delete trash. List scrolls inside; tabs and Done stay pinned. Tabs keep their place while the sheet is open.</li>
+    </ul>
+
+    <h3>Rename and validation</h3>
+    <ul>
+      <li><b>Rename form.</b> The pencil switches the same sheet to the rename form: title “Rename group / tag / status”, subtitle “Type a new name for “X”.”, label “Group name / Tag name / Status name”, field prefilled with the current name fully selected so typing replaces it. The field wraps and grows to show the full current name, including a folder-imported group over 60 characters; no truncation on open. The Rename button is enabled only when the trimmed name is valid.</li>
+      <li><b>Validation uses <code>checkOrganiseName</code>, excluding the item being renamed.</b> The app compares the trimmed typed name against the existing names of that same kind with the current item’s name left out, ignoring capitals with <code>Locale.ROOT</code> (the helper already used by Select mode). This app-level check is required for groups because <code>library_group.name</code> has no UNIQUE constraint; tag and status names also run through the same helper even though their columns are UNIQUE COLLATE NOCASE. Blank is handled separately. A name over 60 characters returns <code>TOO_LONG</code> before duplicate or unchanged checks. Because the current item is excluded, a capitals-only change of the same value (“manga” → “Manga”) is allowed.</li>
+      <li><b>Messages.</b> Helper normally: “60 characters at most.” Empty: “Type a name.” (helper, Rename disabled). Unchanged: “This is the current name. Type a new one.” (helper, Rename disabled). Over 60 characters: “Keep it to 60 characters or fewer.” (error, rim vermilion, Rename disabled). Duplicate in use by another value of the same kind: “That name is already used. Type a different name.” (error, rim vermilion, Rename disabled).</li>
+      <li><b>Folder-imported group over 60 characters.</b> Opening Rename shows the full name in the field, shows the 60-character message, and keeps Rename disabled until the name is shortened. Delete stays available on the row. Cancel, X and Back close the form without changes.</li>
+      <li><b>Saving.</b> “Renaming…”, then returns to the Manage list with a notice: Renamed “X” to “Y”. A database error keeps the form open and shows “Could not rename. Try again.” in the footer.</li>
+      <li><b>Re-import after rename is intended behaviour.</b> Renaming a folder-imported group in Kouhi does not rename the folder on disk. Re-importing that folder later matches groups by name and may create a new group with the old name. This is recorded as intended: the owner can rename that new group or delete it here.</li>
+    </ul>
+
+    <h3>Delete and result states</h3>
+    <ul>
+      <li><b>Delete.</b> The trash opens the approved centered confirm dialog over the Manage sheet, with scrim. Its title names the kind and value — Delete group “Novels”?, Delete tag “Fantasy”? or Delete status “Reading”?. The body always states the count and what stays. Group with titles: “2 titles will stay in your library without a group. The group name is removed from Kouhi; no titles, files or covers are deleted.” Tag: ““Fantasy” is removed from 2 titles; their other tags stay. No titles, files or covers are deleted.” (singular: “its other tags stay”). Status: “2 titles will show no reading status. Their reading progress stays; no titles, files or covers are deleted.” (singular: “Its reading progress stays”). Unused values: “No titles use this value. It is removed from Kouhi; no titles or files are deleted.”</li>
+      <li><b>While deleting.</b> Both buttons disable and the danger button reads “Deleting…”. On failure the dialog stays open, shows “Could not delete. Try again.”, and both buttons re-enable. On success the dialog closes, the row disappears and the Manage footer shows the result: Deleted group “Novels”. 2 titles stay in your library without a group. / Deleted tag “Fantasy”. Removed from 2 titles; their other tags stay. / Deleted status “Reading”. 2 titles now show no status. When the count was zero the second sentence reads “No titles used it.”</li>
+      <li><b>Nothing else is deleted.</b> Deleting removes only the group, tag or status row. Link rows cascade and a deleted status clears the item’s status; titles, progress, bookmarks, covers, saved copies, original files and folder permissions are untouched. If the deleted group was the selected group chip, the Library returns to All groups; if the deleted tag or status was an active filter, that filter clears, so no invisible filter can hide titles.</li>
+      <li><b>Empty tabs.</b> When a tab has no values: “No groups yet” + “Create groups from Select mode, or import a folder with subfolders.”; “No tags yet” + “Create tags from Select mode: pick titles, then Tag.”; “No statuses yet” + “Create statuses from Select mode: pick titles, then Status. All 5 titles show no status for now.” Dashed panel, centered, as approved. Creating values stays in Select mode; this sheet only renames and deletes (FR-007).</li>
+    </ul>
+
+    <h3>Font scale 2.0, access and layout</h3>
+    <ul>
+      <li><b>Font scale 2.0.</b> Screens 15 and 16 show doubled text. The tab row uses a minimum height instead of a fixed 62px, so labels and counts wrap and the tabs grow to fit; no fixed-height clipping. Sheet headers, rows, notices and dialog text wrap, dialogs scroll inside the scrim when taller than the screen, and buttons stack at 2.0. The list scrolls inside the sheet with tabs and Done pinned.</li>
+      <li><b>Targets and semantics.</b> Every button is 48dp; rename and delete buttons announce “Rename X” and “Delete X”; tabs use tab semantics; result notices are polite live regions. Long names never wrap or clip in list rows (one-line ellipsis) and never truncate in the rename field. Light and dark both use tokens only.</li>
+    </ul>
+    <p class="ask">Ask: approve this revised T-112 mockup (Manage button in the Library masthead, Manage sheet with Groups / Tags / Statuses tabs, rename form including duplicate and over-long validation, delete dialogs and result states, font-scale 2.0 layout, re-import behaviour recorded as intended) so T-112 can be implemented?</p>
   </section>
 </div>
 
@@ -583,9 +575,258 @@ h1{font:500 clamp(32px,5vw,48px)/1.02 var(--font-display);letter-spacing:var(--l
     b.addEventListener('click', function(){ applyTheme(b.dataset.setTheme); });
   });
 
-  function libMarkup(){
-    return '' +
-    '<div class="libpage">' +
+  var LONG_GROUP = 'Literary fantasy book club reading list for long autumn evenings';
+  var BASE = {
+    groups: [
+      {id: 'g1', name: 'Novels'},
+      {id: 'g2', name: 'Manga'},
+      {id: 'g3', name: LONG_GROUP}
+    ],
+    tags: [
+      {id: 't1', name: 'Fantasy'},
+      {id: 't2', name: 'Literary fantasy with a very long name'},
+      {id: 't3', name: 'Slow burn'},
+      {id: 't4', name: 'To reread'}
+    ],
+    statuses: [
+      {id: 's1', name: 'Reading'},
+      {id: 's2', name: 'Finished'},
+      {id: 's3', name: 'On Hold'}
+    ],
+    items: [
+      {title: 'The Glass Orchard', author: 'Ilse Marchetti', group: 'g1', status: 's1', tags: ['t2'], kind: 'Novel', pct: 62, cover: 'cover-orchard'},
+      {title: 'Salt & Ember', author: 'Yara Benítez', group: 'g1', status: 's1', tags: ['t3'], kind: 'Novel', pct: 18, cover: 'cover-salt'},
+      {title: 'Nine Tides of Sora', author: 'Rin Amagi', group: 'g2', status: 's2', tags: ['t1'], kind: 'Manga', pct: 100, cover: 'cover-nine'},
+      {title: 'Paper Lanterns', author: 'Dita Prameswari', group: 'g3', status: 's3', tags: ['t2'], kind: 'Novel', pct: 34, cover: 'cover-orchard'},
+      {title: 'The Longest Monsoon', author: 'Sari Wulandari', group: 'g2', status: 's2', tags: ['t1'], kind: 'Comic', pct: 100, cover: 'cover-nine'}
+    ]
+  };
+
+  function esc(s){
+    return String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
+  }
+  function clone(obj){ return JSON.parse(JSON.stringify(obj)); }
+
+  function deleteStatus(ds, id){
+    ds.statuses = ds.statuses.filter(function(s){ return s.id !== id; });
+    ds.items.forEach(function(it){ if (it.status === id) it.status = null; });
+    return ds;
+  }
+  function datasetFor(name){
+    var ds = clone(BASE);
+    if (name === 'after-reading') {
+      deleteStatus(ds, 's1');
+    } else if (name === 'no-statuses') {
+      deleteStatus(ds, 's1');
+      deleteStatus(ds, 's3');
+      deleteStatus(ds, 's2');
+    }
+    return ds;
+  }
+
+  function titlesLabel(n){
+    if (n === 0) return 'No titles';
+    return n === 1 ? '1 title' : n + ' titles';
+  }
+  function countFor(ds, tab, id){
+    if (tab === 'groups') return ds.items.filter(function(it){ return it.group === id; }).length;
+    if (tab === 'statuses') return ds.items.filter(function(it){ return it.status === id; }).length;
+    return ds.items.filter(function(it){ return it.tags.indexOf(id) !== -1; }).length;
+  }
+
+  var TAB_DEFS = [
+    {key: 'groups', label: 'Groups', icon: 'folder'},
+    {key: 'tags', label: 'Tags', icon: 'tag'},
+    {key: 'statuses', label: 'Statuses', icon: 'flag'}
+  ];
+  var EMPTY_COPY = {
+    groups: ['No groups yet', 'Create groups from Select mode, or import a folder with subfolders.'],
+    tags: ['No tags yet', 'Create tags from Select mode: pick titles, then Tag.'],
+    statuses: ['No statuses yet', 'Create statuses from Select mode: pick titles, then Status.']
+  };
+
+  function tabsMarkup(ds, active){
+    return TAB_DEFS.map(function(def){
+      var on = def.key === active;
+      var list = ds[def.key];
+      return '<button class="mtab' + (on ? ' on' : '') + '" type="button" role="tab" aria-selected="' + (on ? 'true' : 'false') + '">' +
+        '<svg class="ic" aria-hidden="true"><use href="#ic-' + def.icon + '"/></svg>' +
+        '<span class="tl">' + def.label + '<b class="tc">' + list.length + '</b></span>' +
+      '</button>';
+    }).join('');
+  }
+
+  function rowsMarkup(ds, tab){
+    var list = ds[tab];
+    var def = TAB_DEFS.filter(function(d){ return d.key === tab; })[0];
+    if (!list.length) {
+      var copy = EMPTY_COPY[tab];
+      var body = copy[1];
+      if (tab === 'statuses') body += ' All ' + ds.items.length + ' titles show no status for now.';
+      return '<div class="mempty">' +
+        '<svg class="ic" aria-hidden="true"><use href="#ic-' + def.icon + '"/></svg>' +
+        '<b>' + esc(copy[0]) + '</b><p>' + esc(body) + '</p>' +
+      '</div>';
+    }
+    return list.map(function(item){
+      var count = countFor(ds, tab, item.id);
+      return '<div class="mrow">' +
+        '<span class="mlead"><svg class="ic" aria-hidden="true"><use href="#ic-' + def.icon + '"/></svg></span>' +
+        '<div class="mtext"><b title="' + esc(item.name) + '">' + esc(item.name) + '</b><span>' + titlesLabel(count) + '</span></div>' +
+        '<button class="mact" type="button" aria-label="Rename ' + esc(item.name) + '"><svg class="ic" aria-hidden="true"><use href="#ic-pencil"/></svg></button>' +
+        '<button class="mact danger" type="button" aria-label="Delete ' + esc(item.name) + '"><svg class="ic" aria-hidden="true"><use href="#ic-trash"/></svg></button>' +
+      '</div>';
+    }).join('');
+  }
+
+  function manageSheet(ds, tab, opts){
+    opts = opts || {};
+    var notice = opts.notice
+      ? '<div class="mnotice" role="status"><svg class="ic" aria-hidden="true"><use href="#ic-info"/></svg><span>' + esc(opts.notice) + '</span></div>'
+      : '';
+    return '<div class="sheet msheet" role="dialog" aria-modal="true" aria-label="Manage library">' +
+      '<span class="handle"></span>' +
+      '<div class="sheet-head">' +
+        '<div class="sheet-title"><h3>Manage library</h3><p>Rename or delete groups, tags and statuses. Titles and files are never deleted here.</p></div>' +
+        '<span class="sheet-close" aria-hidden="true"><svg class="ic"><use href="#ic-close"/></svg></span>' +
+      '</div>' +
+      '<div class="mtabs" role="tablist" aria-label="Library organisation">' + tabsMarkup(ds, tab) + '</div>' +
+      '<div class="sheet-body">' + rowsMarkup(ds, tab) + '</div>' +
+      '<div class="sheet-foot">' + notice + '<button class="cta" type="button">Done</button></div>' +
+    '</div>';
+  }
+
+  function renameSheet(o){
+    var meta = {
+      group: {title: 'Rename group', label: 'Group name'},
+      tag: {title: 'Rename tag', label: 'Tag name'},
+      status: {title: 'Rename status', label: 'Status name'}
+    }[o.kind];
+    var message = '60 characters at most.';
+    var isError = false;
+    if (o.problem === 'duplicate') {
+      message = 'That name is already used. Type a different name.';
+      isError = true;
+    } else if (o.problem === 'too_long') {
+      message = 'Keep it to 60 characters or fewer.';
+      isError = true;
+    } else if (o.problem === 'empty') {
+      message = 'Type a name.';
+      isError = true;
+    } else if (o.problem === 'unchanged') {
+      message = 'This is the current name. Type a new one.';
+      isError = true;
+    }
+    var disabled = !!o.problem || !o.value || !o.value.trim();
+    var fieldText = o.selected ? '<span class="sel">' + esc(o.value) + '</span>' : esc(o.value);
+    var field = '<div class="rfield' + (isError ? ' error' : '') + '" role="textbox" aria-label="' + meta.label + '">' +
+      fieldText + (o.selected ? '' : '<span class="caret" aria-hidden="true"></span>') +
+    '</div>';
+    var sheet = '<div class="sheet rsheet' + (o.ime ? ' above-ime' : '') + '" role="dialog" aria-modal="true" aria-label="' + meta.title + '">' +
+      '<span class="handle"></span>' +
+      '<div class="sheet-head">' +
+        '<div class="sheet-title"><h3>' + meta.title + '</h3><p>Type a new name for “' + esc(o.current) + '”.</p></div>' +
+        '<span class="sheet-close" aria-hidden="true"><svg class="ic"><use href="#ic-close"/></svg></span>' +
+      '</div>' +
+      '<div class="sheet-body">' +
+        '<span class="rlabel">' + meta.label + '</span>' +
+        field +
+        '<p class="rhelp' + (isError ? ' error' : '') + '"' + (isError ? ' role="alert"' : '') + '>' + message + '</p>' +
+      '</div>' +
+      '<div class="sheet-foot"><div class="foot-row">' +
+        '<button class="qbtn" type="button">Cancel</button>' +
+        '<button class="cta" type="button"' + (disabled ? ' disabled' : '') + '>Rename</button>' +
+      '</div></div>' +
+    '</div>';
+    return sheet + (o.ime ? imeMarkup() : '');
+  }
+
+  function keyboardRow(keys){
+    return '<div class="krow">' + keys.map(function(k){
+      var cls = 'key' + (k.length > 1 ? (k === 'space' ? ' space' : ' wide') : '');
+      var label = k === 'space' ? 'space' : k;
+      return '<span class="' + cls + '">' + label + '</span>';
+    }).join('') + '</div>';
+  }
+  function imeMarkup(){
+    return '<div class="ime" aria-hidden="true">' +
+      keyboardRow(['q','w','e','r','t','y','u','i','o','p']) +
+      keyboardRow(['a','s','d','f','g','h','j','k','l']) +
+      keyboardRow(['Shift','z','x','c','v','b','n','m','Del']) +
+      keyboardRow(['?123',',','space','.','Enter']) +
+    '</div>';
+  }
+
+  function deleteBody(kind, value, count){
+    if (count === 0) {
+      return 'No titles use this value. It is removed from Kouhi; no titles or files are deleted.';
+    }
+    if (kind === 'group') {
+      return titlesLabel(count) + ' will stay in your library without a group. The group name is removed from Kouhi; no titles, files or covers are deleted.';
+    }
+    if (kind === 'tag') {
+      return '“' + esc(value) + '” is removed from ' + titlesLabel(count) + '; ' + (count === 1 ? 'its' : 'their') + ' other tags stay. No titles, files or covers are deleted.';
+    }
+    return titlesLabel(count) + ' will show no reading status. ' + (count === 1 ? 'Its' : 'Their') + ' reading progress stays; no titles, files or covers are deleted.';
+  }
+
+  function pluralKind(kind){
+    return kind === 'status' ? 'statuses' : kind + 's';
+  }
+
+  function deleteDialog(ds, o){
+    var kind = o.kind;
+    var value = o.value;
+    var list = ds[pluralKind(kind)];
+    var match = list.filter(function(v){ return v.name === value; })[0];
+    var count = match ? countFor(ds, pluralKind(kind), match.id) : 0;
+    var busy = o.state === 'deleting';
+    var failed = o.state === 'failure';
+    var dialog = '<div class="dialog-scrim">' +
+      '<div class="dialog" role="alertdialog" aria-modal="true" aria-label="Delete ' + kind + ' ' + esc(value) + '">' +
+        '<h3>Delete ' + kind + ' “' + esc(value) + '”?</h3>' +
+        '<p>' + deleteBody(kind, value, count) + '</p>' +
+        (failed ? '<p class="fail" role="alert">Could not delete. Try again.</p>' : '') +
+        '<div class="acts">' +
+          '<button class="qbtn" type="button"' + (busy ? ' disabled' : '') + '>Cancel</button>' +
+          '<button class="btn-danger" type="button"' + (busy ? ' disabled' : '') + '>' + (busy ? 'Deleting…' : 'Delete ' + kind) + '</button>' +
+        '</div>' +
+      '</div>' +
+    '</div>';
+    return '<div class="scrim"></div>' + manageSheet(ds, o.tab) + dialog;
+  }
+
+  function libraryMarkup(ds){
+    var strips = '<span class="gchip on"><span class="pill"><svg class="ic" aria-hidden="true"><use href="#ic-folder"/></svg><span class="gtxt">All groups</span><b>' + ds.items.length + '</b></span></span>';
+    ds.groups.forEach(function(g){
+      strips += '<span class="gchip"><span class="pill"><svg class="ic" aria-hidden="true"><use href="#ic-folder"/></svg><span class="gtxt">' + esc(g.name) + '</span><b>' + countFor(ds, 'groups', g.id) + '</b></span></span>';
+    });
+    var rows = ds.items.map(function(it){
+      var group = ds.groups.filter(function(g){ return g.id === it.group; })[0];
+      var status = ds.statuses.filter(function(s){ return s.id === it.status; })[0];
+      var chips = '';
+      if (status) {
+        chips += '<span class="chip gold"><svg class="ic" aria-hidden="true"><use href="#ic-flag"/></svg><span>' + esc(status.name) + '</span></span>';
+      }
+      it.tags.forEach(function(tid){
+        var tag = ds.tags.filter(function(t){ return t.id === tid; })[0];
+        if (tag) chips += '<span class="chip"><svg class="ic" aria-hidden="true"><use href="#ic-tag"/></svg><span>' + esc(tag.name) + '</span></span>';
+      });
+      var grp = group
+        ? '<span class="grp"><svg class="ic" aria-hidden="true"><use href="#ic-folder"/></svg><span class="grpname">' + esc(group.name) + '</span></span>'
+        : '';
+      return '<div class="lrow">' +
+        '<span class="cv"><svg viewBox="0 0 104 146" aria-hidden="true"><use href="#' + it.cover + '"/></svg></span>' +
+        '<span class="lb">' +
+          '<span class="ttl">' + esc(it.title) + '</span>' +
+          '<span class="by">' + esc(it.author) + '</span>' +
+          grp +
+          '<span class="chips">' + chips + '</span>' +
+        '</span>' +
+        '<span class="rp"><span class="kind">' + esc(it.kind) + '</span><span class="pct">' + it.pct + '%</span><span class="rbar" aria-hidden="true"><i style="width:' + it.pct + '%"></i></span></span>' +
+      '</div>';
+    }).join('');
+    return '<div class="libpage">' +
       '<div class="mast">' +
         '<span class="brand"><svg class="kmark" aria-hidden="true"><use href="#logo-mark"/></svg><strong>KOUHI</strong></span>' +
         '<div class="mtools">' +
@@ -595,22 +836,11 @@ h1{font:500 clamp(32px,5vw,48px)/1.02 var(--font-display);letter-spacing:var(--l
         '</div>' +
       '</div>' +
       '<div class="searchrow">' +
-        '<div class="search"><svg class="ic" aria-hidden="true"><use href="#ic-search"/></svg><span class="ph">Search titles</span><span class="count">5</span></div>' +
+        '<div class="search"><svg class="ic" aria-hidden="true"><use href="#ic-search"/></svg><span class="ph">Search titles</span><span class="count">' + ds.items.length + '</span></div>' +
         '<span class="fbtn" aria-hidden="true"><svg class="ic"><use href="#ic-filter"/></svg></span>' +
       '</div>' +
-      '<div class="gstrip" role="group" aria-label="Browse by group">' +
-        '<span class="gchip on"><span class="pill"><svg class="ic" aria-hidden="true"><use href="#ic-folder"/></svg>All groups<b>5</b></span></span>' +
-        '<span class="gchip"><span class="pill"><svg class="ic" aria-hidden="true"><use href="#ic-folder"/></svg>Novels<b>2</b></span></span>' +
-        '<span class="gchip"><span class="pill"><svg class="ic" aria-hidden="true"><use href="#ic-folder"/></svg>Manga<b>2</b></span></span>' +
-        '<span class="gchip"><span class="pill"><svg class="ic" aria-hidden="true"><use href="#ic-folder"/></svg>Short Stories<b>1</b></span></span>' +
-      '</div>' +
-      '<div class="liblist"><div class="lrows">' +
-        row('cover-orchard', 'The Glass Orchard', 'Ilse Marchetti', 'Novels', 'Reading', 'Literary fantasy', 'Novel', '62%', 62) +
-        row('cover-salt', 'Salt &amp; Ember', 'Yara Benítez', 'Novels', 'Reading', 'Slow burn', 'Novel', '18%', 18) +
-        row('cover-nine', 'Nine Tides of Sora', 'Rin Amagi', 'Manga', 'Finished', 'Adventure', 'Manga', '100%', 100) +
-        row('cover-orchard', 'Paper Lanterns', 'Dita Prameswari', 'Short Stories', 'On Hold', 'Literary fantasy', 'Novel', '34%', 34) +
-        row('cover-nine', 'The Longest Monsoon', 'Sari Wulandari', 'Manga', 'Finished', 'Adventure', 'Comic', '100%', 100) +
-      '</div></div>' +
+      '<div class="gstrip" role="group" aria-label="Browse by group">' + strips + '</div>' +
+      '<div class="liblist"><div class="lrows">' + rows + '</div></div>' +
       '<nav class="bnav" aria-label="Main navigation">' +
         '<span class="bn on"><svg class="ic" aria-hidden="true"><use href="#ic-book"/></svg><span>Library</span></span>' +
         '<span class="bn"><svg class="ic" aria-hidden="true"><use href="#ic-compass"/></svg><span>Discover</span></span>' +
@@ -620,23 +850,41 @@ h1{font:500 clamp(32px,5vw,48px)/1.02 var(--font-display);letter-spacing:var(--l
       '</nav>' +
     '</div>';
   }
-  function row(cover, title, author, group, status, tag, kind, pct, pctNum){
-    return '<div class="lrow">' +
-      '<span class="cv"><svg viewBox="0 0 104 146" aria-hidden="true"><use href="#' + cover + '"/></svg></span>' +
-      '<span class="lb">' +
-        '<span class="ttl">' + title + '</span>' +
-        '<span class="by">' + author + '</span>' +
-        '<span class="grp"><svg class="ic" aria-hidden="true"><use href="#ic-folder"/></svg><span class="grpname">' + group + '</span></span>' +
-        '<span class="chips">' +
-          '<span class="chip gold"><svg class="ic" aria-hidden="true"><use href="#ic-flag"/></svg><span>' + status + '</span></span>' +
-          '<span class="chip"><svg class="ic" aria-hidden="true"><use href="#ic-tag"/></svg><span>' + tag + '</span></span>' +
-        '</span>' +
-      '</span>' +
-      '<span class="rp"><span class="kind">' + kind + '</span><span class="pct">' + pct + '</span><span class="rbar" aria-hidden="true"><i style="width:' + pctNum + '%"></i></span></span>' +
-    '</div>';
+
+  function statusMarkup(){
+    return '<span>09:41</span><span class="st-icons">' +
+      '<svg width="14" height="12" viewBox="0 0 14 12" aria-hidden="true"><use href="#st-signal"/></svg>' +
+      '<svg width="15" height="12" viewBox="0 0 16 12" aria-hidden="true"><use href="#st-wifi"/></svg>' +
+      '<svg width="22" height="12" viewBox="0 0 24 12" aria-hidden="true"><use href="#st-batt"/></svg>' +
+    '</span>';
   }
-  var markup = libMarkup();
-  document.querySelectorAll('[data-lib]').forEach(function(el){ el.innerHTML = markup; });
+
+  document.querySelectorAll('[data-status]').forEach(function(el){ el.innerHTML = statusMarkup(); });
+  document.querySelectorAll('[data-lib]').forEach(function(el){
+    el.innerHTML = libraryMarkup(datasetFor(el.getAttribute('data-lib')));
+  });
+  document.querySelectorAll('[data-sheet="manage"]').forEach(function(el){
+    var ds = datasetFor(el.getAttribute('data-ds') || 'default');
+    el.innerHTML = manageSheet(ds, el.getAttribute('data-tab'), {notice: el.getAttribute('data-notice')});
+  });
+  document.querySelectorAll('[data-sheet="rename"]').forEach(function(el){
+    el.innerHTML = renameSheet({
+      kind: el.getAttribute('data-kind'),
+      current: el.getAttribute('data-current'),
+      value: el.getAttribute('data-value') || el.getAttribute('data-current'),
+      problem: el.getAttribute('data-problem'),
+      ime: el.getAttribute('data-ime') === 'true',
+      selected: el.getAttribute('data-selected') === 'true'
+    });
+  });
+  document.querySelectorAll('[data-dialog="delete"]').forEach(function(el){
+    el.innerHTML = deleteDialog(datasetFor(el.getAttribute('data-ds') || 'default'), {
+      kind: el.getAttribute('data-kind'),
+      value: el.getAttribute('data-value'),
+      state: el.getAttribute('data-state') || 'normal',
+      tab: el.getAttribute('data-tab')
+    });
+  });
 
   function fit(){
     document.querySelectorAll('.phone-wrap').forEach(function(w){
