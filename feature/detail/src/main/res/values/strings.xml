@@ -1,0 +1,20 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="detail_title">Title details</string>
+    <string name="detail_subtitle">From your library</string>
+    <string name="detail_close">Close title details</string>
+    <string name="detail_loading">Loading details…</string>
+    <string name="detail_by">by %1$s</string>
+    <string name="detail_fact_format">Format</string>
+    <string name="detail_fact_size">Size</string>
+    <string name="detail_fact_location">Location</string>
+    <string name="detail_fact_source">Source</string>
+    <string name="detail_fact_added">Added</string>
+    <string name="detail_fact_progress">Progress</string>
+    <string name="detail_location_inside_kouhi">Inside Kouhi</string>
+    <string name="detail_progress_percent">%1$d%%</string>
+    <string name="detail_missing">This title is no longer in your library.</string>
+    <string name="detail_error">Could not load details. Try again.</string>
+    <string name="detail_error_detail">Could not load details: %1$s. Try again.</string>
+    <string name="detail_retry">Try again</string>
+</resources>
