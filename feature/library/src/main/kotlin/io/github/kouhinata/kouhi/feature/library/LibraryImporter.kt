@@ -573,6 +573,12 @@ class LibraryImporter @Inject constructor(
             val groupFailed = wantedGroup != null && (groupId == null || !attachGroup(id, groupId))
             return Persisted(id, ungroupedGroupName(wantedGroup, groupFailed))
         }
+        // Clear the old groups before the row points at the new files: if clearing fails, the
+        // row still references the old copy and cover, so the caller's cleanup of the new
+        // files can never delete what the library item uses (T-111).
+        if (plan.clearGroups && !clearItemGroups(existing.id)) {
+            throw ImportProblemException(ImportFailure.LibrarySaveFailed)
+        }
         val updated = try {
             itemDao.updateImported(
                 id = existing.id,
@@ -593,9 +599,6 @@ class LibraryImporter @Inject constructor(
         if (updated <= 0) throw ImportProblemException(ImportFailure.LibrarySaveFailed)
         deleteReplacedKouhiFile(existing.location, prepared.location, ownedImportsDir)
         deleteReplacedKouhiFile(existing.coverPath, prepared.cover?.absolutePath, ownedCoversDir)
-        if (plan.clearGroups && !clearItemGroups(existing.id)) {
-            throw ImportProblemException(ImportFailure.LibrarySaveFailed)
-        }
         val groupFailed = wantedGroup != null && (groupId == null || !attachGroup(existing.id, groupId))
         return Persisted(existing.id, ungroupedGroupName(wantedGroup, groupFailed))
     }
