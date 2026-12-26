@@ -139,7 +139,7 @@ class RestoreEngineTest {
         assertEquals(result.restored, restored)
         assertEquals(listOf(10L, 12L, 15L, 20L, 21L), restored.items.map { it.id })
         assertEquals(listOf(1L, 2L), restored.groups.map { it.id })
-        assertEquals(2L, restored.groups.single { it.id == 2L }.parentId)
+        assertEquals(1L, restored.groups.single { it.id == 2L }.parentId)
         assertEquals(setOf(10L to 1L, 12L to 1L, 15L to 2L), restored.itemGroups.map { it.itemId to it.groupId }.toSet())
         assertEquals(4, restored.tags.size)
         assertEquals(4, restored.itemTags.size)

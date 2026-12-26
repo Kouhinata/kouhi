@@ -45,14 +45,19 @@ class FolderPermissionsTest {
     @Test
     fun restoreReleasesOnlyUnusedTreeGrantsKeptNonTreeAndActiveOnes() {
         val filesGrant = "content://com.android.externalstorage.documents/tree/xyz"
+        val activeTree =
+            "content://com.android.externalstorage.documents/tree/primary%3AActive"
+        val activeDoc =
+            "content://com.android.externalstorage.documents/tree/primary%3AActive/document/primary%3AActive%2FCurrent.epub"
         val nonTreeGrant = "content://com.example.notes/note/42"
-        val activeRun = listOf(sdDoc)
+        val activeRun = listOf(activeDoc)
         val released = folderPermissionsToReleaseAfterRestore(
             heldPermissionUris = listOf(
                 primaryTree,
                 sdTree,
                 nonTreeGrant,
                 filesGrant,
+                activeTree,
                 null,
                 primaryTree,
             ),
