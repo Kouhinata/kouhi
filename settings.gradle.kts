@@ -16,4 +16,4 @@ dependencyResolutionManagement {
 }
 
 rootProject.name = "Kouhi"
-include(":app", ":core:database", ":core:design", ":core:documents", ":core:player", ":feature:library")
+include(":app", ":core:database", ":core:design", ":core:documents", ":core:player", ":feature:library", ":feature:detail")

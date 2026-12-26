@@ -32,6 +32,8 @@ import io.github.kouhinata.kouhi.core.design.KouhiScreenTitle
 import io.github.kouhinata.kouhi.core.design.KouhiTab
 import io.github.kouhinata.kouhi.core.design.KouhiTheme
 import io.github.kouhinata.kouhi.core.design.kouhiTopGround
+import io.github.kouhinata.kouhi.feature.detail.ItemDetailsSheet
+import io.github.kouhinata.kouhi.feature.detail.ItemDetailsViewModel
 import io.github.kouhinata.kouhi.feature.library.AddSheet
 import io.github.kouhinata.kouhi.feature.library.DeleteConfirmDialog
 import io.github.kouhinata.kouhi.feature.library.DuplicatePromptSheet
@@ -63,6 +65,8 @@ fun KouhiApp(
     val context = LocalContext.current
     val libraryViewModel: LibraryViewModel = hiltViewModel()
     val libraryState by libraryViewModel.state.collectAsState()
+    val detailsViewModel: ItemDetailsViewModel = hiltViewModel()
+    val detailsState by detailsViewModel.state.collectAsState()
     val selectingLibrary = selectedTab == KouhiTab.Library && libraryState.selectMode
     val shareSubject = stringResource(R.string.library_share_subject)
     val shareChooser = stringResource(R.string.library_share_chooser)
@@ -141,6 +145,7 @@ fun KouhiApp(
                             onSelectAll = libraryViewModel::selectAllVisible,
                             onClear = libraryViewModel::clearSelection,
                             onShowAll = libraryViewModel::showAllInSelect,
+                            onOpenDetails = detailsViewModel::open,
                             onOrganise = libraryViewModel::openOrganise,
                             onShare = shareTitles,
                             onDelete = libraryViewModel::requestDelete,
@@ -158,6 +163,7 @@ fun KouhiApp(
                             onClearSearchAndFilters = libraryViewModel::clearSearchAndFilters,
                             onDismissFailures = libraryViewModel::dismissFailures,
                             onDismissUngrouped = libraryViewModel::dismissUngrouped,
+                            onOpenDetails = detailsViewModel::open,
                             modifier = Modifier.weight(1f),
                         )
                     }
@@ -286,6 +292,11 @@ fun KouhiApp(
                 onConfirm = libraryViewModel::confirmManageDelete,
             )
         }
+        ItemDetailsSheet(
+            state = detailsState,
+            onRetry = detailsViewModel::retry,
+            onDismiss = detailsViewModel::close,
+        )
     }
 }
 

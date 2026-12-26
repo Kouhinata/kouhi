@@ -37,6 +37,7 @@ dependencies {
     implementation(project(":core:design"))
     implementation(project(":core:documents"))
     implementation(project(":core:player"))
+    implementation(project(":feature:detail"))
     implementation(project(":feature:library"))
     implementation(platform(libs.compose.bom))
     implementation(libs.compose.ui)
