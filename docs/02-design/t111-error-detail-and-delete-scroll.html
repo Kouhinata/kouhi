@@ -1,0 +1,146 @@
+<!doctype html>
+<html lang="en" data-theme="dark">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Kouhi · T-111 error detail and delete-dialog scroll (mockup for approval)</title>
+<style>
+  /* Tokens copied from docs/02-design/tokens.css (Direction D · Impression, approved). Dark only in this snippet. */
+  :root{
+    --bg:#06140F;--bg-deep:#030C08;--panel:#103028;--field:#0E2A22;
+    --text:#F2ECD9;--muted:#A89F80;--faint:#9A9078;
+    --gold:#C89B4A;--gold-hi:#E4BD6E;--verm:#FF5A36;
+    --line:rgba(200,155,74,.36);--line-soft:rgba(200,155,74,.18);
+    --grad-panel:linear-gradient(180deg,#163D31 0%,#0F2C24 58%,#0B231C 100%);
+    --font-serif:"Iowan Old Style","Palatino Linotype","Palatino","Book Antiqua","Noto Serif","Droid Serif",Georgia,serif;
+    --font-display:"Bodoni 72","Didot","Bodoni MT","Iowan Old Style","Palatino Linotype","Noto Serif",Georgia,serif;
+  }
+  html{background:var(--bg-deep)}
+  body{margin:0;padding:28px 16px 64px;background:var(--bg-deep);color:var(--text);
+    font-family:var(--font-serif);-webkit-font-smoothing:antialiased}
+  .page{max-width:980px;margin:0 auto}
+  .kicker{font:italic 400 13.5px var(--font-serif);color:var(--gold-hi);margin:0 0 8px}
+  h1{font:500 clamp(28px,4vw,40px)/1.05 var(--font-display);margin:0 0 10px}
+  .tagline{font:400 15px/1.55 var(--font-serif);color:var(--muted);margin:0 0 28px;max-width:680px}
+  h2{font:500 21px/1.2 var(--font-display);margin:36px 0 6px;color:var(--gold-hi)}
+  .why{font:italic 400 13.5px/1.5 var(--font-serif);color:var(--faint);margin:0 0 14px;max-width:680px}
+  .card{background:var(--grad-panel);border:1px solid var(--line);border-radius:10px;
+    padding:16px 18px;box-shadow:inset 0 1px 0 rgba(242,236,217,.09)}
+  .row{display:grid;grid-template-columns:170px 1fr 1.35fr;gap:14px;padding:12px 0;border-top:1px solid rgba(200,155,74,.13)}
+  .row:first-child{border-top:none;padding-top:2px}
+  .ctx{font:600 12px var(--font-serif);color:var(--muted);letter-spacing:.02em}
+  .ctx small{display:block;font:italic 400 11.5px var(--font-serif);color:var(--faint);margin-top:3px}
+  .now,.proposed{font:italic 400 13px/1.5 var(--font-serif)}
+  .now{color:var(--verm);opacity:.62}
+  .proposed{color:var(--verm)}
+  .lab{display:block;font:600 10.5px var(--font-serif);letter-spacing:.08em;color:var(--faint);margin-bottom:4px;font-style:normal}
+  .note{font:italic 400 12.5px/1.55 var(--font-serif);color:var(--muted);margin:14px 2px 0;max-width:680px}
+  @media (max-width:700px){.row{grid-template-columns:1fr;gap:6px}}
+
+  /* Part 2: landscape strip at system font 2.0 */
+  .landscape{border:1px solid var(--line);border-radius:14px;background:rgba(2,10,7,.68);
+    padding:22px;display:flex;gap:22px;flex-wrap:wrap;justify-content:center}
+  .vp{width:520px;max-width:100%;height:230px;border-radius:10px;position:relative;overflow:hidden;
+    background:var(--bg);border:1px solid var(--line-soft)}
+  .vp .cap{position:absolute;left:10px;bottom:8px;font:italic 400 11px var(--font-serif);color:var(--faint);z-index:3}
+  .dlg-scroll{position:absolute;inset:0;overflow-y:auto;padding:20px;display:flex;justify-content:center}
+  .dlg{width:320px;max-width:88%;align-self:center;background:var(--grad-panel);
+    border:1px solid var(--line);border-radius:10px;padding:18px 18px 14px;height:fit-content}
+  .dlg .t{font:500 25px/1.15 var(--font-display);color:var(--text);margin:0 0 8px}
+  .dlg .b{font:italic 400 17px/1.5 var(--font-serif);color:var(--muted);margin:0}
+  .dlg .err{font:italic 400 15px/1.5 var(--font-serif);color:var(--verm);margin:12px 0 0}
+  .btns{display:flex;gap:10px;justify-content:flex-end;margin-top:20px}
+  .btn{min-height:48px;padding:8px 16px;border-radius:4px;font:600 16px var(--font-serif)}
+  .btn.quiet{background:var(--field);border:1px solid var(--line-soft);color:var(--gold-hi)}
+  .btn.danger{background:var(--verm);border:none;color:var(--bg)}
+  .cut{position:absolute;left:0;right:0;bottom:0;height:56px;pointer-events:none;
+    background:linear-gradient(180deg,transparent,rgba(6,20,15,.92));z-index:2}
+  .state{font:italic 400 12.5px var(--font-serif);color:var(--faint);width:520px;max-width:100%;margin:2px 0 0}
+</style>
+</head>
+<body>
+<div class="page">
+  <p class="kicker">T-111 audit fixes · UI parts only · for owner approval</p>
+  <h1>Error reasons, and a delete dialog that scrolls</h1>
+  <p class="tagline">Nothing else on these screens changes: same sheets, same buttons, same styles.
+  Only the vermilion error lines gain the system&rsquo;s reason (K-09), and the Select-mode delete
+  dialog gains the same scroll wrapper the Manage delete dialog already uses (T-112).</p>
+
+  <h2>1 · Failure lines show why (finding 2)</h2>
+  <p class="why">Today the four catches drop the error and show a generic line. Proposed: the same
+  line, plus the exception&rsquo;s own message when the system gave one — the pattern already
+  approved for failed Share in T-110. When there is no detail, the line stays exactly as it is now.
+  Each failure is also written to the log with its own tag.</p>
+  <div class="card">
+    <div class="row">
+      <div class="ctx">Group / Tag / Status sheet<small>SelectMode footer</small></div>
+      <div class="now"><span class="lab">NOW</span>Could not save. Try again.</div>
+      <div class="proposed"><span class="lab">PROPOSED</span>Could not save: FOREIGN KEY constraint failed. Try again.</div>
+    </div>
+    <div class="row">
+      <div class="ctx">Delete titles dialog<small>Select mode</small></div>
+      <div class="now"><span class="lab">NOW</span>Could not delete. Try again.</div>
+      <div class="proposed"><span class="lab">PROPOSED</span>Could not delete: database is locked. Try again.</div>
+    </div>
+    <div class="row">
+      <div class="ctx">Rename sheet<small>Manage</small></div>
+      <div class="now"><span class="lab">NOW</span>Could not rename. Try again.</div>
+      <div class="proposed"><span class="lab">PROPOSED</span>Could not rename: UNIQUE constraint failed. Try again.</div>
+    </div>
+    <div class="row">
+      <div class="ctx">Delete group/tag/status dialog<small>Manage</small></div>
+      <div class="now"><span class="lab">NOW</span>Could not delete. Try again.</div>
+      <div class="proposed"><span class="lab">PROPOSED</span>Could not delete: Tag missing. Try again.</div>
+    </div>
+  </div>
+  <p class="note">Example details are illustrative — the app shows whatever the system actually
+  reported for that failure, never an invented cause. Long details wrap inside the same line
+  (the sheet footer and dialogs already scroll; see part 2).</p>
+
+  <h2>2 · Delete dialog scrolls instead of clipping (finding 6)</h2>
+  <p class="why">Verified on the Antigem virtual screen: at system font 2.0 in landscape the
+  Cancel/Delete buttons are cut off at the bottom edge and cannot be reached. Proposed: the
+  dialog card sits in a vertically scrolling area (same wrapper as the Manage delete dialog),
+  so the title stays reachable and the buttons scroll into reach. At normal font sizes the
+  dialog looks exactly as it does today — scrolling only engages when content exceeds the screen.</p>
+  <div class="landscape">
+    <div>
+      <div class="vp">
+        <div class="dlg-scroll">
+          <div class="dlg">
+            <p class="t">Delete 1 title?</p>
+            <p class="b">1 title will be removed from your library. Kouhi removes only its own
+            saved copies and covers; your original file is never deleted.</p>
+            <div class="btns">
+              <span class="btn quiet">Cancel</span>
+              <span class="btn danger">Delete</span>
+            </div>
+          </div>
+        </div>
+        <div class="cap">font 2.0 · landscape · scrolled up</div>
+      </div>
+      <p class="state">Dialog taller than the screen: content scrolls inside the dimmed area.</p>
+    </div>
+    <div>
+      <div class="vp">
+        <div class="dlg-scroll" style="align-items:flex-end">
+          <div class="dlg" style="align-self:flex-end">
+            <p class="b" style="font-size:15px">…your original file is never deleted.</p>
+            <p class="err">Could not delete: database is locked. Try again.</p>
+            <div class="btns">
+              <span class="btn quiet">Cancel</span>
+              <span class="btn danger">Delete</span>
+            </div>
+          </div>
+        </div>
+        <div class="cap">font 2.0 · landscape · scrolled down: buttons reachable</div>
+      </div>
+      <p class="state">Scrolled to the end: the reason line and both buttons are fully reachable.
+      Try scrolling the panels above.</p>
+    </div>
+  </div>
+  <p class="note">No new colours, sizes or button positions: the card, type and buttons are the
+  current dialog&rsquo;s own. This mockup covers only these two parts — no other screen is proposed.</p>
+</div>
+</body>
+</html>
