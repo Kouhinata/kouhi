@@ -107,12 +107,13 @@ class LibrarySearchSortFilterTest {
     @Test
     fun searchKeepsJapaneseDakutenAndOtherNonLatinMarks() {
         assertEquals("はは", librarySearchKey("はは"))
-        assertEquals("ばば", librarySearchKey("ばば"))
+        assertEquals("は\u3099は\u3099", librarySearchKey("ばば"))
         assertFalse(librarySearchKey("はは") == librarySearchKey("ばば"))
+        assertFalse(librarySearchKey("क़") == librarySearchKey("क"))
 
         val library = listOf(
-            item(1, "はは", LibraryKind.BOOK),
-            item(2, "ばば", LibraryKind.BOOK),
+            item(1, "はは"),
+            item(2, "ばば"),
         )
         val base = LibraryUiState().withLibrary(library, emptyList())
 
