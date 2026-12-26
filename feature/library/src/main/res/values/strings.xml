@@ -175,6 +175,7 @@
     <string name="select_hint_one">1 title selected. Choose an action below.</string>
     <string name="select_hint_many">%1$d titles selected. Choose an action below.</string>
     <string name="select_action_group">Group</string>
+    <string name="select_action_details">Details</string>
     <string name="select_action_tag">Tag</string>
     <string name="select_action_status">Status</string>
     <string name="select_action_share">Share</string>

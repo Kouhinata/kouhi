@@ -120,6 +120,13 @@ internal fun shareTitlesText(titles: List<String>): String? =
         .takeIf { it.isNotEmpty() }
         ?.joinToString("\n")
 
+/** True when Select mode stacks its bars and Details action for large font sizes (T-108). */
+internal fun selectUsesStackedLayout(fontScale: Float): Boolean = fontScale >= 1.5f
+
+/** The single selected title whose details can open; null at 0 or 2+ selected (FR-006, T-108). */
+internal fun selectDetailsId(state: LibraryUiState): Long? =
+    if (state.selectMode && state.selectedCount == 1) state.selectedItems.singleOrNull()?.id else null
+
 /** Keeps a failure detail only when the system supplied one (T-110, T-111). */
 internal fun errorDetailOf(message: String?): String? =
     message?.trim()?.takeIf { it.isNotEmpty() }

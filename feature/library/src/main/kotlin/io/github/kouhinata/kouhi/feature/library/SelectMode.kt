@@ -58,6 +58,7 @@ import androidx.compose.ui.graphics.ColorFilter
 import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.LiveRegionMode
@@ -113,8 +114,9 @@ fun LibrarySelectButton(
 
 /**
  * Select mode (FR-004, K-08, T-107): replaces the normal Library with the select bar,
- * selectable rows and the working action panel (Group, Tag, Status, Share, Delete).
- * Open, Details, Download, Send, Nearby and Pack wait for their own tasks.
+ * selectable rows and the working action panel (Group, Tag, Status, Share, Delete), plus
+ * Details when exactly one title is selected (FR-006, T-108).
+ * Open, Download, Send, Nearby and Pack wait for their own tasks.
  */
 @Composable
 fun LibrarySelectMode(
@@ -124,6 +126,7 @@ fun LibrarySelectMode(
     onSelectAll: () -> Unit,
     onClear: () -> Unit,
     onShowAll: () -> Unit,
+    onOpenDetails: (Long) -> Unit,
     onOrganise: (SelectOrganiseKind) -> Unit,
     onShare: () -> Unit,
     onDelete: () -> Unit,
@@ -167,6 +170,8 @@ fun LibrarySelectMode(
             notice = state.selectNotice,
             shareFailure = state.shareFailure,
             actionsEnabled = state.canActOnSelection,
+            detailsId = selectDetailsId(state),
+            onDetails = onOpenDetails,
             onOrganise = onOrganise,
             onShare = onShare,
             onDelete = onDelete,
@@ -189,6 +194,7 @@ private fun SelectBar(
 ) {
     val colors = KouhiTheme.colors
     val exitDescription = stringResource(R.string.select_exit)
+    val stacked = selectUsesStackedLayout(LocalDensity.current.fontScale)
     Column(modifier = Modifier.fillMaxWidth()) {
         Row(
             modifier = Modifier
@@ -232,16 +238,38 @@ private fun SelectBar(
                     color = colors.muted,
                 )
             }
-            SelectTextButton(
-                text = stringResource(R.string.select_all),
-                enabled = canSelectAll,
-                onClick = onSelectAll,
-            )
-            SelectTextButton(
-                text = stringResource(R.string.select_clear),
-                enabled = canClear,
-                onClick = onClear,
-            )
+            if (!stacked) {
+                SelectTextButton(
+                    text = stringResource(R.string.select_all),
+                    enabled = canSelectAll,
+                    onClick = onSelectAll,
+                )
+                SelectTextButton(
+                    text = stringResource(R.string.select_clear),
+                    enabled = canClear,
+                    onClick = onClear,
+                )
+            }
+        }
+        if (stacked) {
+            Row(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(start = 6.dp, end = 6.dp, bottom = 2.dp),
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(2.dp, Alignment.End),
+            ) {
+                SelectTextButton(
+                    text = stringResource(R.string.select_all),
+                    enabled = canSelectAll,
+                    onClick = onSelectAll,
+                )
+                SelectTextButton(
+                    text = stringResource(R.string.select_clear),
+                    enabled = canClear,
+                    onClick = onClear,
+                )
+            }
         }
         if (filtered) {
             Row(
@@ -438,12 +466,15 @@ private fun SelectBottomPanel(
     notice: SelectNotice?,
     shareFailure: ShareFailure?,
     actionsEnabled: Boolean,
+    detailsId: Long?,
+    onDetails: (Long) -> Unit,
     onOrganise: (SelectOrganiseKind) -> Unit,
     onShare: () -> Unit,
     onDelete: () -> Unit,
 ) {
     val colors = KouhiTheme.colors
     val gradients = KouhiTheme.gradients
+    val largeFont = selectUsesStackedLayout(LocalDensity.current.fontScale)
     Column(modifier = Modifier.fillMaxWidth()) {
         Box(
             modifier = Modifier
@@ -458,56 +489,60 @@ private fun SelectBottomPanel(
                 .navigationBarsPadding()
                 .padding(start = 8.dp, end = 8.dp, top = 8.dp, bottom = 16.dp),
         ) {
-            Row(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .padding(start = 8.dp, end = 8.dp, bottom = 6.dp)
-                    .heightIn(min = 26.dp),
-                verticalAlignment = Alignment.Top,
-                horizontalArrangement = Arrangement.spacedBy(8.dp),
-            ) {
-                Image(
-                    painter = painterResource(R.drawable.kouhi_ic_info),
-                    contentDescription = null,
+            if (largeFont) {
+                Column(
                     modifier = Modifier
-                        .padding(top = 1.dp)
-                        .size(15.dp),
-                    colorFilter = ColorFilter.tint(
-                        when {
-                            shareFailure != null -> colors.verm
-                            else -> colors.gold
-                        },
-                    ),
-                )
-                val isResult = shareFailure != null || notice != null
-                val hintText = if (shareFailure != null) {
-                    if (shareFailure.detail == null) {
-                        stringResource(R.string.select_share_failed)
-                    } else {
-                        stringResource(R.string.select_share_failed_detail, shareFailure.detail)
-                    }
-                } else {
-                    selectHintText(selectedCount, notice)
-                }
-                KouhiText(
-                    text = hintText,
-                    style = if (isResult) {
-                        KouhiType.caption.copy(
-                            fontWeight = FontWeight.Medium,
-                            lineHeight = 15.525.sp,
+                        .fillMaxWidth()
+                        .padding(start = 8.dp, bottom = 4.dp),
+                ) {
+                    SelectHintRow(
+                        selectedCount = selectedCount,
+                        notice = notice,
+                        shareFailure = shareFailure,
+                        modifier = Modifier.fillMaxWidth(),
+                    )
+                    detailsId?.let { target ->
+                        SelectTextButton(
+                            text = stringResource(R.string.select_action_details),
+                            enabled = true,
+                            onClick = { onDetails(target) },
+                            modifier = Modifier
+                                .align(Alignment.End)
+                                .padding(top = 2.dp),
                         )
-                    } else {
-                        KouhiType.captionItalic.copy(lineHeight = 15.525.sp)
-                    },
-                    color = when {
-                        shareFailure != null -> colors.verm
-                        notice != null -> colors.goldHi
-                        else -> colors.muted
-                    },
+                    }
+                }
+            } else {
+                Row(
                     modifier = Modifier
-                        .weight(1f)
-                        .semantics { liveRegion = LiveRegionMode.Polite },
-                )
+                        .fillMaxWidth()
+                        .padding(
+                            start = 8.dp,
+                            end = if (detailsId != null) 0.dp else 8.dp,
+                            bottom = 6.dp,
+                        )
+                        .heightIn(min = if (detailsId != null) 48.dp else 26.dp),
+                    verticalAlignment = if (detailsId != null) {
+                        Alignment.CenterVertically
+                    } else {
+                        Alignment.Top
+                    },
+                    horizontalArrangement = Arrangement.spacedBy(8.dp),
+                ) {
+                    SelectHintRow(
+                        selectedCount = selectedCount,
+                        notice = notice,
+                        shareFailure = shareFailure,
+                        modifier = Modifier.weight(1f),
+                    )
+                    detailsId?.let { target ->
+                        SelectTextButton(
+                            text = stringResource(R.string.select_action_details),
+                            enabled = true,
+                            onClick = { onDetails(target) },
+                        )
+                    }
+                }
             }
             Row(
                 modifier = Modifier.fillMaxWidth(),
@@ -551,6 +586,65 @@ private fun SelectBottomPanel(
                 )
             }
         }
+    }
+}
+
+@Composable
+private fun SelectHintRow(
+    selectedCount: Int,
+    notice: SelectNotice?,
+    shareFailure: ShareFailure?,
+    modifier: Modifier = Modifier,
+) {
+    val colors = KouhiTheme.colors
+    val largeFont = selectUsesStackedLayout(LocalDensity.current.fontScale)
+    Row(
+        modifier = modifier,
+        verticalAlignment = Alignment.Top,
+        horizontalArrangement = Arrangement.spacedBy(8.dp),
+    ) {
+        Image(
+            painter = painterResource(R.drawable.kouhi_ic_info),
+            contentDescription = null,
+            modifier = Modifier
+                .padding(top = if (largeFont) 6.dp else 1.dp)
+                .size(15.dp),
+            colorFilter = ColorFilter.tint(
+                when {
+                    shareFailure != null -> colors.verm
+                    else -> colors.gold
+                },
+            ),
+        )
+        val isResult = shareFailure != null || notice != null
+        val hintText = if (shareFailure != null) {
+            if (shareFailure.detail == null) {
+                stringResource(R.string.select_share_failed)
+            } else {
+                stringResource(R.string.select_share_failed_detail, shareFailure.detail)
+            }
+        } else {
+            selectHintText(selectedCount, notice)
+        }
+        KouhiText(
+            text = hintText,
+            style = if (isResult) {
+                KouhiType.caption.copy(
+                    fontWeight = FontWeight.Medium,
+                    lineHeight = 15.525.sp,
+                )
+            } else {
+                KouhiType.captionItalic.copy(lineHeight = 15.525.sp)
+            },
+            color = when {
+                shareFailure != null -> colors.verm
+                notice != null -> colors.goldHi
+                else -> colors.muted
+            },
+            modifier = Modifier
+                .weight(1f)
+                .semantics { liveRegion = LiveRegionMode.Polite },
+        )
     }
 }
 
@@ -616,6 +710,7 @@ private fun SelectActionButton(
     danger: Boolean = false,
 ) {
     val colors = KouhiTheme.colors
+    val largeFont = selectUsesStackedLayout(LocalDensity.current.fontScale)
     val iconTint = when {
         !enabled -> colors.muted
         danger -> colors.verm
@@ -623,7 +718,7 @@ private fun SelectActionButton(
     }
     Column(
         modifier = modifier
-            .heightIn(min = 52.dp)
+            .heightIn(min = if (largeFont) 56.dp else 52.dp)
             .alpha(if (enabled) 1f else 0.42f)
             .clip(RoundedCornerShape(6.dp))
             .semantics(mergeDescendants = true) {}

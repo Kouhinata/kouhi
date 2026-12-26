@@ -54,8 +54,8 @@ import io.github.kouhinata.kouhi.core.documents.importing.message
 
 /**
  * Library list with group browsing, covers, status, tags and progress (FR-001, FR-002, US-02, T-105),
- * plus live search, sort and filters (FR-005, T-106).
- * Progress-dependent tabs are left out until progress works (owner change, K-08).
+ * plus live search, sort and filters (FR-005, T-106). Tapping a row opens its Title details sheet
+ * (FR-006, T-108). Progress-dependent tabs are left out until progress works (owner change, K-08).
  */
 @Composable
 fun LibraryScreen(
@@ -69,6 +69,7 @@ fun LibraryScreen(
     onClearSearchAndFilters: () -> Unit,
     onDismissFailures: () -> Unit,
     onDismissUngrouped: () -> Unit,
+    onOpenDetails: (Long) -> Unit,
     modifier: Modifier = Modifier,
 ) {
     val colors = KouhiTheme.colors
@@ -251,19 +252,28 @@ fun LibraryScreen(
             } else if (visibleItems.isNotEmpty()) {
                 itemsIndexed(visibleItems, key = { _, item -> item.id }) { index, item ->
                     val cover = rememberCover(item.coverPath)
-                    KouhiLibraryRow(
-                        title = item.title,
-                        author = item.author,
-                        groupName = item.groupName,
-                        status = item.statusName,
-                        tags = item.tags,
-                        progressPercent = item.progressPercent,
-                        kind = stringResource(item.kind.labelRes()),
-                        format = item.format,
-                        cover = cover,
-                        showDivider = index < visibleItems.lastIndex,
-                        modifier = Modifier.padding(horizontal = 16.dp),
-                    )
+                    Box(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .clickable(
+                                role = Role.Button,
+                                onClick = { onOpenDetails(item.id) },
+                            ),
+                    ) {
+                        KouhiLibraryRow(
+                            title = item.title,
+                            author = item.author,
+                            groupName = item.groupName,
+                            status = item.statusName,
+                            tags = item.tags,
+                            progressPercent = item.progressPercent,
+                            kind = stringResource(item.kind.labelRes()),
+                            format = item.format,
+                            cover = cover,
+                            showDivider = index < visibleItems.lastIndex,
+                            modifier = Modifier.padding(horizontal = 16.dp),
+                        )
+                    }
                 }
             }
         }
