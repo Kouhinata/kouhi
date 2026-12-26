@@ -6,6 +6,7 @@ import androidx.lifecycle.viewModelScope
 import dagger.hilt.android.lifecycle.HiltViewModel
 import dagger.hilt.android.qualifiers.ApplicationContext
 import io.github.kouhinata.kouhi.core.database.ItemDao
+import io.github.kouhinata.kouhi.core.documents.importing.IMPORTS_DIR
 import java.io.File
 import javax.inject.Inject
 import kotlinx.coroutines.Job
@@ -76,10 +77,5 @@ class ItemDetailsViewModel @Inject constructor(
                 is ItemDetailsReadResult.Failed -> ItemDetailsUiState.Error(id = id, detail = result.detail)
             }
         }
-    }
-
-    private companion object {
-        /** Kouhi's own copies live here; only the ownership check reads this folder name. */
-        const val IMPORTS_DIR = "imports"
     }
 }

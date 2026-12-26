@@ -12,6 +12,7 @@ android {
 dependencies {
     implementation(project(":core:design"))
     api(project(":core:database"))
+    implementation(project(":core:documents"))
     implementation(platform(libs.compose.bom))
     implementation(libs.compose.ui)
     implementation(libs.compose.foundation)

@@ -8,6 +8,7 @@ import io.github.kouhinata.kouhi.core.database.GroupDao
 import io.github.kouhinata.kouhi.core.database.ItemDao
 import io.github.kouhinata.kouhi.core.database.KouhiDatabase
 import io.github.kouhinata.kouhi.core.database.KouhiDatabases
+import io.github.kouhinata.kouhi.core.documents.importing.IMPORTS_DIR
 import java.io.File
 import java.util.UUID
 import kotlinx.coroutines.cancel
@@ -63,7 +64,7 @@ internal class LibraryTestFixture : AutoCloseable {
         runCatching { database.close() }
         runCatching { context.deleteDatabase(databaseName) }
         runCatching { providerRoot.deleteRecursively() }
-        clearDirectory(File(context.filesDir, ImportFiles.IMPORTS_DIR))
+        clearDirectory(File(context.filesDir, IMPORTS_DIR))
         clearDirectory(File(context.filesDir, CoverStore.COVERS_DIR))
     }
 

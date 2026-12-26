@@ -1,27 +1,9 @@
 package io.github.kouhinata.kouhi.feature.library
 
-import java.io.ByteArrayOutputStream
+import io.github.kouhinata.kouhi.core.documents.importing.ownedKouhiFile
+import io.github.kouhinata.kouhi.core.documents.importing.percentDecode
 import java.io.File
 import java.util.Locale
-
-/** The file at [location] when it is inside [ownedDirectory], otherwise null. */
-internal fun ownedKouhiFile(location: String?, ownedDirectory: File): File? {
-    if (location.isNullOrBlank() || location.contains("://")) return null
-    val raw = File(location)
-    if (!raw.isAbsolute) return null
-    val dir = try {
-        ownedDirectory.canonicalFile
-    } catch (_: Exception) {
-        return null
-    }
-    val file = try {
-        raw.canonicalFile
-    } catch (_: Exception) {
-        return null
-    }
-    if (file == dir || !file.path.startsWith(dir.path + File.separator)) return null
-    return file
-}
 
 /** The old Kouhi-owned copy to delete after an Update; never a user's original or a URI. */
 internal fun replacedKouhiFile(
@@ -152,34 +134,4 @@ internal fun treePermissionsToRelease(
         if (tree.key in candidates && tree.key !in used && tree.key !in active) release += raw
     }
     return release.toList()
-}
-
-private fun percentDecode(value: String): String {
-    if ('%' !in value) return value
-    val out = StringBuilder(value.length)
-    val bytes = ByteArrayOutputStream()
-    fun flushBytes() {
-        if (bytes.size() > 0) {
-            out.append(bytes.toByteArray().toString(Charsets.UTF_8))
-            bytes.reset()
-        }
-    }
-    var index = 0
-    while (index < value.length) {
-        val ch = value[index]
-        if (ch == '%' && index + 2 < value.length) {
-            val hi = Character.digit(value[index + 1], 16)
-            val lo = Character.digit(value[index + 2], 16)
-            if (hi >= 0 && lo >= 0) {
-                bytes.write((hi shl 4) or lo)
-                index += 3
-                continue
-            }
-        }
-        flushBytes()
-        out.append(ch)
-        index++
-    }
-    flushBytes()
-    return out.toString()
 }

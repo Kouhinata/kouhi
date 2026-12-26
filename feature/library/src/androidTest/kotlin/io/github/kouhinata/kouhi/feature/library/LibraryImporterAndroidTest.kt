@@ -1,6 +1,7 @@
 package io.github.kouhinata.kouhi.feature.library
 
 import androidx.test.ext.junit.runners.AndroidJUnit4
+import io.github.kouhinata.kouhi.core.documents.importing.IMPORTS_DIR
 import java.io.File
 import kotlinx.coroutines.runBlocking
 import org.junit.Assert.assertArrayEquals
@@ -30,7 +31,7 @@ class LibraryImporterAndroidTest {
             assertEquals("book", item.type)
             assertEquals("txt", item.format)
 
-            val importsDir = File(fixture.context.filesDir, ImportFiles.IMPORTS_DIR).canonicalFile
+            val importsDir = File(fixture.context.filesDir, IMPORTS_DIR).canonicalFile
             val owned = File(requireNotNull(item.location)).canonicalFile
             assertTrue(owned.isFile)
             assertEquals(importsDir, owned.parentFile)

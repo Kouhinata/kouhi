@@ -1,7 +1,8 @@
 package io.github.kouhinata.kouhi.feature.detail
 
 import io.github.kouhinata.kouhi.core.database.ItemDetailRow
-import java.io.ByteArrayOutputStream
+import io.github.kouhinata.kouhi.core.documents.importing.ownedKouhiFile
+import io.github.kouhinata.kouhi.core.documents.importing.percentDecode
 import java.io.File
 import java.text.DateFormat
 import java.util.Date
@@ -108,7 +109,7 @@ internal fun formatDetailAdded(
 internal fun resolveDetailLocation(location: String?, importsDirectory: File): ItemLocation? {
     val trimmed = location?.trim()
     if (trimmed.isNullOrEmpty()) return null
-    if (isOwnedKouhiFile(trimmed, importsDirectory)) return ItemLocation.InsideKouhi
+    if (ownedKouhiFile(trimmed, importsDirectory) != null) return ItemLocation.InsideKouhi
     if (trimmed.startsWith("content://", ignoreCase = true)) {
         return resolveContentLocation(trimmed, importsDirectory)
     }
@@ -119,24 +120,6 @@ internal fun resolveDetailLocation(location: String?, importsDirectory: File): I
     val raw = File(trimmed)
     if (!raw.isAbsolute) return null
     return readableStoredPath(trimmed)?.let(ItemLocation::ReadablePath)
-}
-
-/** Mirrors the ownership check used when deleting copies: canonical path inside imports (T-108). */
-private fun isOwnedKouhiFile(location: String?, ownedDirectory: File): Boolean {
-    if (location.isNullOrBlank() || location.contains("://")) return false
-    val raw = File(location)
-    if (!raw.isAbsolute) return false
-    val dir = try {
-        ownedDirectory.canonicalFile
-    } catch (_: Exception) {
-        return false
-    }
-    val file = try {
-        raw.canonicalFile
-    } catch (_: Exception) {
-        return false
-    }
-    return file != dir && file.path.startsWith(dir.path + File.separator)
 }
 
 private fun resolveContentLocation(uri: String, importsDirectory: File): ItemLocation? {
@@ -156,7 +139,7 @@ private fun resolveContentLocation(uri: String, importsDirectory: File): ItemLoc
     val rawPath = if (colon >= 0) decodedDocId.substring(colon + 1) else decodedDocId
     if (rawPath.isBlank()) return null
     val normalized = rawPath.replace('\\', '/').trim()
-    if (normalized.startsWith("/") && isOwnedKouhiFile(normalized, importsDirectory)) {
+    if (normalized.startsWith("/") && ownedKouhiFile(normalized, importsDirectory) != null) {
         return ItemLocation.InsideKouhi
     }
     return readableStoredPath(normalized)?.let(ItemLocation::ReadablePath)
@@ -170,7 +153,7 @@ private fun resolveFileUriLocation(uri: String, importsDirectory: File): ItemLoc
     }
     if (!rest.startsWith("/")) return null
     val decoded = percentDecode(rest)
-    if (isOwnedKouhiFile(decoded, importsDirectory)) return ItemLocation.InsideKouhi
+    if (ownedKouhiFile(decoded, importsDirectory) != null) return ItemLocation.InsideKouhi
     return readableStoredPath(decoded)?.let(ItemLocation::ReadablePath)
 }
 
@@ -196,37 +179,6 @@ private fun readableStoredPath(raw: String): String? {
     }.trim()
     if (relative.isEmpty()) return null
     return relative
-}
-
-/** One decoded pass over percent-encoded document ids (same rules as library folder matching). */
-private fun percentDecode(value: String): String {
-    if ('%' !in value) return value
-    val out = StringBuilder(value.length)
-    val bytes = ByteArrayOutputStream()
-    fun flushBytes() {
-        if (bytes.size() > 0) {
-            out.append(bytes.toByteArray().toString(Charsets.UTF_8))
-            bytes.reset()
-        }
-    }
-    var index = 0
-    while (index < value.length) {
-        val ch = value[index]
-        if (ch == '%' && index + 2 < value.length) {
-            val hi = Character.digit(value[index + 1], 16)
-            val lo = Character.digit(value[index + 2], 16)
-            if (hi >= 0 && lo >= 0) {
-                bytes.write((hi shl 4) or lo)
-                index += 3
-                continue
-            }
-        }
-        flushBytes()
-        out.append(ch)
-        index++
-    }
-    flushBytes()
-    return out.toString()
 }
 
 /** Turns one stored row into the sheet model, skipping every missing or blank field (T-108). */

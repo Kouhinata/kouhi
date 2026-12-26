@@ -21,6 +21,7 @@ import io.github.kouhinata.kouhi.core.database.entities.ItemTagEntity
 import io.github.kouhinata.kouhi.core.database.entities.LibraryGroupEntity
 import io.github.kouhinata.kouhi.core.database.entities.StatusEntity
 import io.github.kouhinata.kouhi.core.database.entities.TagEntity
+import io.github.kouhinata.kouhi.core.documents.importing.IMPORTS_DIR
 import io.github.kouhinata.kouhi.core.documents.importing.ImportFailure
 import io.github.kouhinata.kouhi.core.documents.importing.ImportProblemException
 import io.github.kouhinata.kouhi.core.documents.importing.RepeatTracker
@@ -577,7 +578,7 @@ class LibraryViewModel @Inject constructor(
     )
 
     private val importsDir: File
-        get() = File(appContext.filesDir, ImportFiles.IMPORTS_DIR)
+        get() = File(appContext.filesDir, IMPORTS_DIR)
 
     private val coversDir: File
         get() = File(appContext.filesDir, CoverStore.COVERS_DIR)

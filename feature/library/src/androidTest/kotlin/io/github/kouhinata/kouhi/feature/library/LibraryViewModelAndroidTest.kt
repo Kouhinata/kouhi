@@ -1,6 +1,7 @@
 package io.github.kouhinata.kouhi.feature.library
 
 import androidx.test.ext.junit.runners.AndroidJUnit4
+import io.github.kouhinata.kouhi.core.documents.importing.IMPORTS_DIR
 import java.io.File
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.runBlocking
@@ -37,7 +38,7 @@ class LibraryViewModelAndroidTest {
             requireNotNull(item)
             val owned = File(requireNotNull(item.location))
             assertTrue(owned.isFile)
-            assertTrue(owned.canonicalFile.parentFile == File(fixture.context.filesDir, ImportFiles.IMPORTS_DIR).canonicalFile)
+            assertTrue(owned.canonicalFile.parentFile == File(fixture.context.filesDir, IMPORTS_DIR).canonicalFile)
             assertArrayEquals(bytes, owned.readBytes())
             assertTrue(original.isFile)
             assertArrayEquals(bytes, original.readBytes())

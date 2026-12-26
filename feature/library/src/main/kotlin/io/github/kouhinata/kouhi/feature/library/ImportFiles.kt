@@ -3,6 +3,7 @@ package io.github.kouhinata.kouhi.feature.library
 import android.content.Context
 import android.net.Uri
 import io.github.kouhinata.kouhi.core.documents.importing.FormatDetector
+import io.github.kouhinata.kouhi.core.documents.importing.IMPORTS_DIR
 import io.github.kouhinata.kouhi.core.documents.importing.ImportFailure
 import io.github.kouhinata.kouhi.core.documents.importing.ImportProblemException
 import java.io.File
@@ -57,7 +58,6 @@ internal class ImportFiles(private val context: Context) {
     }
 
     internal companion object {
-        const val IMPORTS_DIR = "imports"
         private const val TEMP_DIR = "folder-import"
         const val BUFFER_SIZE = 64 * 1024
     }

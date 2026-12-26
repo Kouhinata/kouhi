@@ -17,6 +17,7 @@ import io.github.kouhinata.kouhi.core.database.entities.LibraryGroupEntity
 import io.github.kouhinata.kouhi.core.documents.importing.DetectedFormat
 import io.github.kouhinata.kouhi.core.documents.importing.FormatDetector
 import io.github.kouhinata.kouhi.core.documents.importing.FormatInspector
+import io.github.kouhinata.kouhi.core.documents.importing.IMPORTS_DIR
 import io.github.kouhinata.kouhi.core.documents.importing.ImportBatchRunner
 import io.github.kouhinata.kouhi.core.documents.importing.ImportFailure
 import io.github.kouhinata.kouhi.core.documents.importing.ImportFormat
@@ -70,7 +71,7 @@ class LibraryImporter @Inject constructor(
 ) {
     private val files = ImportFiles(context)
     private val covers = CoverStore(context)
-    private val ownedImportsDir = File(context.filesDir, ImportFiles.IMPORTS_DIR)
+    private val ownedImportsDir = File(context.filesDir, IMPORTS_DIR)
     private val ownedCoversDir = File(context.filesDir, CoverStore.COVERS_DIR)
 
     /**
