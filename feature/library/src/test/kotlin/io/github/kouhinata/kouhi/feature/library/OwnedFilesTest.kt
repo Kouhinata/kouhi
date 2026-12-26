@@ -245,8 +245,9 @@ class OwnedFilesTest {
 
         assertEquals(
             listOf(
-                FolderTreeRef("auth", "primary:Books"),
+                FolderTreeRef("com.android.externalstorage.documents", "primary:Books"),
                 FolderTreeRef("auth", "primary:Music"),
+                FolderTreeRef("auth", "primary:Books"),
             ),
             folderTreesOf(
                 listOf(
