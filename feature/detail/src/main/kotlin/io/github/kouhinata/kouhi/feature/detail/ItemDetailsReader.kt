@@ -5,6 +5,8 @@ import java.io.File
 import java.util.Locale
 import java.util.TimeZone
 import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.withContext
 
 /** Outcome of reading one title's details from the database (T-108). */
 internal sealed interface ItemDetailsReadResult {
@@ -16,12 +18,14 @@ internal sealed interface ItemDetailsReadResult {
 /**
  * Reads one title's row and turns it into the sheet model (FR-006, K-09, T-108).
  * Kept outside the ViewModel so missing titles and failure reasons are unit-testable.
+ * Locale and time zone are read on every load, after configuration changes too; canonical
+ * path checks run off the main thread.
  */
 internal class ItemDetailsReader(
     private val itemDao: ItemDao,
     private val importsDirectory: File,
-    private val locale: Locale = Locale.getDefault(),
-    private val timeZone: TimeZone = TimeZone.getDefault(),
+    private val locale: () -> Locale = { Locale.getDefault() },
+    private val timeZone: () -> TimeZone = { TimeZone.getDefault() },
 ) {
     suspend fun load(id: Long): ItemDetailsReadResult {
         val row = try {
@@ -33,7 +37,10 @@ internal class ItemDetailsReader(
         }
         if (row == null) return ItemDetailsReadResult.Missing
         return try {
-            ItemDetailsReadResult.Found(buildItemDetails(row, importsDirectory, locale, timeZone))
+            val details = withContext(Dispatchers.IO) {
+                buildItemDetails(row, importsDirectory, locale(), timeZone())
+            }
+            ItemDetailsReadResult.Found(details)
         } catch (error: CancellationException) {
             throw error
         } catch (error: Exception) {

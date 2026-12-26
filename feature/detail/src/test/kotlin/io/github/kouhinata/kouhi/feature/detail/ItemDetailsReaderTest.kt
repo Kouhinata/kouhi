@@ -13,6 +13,7 @@ import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.runBlocking
 import org.junit.After
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertNotEquals
 import org.junit.Assert.assertTrue
 import org.junit.Test
 
@@ -52,12 +53,19 @@ class ItemDetailsReaderTest {
         ): Int = 0
     }
 
-    private fun reader(dao: ItemDao) = ItemDetailsReader(
+    private fun reader(
+        dao: ItemDao,
+        locale: () -> Locale = { Locale.UK },
+        timeZone: () -> TimeZone = { TimeZone.getTimeZone("UTC") },
+    ) = ItemDetailsReader(
         itemDao = dao,
         importsDirectory = importsDir,
-        locale = Locale.UK,
-        timeZone = TimeZone.getTimeZone("UTC"),
+        locale = locale,
+        timeZone = timeZone,
     )
+
+    private fun ItemDetailsUi.fact(label: DetailFactLabel): ItemDetailsFact? =
+        facts.firstOrNull { it.label == label }
 
     private fun sampleRow() = ItemDetailRow(
         id = 12L,
@@ -89,6 +97,31 @@ class ItemDetailsReaderTest {
             details.facts.map { it.label },
         )
         assertEquals(0, (details.facts.last() as ItemDetailsFact.Progress).percent)
+    }
+
+    @Test
+    fun everyLoadUsesTheCurrentLocaleAndTimeZone() = runBlocking {
+        var locale = Locale.UK
+        var timeZone = TimeZone.getTimeZone("UTC")
+        val detailReader = reader(FakeItemDao(detail = sampleRow()), locale = { locale }, timeZone = { timeZone })
+
+        val first = (detailReader.load(12L) as ItemDetailsReadResult.Found).details
+        assertEquals(
+            formatDetailAdded(sampleRow().addedAt, Locale.UK, TimeZone.getTimeZone("UTC")),
+            (first.fact(DetailFactLabel.ADDED) as ItemDetailsFact.Text).value,
+        )
+
+        locale = Locale.US
+        timeZone = TimeZone.getTimeZone("GMT+02:00")
+        val second = (detailReader.load(12L) as ItemDetailsReadResult.Found).details
+        assertEquals(
+            formatDetailAdded(sampleRow().addedAt, Locale.US, TimeZone.getTimeZone("GMT+02:00")),
+            (second.fact(DetailFactLabel.ADDED) as ItemDetailsFact.Text).value,
+        )
+        assertNotEquals(
+            (first.fact(DetailFactLabel.ADDED) as ItemDetailsFact.Text).value,
+            (second.fact(DetailFactLabel.ADDED) as ItemDetailsFact.Text).value,
+        )
     }
 
     @Test
