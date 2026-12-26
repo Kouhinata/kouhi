@@ -122,7 +122,7 @@ class RestoreEngine(
             try {
                 val dir = target.parentFile
                 if (dir != null && !dir.isDirectory && !dir.mkdirs() && !dir.isDirectory) {
-                    throw IOException(null)
+                    throw IOException("Could not create the folder for a restored file.")
                 }
                 copyFile(staged, target)
             } catch (error: Throwable) {
