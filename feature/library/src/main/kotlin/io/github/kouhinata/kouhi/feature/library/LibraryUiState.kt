@@ -371,6 +371,11 @@ data class LibraryUiState(
     val deleteConfirm: DeleteConfirmState? = null,
     val selectNotice: SelectNotice? = null,
     val shareFailure: ShareFailure? = null,
+    val manageOpen: Boolean = false,
+    val manageTab: ManageTab = ManageTab.GROUPS,
+    val renameForm: RenameFormState? = null,
+    val manageDelete: ManageDeleteState? = null,
+    val manageNotice: ManageNotice? = null,
 ) {
     /** Import text stays disabled while the text holds nothing but whitespace (FR-003). */
     val pasteImportEnabled: Boolean get() = pasteCanImport(pasteText)
@@ -481,6 +486,42 @@ data class LibraryUiState(
         SelectOrganiseKind.STATUS -> allStatuses
     }.map { it.name }
 
+    /** True while any stored group, tag or status exists to rename or delete (T-112). */
+    val canManageOrganisation: Boolean
+        get() = allGroups.isNotEmpty() || allStatuses.isNotEmpty() || allTags.isNotEmpty()
+
+    /** Stored values of [kind] in their stored order (T-112). */
+    fun manageOptions(kind: SelectOrganiseKind): List<SelectOptionUi> = when (kind) {
+        SelectOrganiseKind.GROUP -> allGroups
+        SelectOrganiseKind.TAG -> allTags
+        SelectOrganiseKind.STATUS -> allStatuses
+    }
+
+    /** How many stored values a Manage tab lists for its count badge (T-112). */
+    fun manageTabCount(tab: ManageTab): Int = manageOptions(tab.kind).size
+
+    /** Rows of the open Manage tab: stored value, its name and how many titles use it now (T-112). */
+    val manageRows: List<ManageRowUi>
+        get() = manageRowsFor(manageTab.kind, items, manageOptions(manageTab.kind))
+
+    /** Validation of the rename draft against the same kind, leaving the item itself out (T-112). */
+    val renameNameState: RenameNameState?
+        get() {
+            val form = renameForm ?: return null
+            return checkRenameName(
+                draft = form.draft,
+                currentName = form.currentName,
+                otherNames = manageOtherNames(manageOptions(form.kind), form.id),
+            )
+        }
+
+    /** Rename can be tapped only while a valid new name is typed and nothing is in flight (T-112). */
+    val renameCanSave: Boolean
+        get() {
+            val form = renameForm ?: return false
+            return !form.saving && renameNameState?.canRename == true
+        }
+
     /** Rows after group, search, kind/status/tag filters and the chosen sort (FR-005, T-106). */
     val visibleItems: List<LibraryItemUi>
         get() {
@@ -540,6 +581,20 @@ data class LibraryUiState(
                 deleteConfirm = null,
                 selectNotice = null,
                 shareFailure = null,
+                // The Manage sheet stays open over an empty library so its empty tabs remain reachable (T-112).
+                manageOpen = manageOpen,
+                manageTab = manageTab,
+                renameForm = renameForm?.takeIf { form ->
+                    form.saving || allGroups.any { it.id == form.id && form.kind == SelectOrganiseKind.GROUP } ||
+                        allTags.any { it.id == form.id && form.kind == SelectOrganiseKind.TAG } ||
+                        allStatuses.any { it.id == form.id && form.kind == SelectOrganiseKind.STATUS }
+                },
+                manageDelete = manageDelete?.takeIf { target ->
+                    target.deleting || allGroups.any { it.id == target.id && target.kind == SelectOrganiseKind.GROUP } ||
+                        allTags.any { it.id == target.id && target.kind == SelectOrganiseKind.TAG } ||
+                        allStatuses.any { it.id == target.id && target.kind == SelectOrganiseKind.STATUS }
+                },
+                manageNotice = manageNotice,
             )
         }
         val statusNames = sortedLibraryOptionNames(items.mapNotNull { it.statusName })
@@ -562,6 +617,12 @@ data class LibraryUiState(
             organise = organise?.takeIf { remainingSelected.isNotEmpty() },
             deleteConfirm = deleteConfirm?.takeIf { remainingSelected.isNotEmpty() },
             shareFailure = shareFailure.takeUnless { selectionPruned },
+            renameForm = renameForm?.takeIf { form ->
+                manageOptions(form.kind).any { it.id == form.id }
+            },
+            manageDelete = manageDelete?.takeIf { target ->
+                target.deleting || manageOptions(target.kind).any { it.id == target.id }
+            },
         )
     }
 
@@ -770,6 +831,125 @@ data class LibraryUiState(
         } else {
             copy(selectNotice = null, shareFailure = ShareFailure(shareErrorDetail(detail)))
         }
+
+    /** Opens the Manage sheet on Groups with no notice; unavailable inside Select mode (T-112). */
+    fun openManage(): LibraryUiState {
+        if (selectMode || manageOpen) return this
+        return copy(
+            manageOpen = true,
+            manageTab = ManageTab.GROUPS,
+            renameForm = null,
+            manageDelete = null,
+            manageNotice = null,
+        )
+    }
+
+    /** X, Done, Back and scrim close Manage; ignored while a rename or delete is running (T-112). */
+    fun closeManage(): LibraryUiState {
+        if (!manageOpen || renameForm?.saving == true || manageDelete?.deleting == true) return this
+        return copy(
+            manageOpen = false,
+            renameForm = null,
+            manageDelete = null,
+            manageNotice = null,
+        )
+    }
+
+    /** Switching a tab cancels an unsaved rename draft and clears the old tab's result line (T-112). */
+    fun selectManageTab(tab: ManageTab): LibraryUiState {
+        if (!manageOpen || renameForm?.saving == true || manageDelete?.deleting == true) return this
+        if (manageTab == tab && renameForm == null) return this
+        return copy(manageTab = tab, renameForm = null, manageNotice = null)
+    }
+
+    /** Opens the inline rename form prefilled with the row's current name (T-112). */
+    fun startRename(row: ManageRowUi): LibraryUiState {
+        if (!manageOpen || renameForm?.saving == true || manageDelete?.deleting == true) return this
+        return copy(
+            renameForm = RenameFormState(
+                kind = manageTab.kind,
+                id = row.id,
+                currentName = row.name,
+                draft = row.name,
+            ),
+            manageNotice = null,
+        )
+    }
+
+    /** Typing in the rename field clears an old save failure; newlines fold to spaces (T-112). */
+    fun updateRenameDraft(draft: String): LibraryUiState {
+        val form = renameForm ?: return this
+        if (form.saving) return this
+        val folded = organiseNameInput(draft)
+        if (folded == form.draft && !form.failed) return this
+        return copy(renameForm = form.copy(draft = folded, failed = false))
+    }
+
+    /** Cancel, X and Back leave the Manage list as it was; ignored while saving (T-112). */
+    fun cancelRename(): LibraryUiState {
+        val form = renameForm ?: return this
+        if (form.saving) return this
+        return copy(renameForm = null)
+    }
+
+    fun renameStarted(): LibraryUiState {
+        val form = renameForm ?: return this
+        return copy(renameForm = form.copy(saving = true, failed = false))
+    }
+
+    fun renameFailed(): LibraryUiState {
+        val form = renameForm ?: return this
+        return copy(renameForm = form.copy(saving = false, failed = true))
+    }
+
+    /** Successful rename returns to the Manage list and reports the old and new names (T-112). */
+    fun renameSucceeded(newName: String): LibraryUiState {
+        val form = renameForm ?: return this
+        return copy(
+            renameForm = null,
+            manageNotice = ManageNotice(kind = form.kind, name = form.currentName, renamedTo = newName),
+        )
+    }
+
+    /** Opens the delete confirmation over Manage with the row's live count (T-112). */
+    fun requestManageDelete(row: ManageRowUi): LibraryUiState {
+        if (!manageOpen || renameForm?.saving == true || manageDelete?.deleting == true) return this
+        return copy(
+            manageDelete = ManageDeleteState(
+                kind = manageTab.kind,
+                id = row.id,
+                name = row.name,
+                count = row.count,
+            ),
+            manageNotice = null,
+        )
+    }
+
+    /** Cancel, X, Back and scrim close the delete dialog; ignored while deleting (T-112). */
+    fun cancelManageDelete(): LibraryUiState {
+        val target = manageDelete ?: return this
+        if (target.deleting) return this
+        return copy(manageDelete = null)
+    }
+
+    fun manageDeleteStarted(): LibraryUiState {
+        val target = manageDelete ?: return this
+        return copy(manageDelete = target.copy(deleting = true, failed = false))
+    }
+
+    fun manageDeleteFailed(): LibraryUiState {
+        val target = manageDelete ?: return this
+        return copy(manageDelete = target.copy(deleting = false, failed = true))
+    }
+
+    /** Deleting closes the dialog and reports the stored value and how many titles it affected (T-112). */
+    fun manageDeleteSucceeded(count: Int): LibraryUiState {
+        val target = manageDelete ?: return this
+        return copy(
+            manageDelete = null,
+            manageNotice = ManageNotice(kind = target.kind, name = target.name, count = count),
+        )
+    }
 
     /** All groups clears the filter; an unknown group id is ignored. */
     fun selectGroup(groupId: Long?): LibraryUiState = copy(

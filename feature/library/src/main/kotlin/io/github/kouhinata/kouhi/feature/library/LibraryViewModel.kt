@@ -450,6 +450,116 @@ class LibraryViewModel @Inject constructor(
         _state.update { it.reportShareFailure(detail) }
     }
 
+    /** Opens the Manage sheet for renaming and deleting stored groups, tags and statuses (T-112). */
+    fun openManage() {
+        _state.update { it.openManage() }
+    }
+
+    fun closeManage() {
+        _state.update { it.closeManage() }
+    }
+
+    fun selectManageTab(tab: ManageTab) {
+        _state.update { it.selectManageTab(tab) }
+    }
+
+    fun startRename(row: ManageRowUi) {
+        _state.update { it.startRename(row) }
+    }
+
+    fun updateRenameDraft(draft: String) {
+        _state.update { it.updateRenameDraft(draft) }
+    }
+
+    fun cancelRename() {
+        _state.update { it.cancelRename() }
+    }
+
+    /** Renames one stored value in a transaction after re-checking case-insensitive duplicates (T-112). */
+    fun applyRename() {
+        val before = _state.value
+        val form = before.renameForm ?: return
+        if (!before.renameCanSave) return
+        val newName = organiseNameInput(form.draft).trim()
+        _state.update { it.renameStarted() }
+        viewModelScope.launch {
+            try {
+                val renamed = database.withWriteTransaction {
+                    val others = when (form.kind) {
+                        SelectOrganiseKind.GROUP -> groupDao.topLevelNamesExcluding(form.id)
+                        SelectOrganiseKind.TAG -> organisationDao.tagNamesExcluding(form.id)
+                        SelectOrganiseKind.STATUS -> organisationDao.statusNamesExcluding(form.id)
+                    }
+                    if (checkOrganiseName(newName, others) != null) return@withWriteTransaction false
+                    when (form.kind) {
+                        SelectOrganiseKind.GROUP -> groupDao.renameTopLevelGroup(form.id, newName) > 0
+                        SelectOrganiseKind.TAG -> organisationDao.renameTag(form.id, newName) > 0
+                        SelectOrganiseKind.STATUS -> organisationDao.renameStatus(form.id, newName) > 0
+                    }
+                }
+                _state.update { current ->
+                    if (renamed) current.renameSucceeded(newName) else current.renameFailed()
+                }
+            } catch (error: CancellationException) {
+                throw error
+            } catch (_: Throwable) {
+                _state.update { it.renameFailed() }
+            }
+        }
+    }
+
+    /** Opens the delete confirmation for one stored group, tag or status (T-112). */
+    fun requestManageDelete(row: ManageRowUi) {
+        _state.update { it.requestManageDelete(row) }
+    }
+
+    fun cancelManageDelete() {
+        _state.update { it.cancelManageDelete() }
+    }
+
+    /** Deletes only the stored value; titles, files, covers, progress and other links stay (T-112). */
+    fun confirmManageDelete() {
+        val before = _state.value
+        val target = before.manageDelete ?: return
+        if (target.deleting) return
+        _state.update { it.manageDeleteStarted() }
+        viewModelScope.launch {
+            try {
+                val outcome = database.withWriteTransaction {
+                    when (target.kind) {
+                        SelectOrganiseKind.GROUP -> {
+                            val count = groupDao.countItemsInGroup(target.id)
+                            val changed = groupDao.deleteTopLevelGroup(target.id)
+                            ManageDeleteOutcome(changed > 0, count)
+                        }
+                        SelectOrganiseKind.TAG -> {
+                            val count = organisationDao.countItemsWithTag(target.id)
+                            val changed = organisationDao.deleteTag(target.id)
+                            ManageDeleteOutcome(changed > 0, count)
+                        }
+                        SelectOrganiseKind.STATUS -> {
+                            val count = organisationDao.countItemsWithStatusId(target.id)
+                            val changed = organisationDao.deleteStatus(target.id)
+                            ManageDeleteOutcome(changed > 0, count)
+                        }
+                    }
+                }
+                _state.update { current ->
+                    if (outcome.deleted) current.manageDeleteSucceeded(outcome.count) else current.manageDeleteFailed()
+                }
+            } catch (error: CancellationException) {
+                throw error
+            } catch (_: Throwable) {
+                _state.update { it.manageDeleteFailed() }
+            }
+        }
+    }
+
+    private data class ManageDeleteOutcome(
+        val deleted: Boolean,
+        val count: Int,
+    )
+
     private val importsDir: File
         get() = File(appContext.filesDir, ImportFiles.IMPORTS_DIR)
 

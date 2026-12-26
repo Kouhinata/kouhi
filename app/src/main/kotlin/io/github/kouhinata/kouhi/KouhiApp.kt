@@ -38,11 +38,14 @@ import io.github.kouhinata.kouhi.feature.library.DuplicatePromptSheet
 import io.github.kouhinata.kouhi.feature.library.FilterSheet
 import io.github.kouhinata.kouhi.feature.library.FolderOptionsSheet
 import io.github.kouhinata.kouhi.feature.library.FolderProgressSheet
+import io.github.kouhinata.kouhi.feature.library.LibraryManageButton
 import io.github.kouhinata.kouhi.feature.library.LibraryScreen
 import io.github.kouhinata.kouhi.feature.library.LibrarySelectButton
 import io.github.kouhinata.kouhi.feature.library.LibrarySelectMode
 import io.github.kouhinata.kouhi.feature.library.LibrarySortButton
 import io.github.kouhinata.kouhi.feature.library.LibraryViewModel
+import io.github.kouhinata.kouhi.feature.library.ManageDeleteDialog
+import io.github.kouhinata.kouhi.feature.library.ManageSheet
 import io.github.kouhinata.kouhi.feature.library.PasteTextSheet
 import io.github.kouhinata.kouhi.feature.library.SelectOrganiseSheet
 import io.github.kouhinata.kouhi.feature.library.SkippedFilesSheet
@@ -112,14 +115,19 @@ fun KouhiApp(
                 if (!selectingLibrary) {
                     KouhiMasthead(
                         actions = {
-                            if (selectedTab == KouhiTab.Library && libraryState.items.isNotEmpty()) {
-                                if (libraryState.visibleItems.isNotEmpty()) {
-                                    LibrarySelectButton(onClick = libraryViewModel::enterSelectMode)
+                            if (selectedTab == KouhiTab.Library) {
+                                if (libraryState.items.isNotEmpty()) {
+                                    if (libraryState.visibleItems.isNotEmpty()) {
+                                        LibrarySelectButton(onClick = libraryViewModel::enterSelectMode)
+                                    }
+                                    LibrarySortButton(
+                                        active = libraryState.isCustomSort,
+                                        onClick = libraryViewModel::openSortSheet,
+                                    )
                                 }
-                                LibrarySortButton(
-                                    active = libraryState.isCustomSort,
-                                    onClick = libraryViewModel::openSortSheet,
-                                )
+                                if (libraryState.canManageOrganisation) {
+                                    LibraryManageButton(onClick = libraryViewModel::openManage)
+                                }
                             }
                         },
                     )
@@ -257,6 +265,25 @@ fun KouhiApp(
                 confirm = confirm,
                 onCancel = libraryViewModel::cancelDelete,
                 onConfirm = libraryViewModel::confirmDelete,
+            )
+        }
+        if (libraryState.manageOpen) {
+            ManageSheet(
+                state = libraryState,
+                onSelectTab = libraryViewModel::selectManageTab,
+                onStartRename = libraryViewModel::startRename,
+                onDraftChange = libraryViewModel::updateRenameDraft,
+                onCancelRename = libraryViewModel::cancelRename,
+                onApplyRename = libraryViewModel::applyRename,
+                onRequestDelete = libraryViewModel::requestManageDelete,
+                onDismiss = libraryViewModel::closeManage,
+            )
+        }
+        libraryState.manageDelete?.let { target ->
+            ManageDeleteDialog(
+                target = target,
+                onCancel = libraryViewModel::cancelManageDelete,
+                onConfirm = libraryViewModel::confirmManageDelete,
             )
         }
     }
