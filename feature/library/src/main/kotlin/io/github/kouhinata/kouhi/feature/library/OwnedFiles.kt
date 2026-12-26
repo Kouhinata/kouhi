@@ -129,15 +129,6 @@ internal fun folderTreeOf(uriOrLocation: String?): FolderTreeRef? {
     return FolderTreeRef(authority = authority, treeId = treeId)
 }
 
-/** Distinct document trees referenced by library item locations, in first-seen order (T-110). */
-internal fun folderTreesOf(locations: Iterable<String?>): Set<FolderTreeRef> {
-    val trees = LinkedHashSet<FolderTreeRef>()
-    for (location in locations) {
-        folderTreeOf(location)?.let { trees += it }
-    }
-    return trees
-}
-
 /**
  * Picks the persisted tree permissions that can be released now (T-110): the tree is one this
  * cleanup was asked about ([candidateTrees]), no remaining library item lives in it, and no

@@ -112,7 +112,7 @@ class LibraryUiStateTest {
     @Test
     fun importLifecycleSetsProgressAndKeepsReasonsUntilReplacedOrDismissed() {
         var state = LibraryUiState()
-            .withItems(listOf(entity().toLibraryItem()))
+            .copy(items = listOf(entity().toLibraryItem()))
             .openAddSheet()
         assertTrue(state.showAddSheet)
 
@@ -367,7 +367,7 @@ class LibraryUiStateTest {
             FolderImportOptions(minimumBytes = 50L),
         )
         var state = LibraryUiState()
-            .withItems(listOf(entity().toLibraryItem()))
+            .copy(items = listOf(entity().toLibraryItem()))
             .openFolderOptions()
             .folderImportStarted()
 
@@ -444,7 +444,7 @@ class LibraryUiStateTest {
     fun pasteSheetOpensCleanFromTheAddSheet() {
         val failures = listOf(ImportFailureItem("bad.epub", ImportFailure.LibrarySaveFailed))
         var state = LibraryUiState()
-            .withItems(listOf(entity().toLibraryItem()))
+            .copy(items = listOf(entity().toLibraryItem()))
             .copy(failures = failures)
             .openAddSheet()
             .openPasteSheet()

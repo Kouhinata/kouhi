@@ -549,8 +549,6 @@ data class LibraryUiState(
             }
         }
 
-    fun withItems(items: List<LibraryItemUi>): LibraryUiState = copy(items = items)
-
     /**
      * Stores the refreshed rows and groups; a selected group, status or tag that no longer
      * exists in the library clears so staleness never hides rows (T-105, T-106).
@@ -821,9 +819,6 @@ data class LibraryUiState(
         },
         shareFailure = null,
     )
-
-    fun dismissSelectNotice(): LibraryUiState =
-        if (selectNotice == null) this else copy(selectNotice = null)
 
     /** Clears any result line before a Share attempt and keeps the selection (T-110). */
     fun shareAttempted(): LibraryUiState =

@@ -242,23 +242,6 @@ class OwnedFilesTest {
         assertNull(folderTreeOf("content://auth/document/primary%3ABooks%2Fone.epub"))
         assertNull(folderTreeOf("content://auth/tree/"))
         assertNull(folderTreeOf("content:///tree/primary%3ABooks"))
-
-        assertEquals(
-            listOf(
-                FolderTreeRef("com.android.externalstorage.documents", "primary:Books"),
-                FolderTreeRef("auth", "primary:Music"),
-                FolderTreeRef("auth", "primary:Books"),
-            ),
-            folderTreesOf(
-                listOf(
-                    location,
-                    "/app/imports/book.epub",
-                    "content://auth/tree/primary%3AMusic/document/primary%3AMusic%2Ftrack.mp3",
-                    "content://auth/tree/primary%3ABooks/document/primary%3ABooks%2Ftwo.epub",
-                    null,
-                ),
-            ).toList(),
-        )
     }
 
     @Test

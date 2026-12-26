@@ -343,8 +343,6 @@ class SelectModeStateTest {
         assertNull(base.openOrganise(SelectOrganiseKind.TAG).selectNotice)
         assertNull(base.requestDelete().selectNotice)
         assertNull(base.exitSelectMode().selectNotice)
-        assertNull(base.dismissSelectNotice().selectNotice)
-        assertEquals(base, base.dismissSelectNotice().copy(selectNotice = notice))
     }
 
     @Test
