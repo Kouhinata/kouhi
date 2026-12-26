@@ -290,29 +290,48 @@ internal fun readZipEntry(zip: ZipFile, entry: ZipEntry, limit: Int): ByteArray?
  * Opens a zip, retrying legacy character sets when a CEN entry name is not valid UTF-8
  * (T-111 F-02). The first attempt is the platform default; fallbacks cover common
  * non-UTF-8 names from Windows and East Asian archive tools.
+ *
+ * Every entry name is decoded before a charset is accepted: Android's zip reader decodes
+ * names lazily, so an invalid UTF-8 name only fails when the entries are iterated.
  */
 internal fun openZipOrDamaged(file: File, format: String): ZipFile {
-    try {
-        return ZipFile(file)
-    } catch (_: IOException) {
-    } catch (_: IllegalArgumentException) {
-    }
-    for (charsetName in ZIP_FALLBACK_CHARSETS) {
-        val charset = try {
-            Charset.forName(charsetName)
-        } catch (_: Exception) {
+    for (charset in ZIP_CHARSETS) {
+        val zip = try {
+            if (charset == null) ZipFile(file) else ZipFile(file, charset)
+        } catch (_: IOException) {
+            continue
+        } catch (_: IllegalArgumentException) {
             continue
         }
         try {
-            return ZipFile(file, charset)
+            val entries = zip.entries()
+            while (entries.hasMoreElements()) entries.nextElement()
+            return zip
         } catch (_: IOException) {
+            zip.closeQuietly()
         } catch (_: IllegalArgumentException) {
+            zip.closeQuietly()
         }
     }
     damaged(format)
 }
 
-private val ZIP_FALLBACK_CHARSETS = listOf("Shift_JIS", "GB18030", "Big5", "EUC-KR", "windows-1252")
+private fun ZipFile.closeQuietly() {
+    try {
+        close()
+    } catch (_: IOException) {
+    }
+}
+
+private val ZIP_CHARSETS: List<Charset?> = buildList {
+    add(null)
+    for (name in listOf("Shift_JIS", "GB18030", "Big5", "EUC-KR", "windows-1252")) {
+        try {
+            add(Charset.forName(name))
+        } catch (_: Exception) {
+        }
+    }
+}
 
 internal fun parseXmlOrDamaged(bytes: ByteArray, format: String): Document = try {
     SafeXml.parse(bytes)
