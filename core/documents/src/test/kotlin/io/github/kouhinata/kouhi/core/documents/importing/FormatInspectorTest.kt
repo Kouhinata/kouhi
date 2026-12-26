@@ -284,21 +284,39 @@ class FormatInspectorTest {
         assertFailure("text.cbz", noImages) { assertEquals(ImportFailure.Damaged("CBZ"), it) }
     }
 
+    private fun tarHeader(name: String, size: Long, typeFlag: Char = '0'): ByteArray {
+        val header = ByteArray(512)
+        val nameBytes = utf8(name)
+        nameBytes.copyInto(header, 0, 0, minOf(nameBytes.size, 100))
+        val sizeText = "%011o".format(Locale.ROOT, size).toByteArray(Charsets.US_ASCII)
+        sizeText.copyInto(header, 124)
+        header[156] = typeFlag.code.toByte()
+        return header
+    }
+
+    private fun writeTarData(out: ByteArrayOutputStream, data: ByteArray) {
+        out.write(data)
+        out.write(ByteArray((512 - data.size % 512) % 512))
+    }
+
     private fun tarBytes(entries: List<Pair<String, ByteArray>>): ByteArray {
         val out = ByteArrayOutputStream()
         for ((name, data) in entries) {
-            val header = ByteArray(512)
-            val nameBytes = utf8(name)
-            nameBytes.copyInto(header, 0, 0, minOf(nameBytes.size, 100))
-            val sizeText = "%011o".format(Locale.ROOT, data.size).toByteArray(Charsets.US_ASCII)
-            sizeText.copyInto(header, 124)
-            header[156] = '0'.code.toByte()
-            out.write(header)
-            out.write(data)
-            out.write(ByteArray((512 - data.size % 512) % 512))
+            out.write(tarHeader(name, data.size.toLong()))
+            writeTarData(out, data)
         }
         out.write(ByteArray(1024))
         return out.toByteArray()
+    }
+
+    private fun paxRecord(key: String, value: String): ByteArray {
+        val body = " $key=$value\n"
+        var length = body.toByteArray(Charsets.UTF_8).size + 1
+        while (true) {
+            val bytes = "$length$body".toByteArray(Charsets.UTF_8)
+            if (bytes.size == length) return bytes
+            length = bytes.size
+        }
     }
 
     @Test fun cbtReadsCoverAndComicInfo() {
@@ -324,6 +342,34 @@ class FormatInspectorTest {
         assertFailure("noimg.cbt", noImages) { assertEquals(ImportFailure.Damaged("CBT"), it) }
         val truncated = file("cut.cbt", tarBytes(listOf("a.png" to pngBytes())).copyOf(515))
         assertFailure("cut.cbt", truncated) { assertEquals(ImportFailure.Damaged("CBT"), it) }
+    }
+
+    @Test fun cbtReadsGnuLongNameAndPaxPathHeaders() {
+        val longGnuName = "chapters/".repeat(15) + "gnu-page.png"
+        assertTrue(longGnuName.length > 100)
+        val gnu = ByteArrayOutputStream()
+        val longData = utf8(longGnuName) + byteArrayOf(0)
+        gnu.write(tarHeader("././@LongLink", longData.size.toLong(), 'L'))
+        writeTarData(gnu, longData)
+        gnu.write(tarHeader(longGnuName.take(100), pngBytes(7).size.toLong()))
+        writeTarData(gnu, pngBytes(7))
+        gnu.write(ByteArray(1024))
+        val gnuMetadata = FormatInspector.inspect(file("gnu.cbt", gnu.toByteArray()), "gnu.cbt")
+        assertEquals("image/png", gnuMetadata.coverMime)
+        assertArrayEquals(pngBytes(7), gnuMetadata.coverBytes!!)
+
+        val longPaxName = "chapters/".repeat(15) + "pax-page.jpg"
+        assertTrue(longPaxName.length > 100)
+        val pax = paxRecord("path", longPaxName)
+        val paxArchive = ByteArrayOutputStream()
+        paxArchive.write(tarHeader("PaxHeaders/pax-page", pax.size.toLong(), 'x'))
+        writeTarData(paxArchive, pax)
+        paxArchive.write(tarHeader("placeholder.bin", jpegBytes(8).size.toLong()))
+        writeTarData(paxArchive, jpegBytes(8))
+        paxArchive.write(ByteArray(1024))
+        val paxMetadata = FormatInspector.inspect(file("pax.cbt", paxArchive.toByteArray()), "pax.cbt")
+        assertEquals("image/jpeg", paxMetadata.coverMime)
+        assertArrayEquals(jpegBytes(8), paxMetadata.coverBytes!!)
     }
 
     // ---- PalmDB / MOBI ----------------------------------------------------------------------
