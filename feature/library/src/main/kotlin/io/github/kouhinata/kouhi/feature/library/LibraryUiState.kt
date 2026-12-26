@@ -112,17 +112,31 @@ internal fun progressPercentOf(percent: Double?): Int? {
     return (percent.coerceIn(0.0, 1.0) * 100.0).roundToInt().coerceIn(0, 100)
 }
 
-private val combiningMarks = Regex("\\p{Mn}+")
-
 /**
  * Folds case and accents for search and sort keys only (T-106).
  * Stored and shown text is never changed: "Benítez" and "Benitez" fold to the same key
- * so typing either one finds the title.
+ * so typing either one finds the title. Marks are removed only after a Latin base
+ * letter; Japanese dakuten and other non-Latin marks stay, so "はは" never matches "ばば" (T-111).
  */
-internal fun librarySearchKey(text: String): String =
-    Normalizer.normalize(text, Normalizer.Form.NFD)
-        .replace(combiningMarks, "")
-        .lowercase(Locale.ROOT)
+internal fun librarySearchKey(text: String): String {
+    val decomposed = Normalizer.normalize(text, Normalizer.Form.NFD)
+    val folded = StringBuilder(decomposed.length)
+    var lastBase = 0
+    var index = 0
+    while (index < decomposed.length) {
+        val codePoint = decomposed.codePointAt(index)
+        val isMark = Character.getType(codePoint) == Character.NON_SPACING_MARK.toInt()
+        if (!isMark || lastBase == 0 || !isLatinLetter(lastBase)) {
+            folded.appendCodePoint(codePoint)
+        }
+        if (!isMark) lastBase = codePoint
+        index += Character.charCount(codePoint)
+    }
+    return folded.toString().lowercase(Locale.ROOT)
+}
+
+private fun isLatinLetter(codePoint: Int): Boolean =
+    Character.isLetter(codePoint) && Character.UnicodeScript.of(codePoint) == Character.UnicodeScript.LATIN
 
 /** True when the trimmed query appears in the title or author, ignoring case and accents (FR-005, T-106). */
 internal fun libraryItemMatchesQuery(item: LibraryItemUi, query: String): Boolean {

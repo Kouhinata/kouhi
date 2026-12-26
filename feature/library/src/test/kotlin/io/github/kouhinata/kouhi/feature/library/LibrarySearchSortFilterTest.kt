@@ -105,6 +105,22 @@ class LibrarySearchSortFilterTest {
     }
 
     @Test
+    fun searchKeepsJapaneseDakutenAndOtherNonLatinMarks() {
+        assertEquals("はは", librarySearchKey("はは"))
+        assertEquals("ばば", librarySearchKey("ばば"))
+        assertFalse(librarySearchKey("はは") == librarySearchKey("ばば"))
+
+        val library = listOf(
+            item(1, "はは", LibraryKind.BOOK),
+            item(2, "ばば", LibraryKind.BOOK),
+        )
+        val base = LibraryUiState().withLibrary(library, emptyList())
+
+        assertEquals(listOf("はは"), base.withSearchQuery("はは").visibleItems.map { it.title })
+        assertEquals(listOf("ばば"), base.withSearchQuery("ばば").visibleItems.map { it.title })
+    }
+
+    @Test
     fun searchFiltersFiftyPlusItemsAsEachCharacterArrives() {
         val library = buildList {
             for (n in 1..50) {
