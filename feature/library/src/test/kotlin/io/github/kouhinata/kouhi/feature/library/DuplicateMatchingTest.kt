@@ -204,6 +204,24 @@ class DuplicateMatchingTest {
     }
 
     @Test
+    fun progressReportsEachPickedFileOnceEvenWhenItsSizeSkipsHashing() {
+        val location = "content://docs/existing.png"
+        val existing = listOf(item(1L, "Existing", location))
+        val locator = FakeLocator(sizes = mapOf(location to 100L), hashes = mapOf(location to "same"))
+        val picks = listOf(
+            DuplicateCandidate(0, "copy.png", 100L) { StreamFingerprint(100L, "same") },
+            DuplicateCandidate(1, "other.txt", 5L) { error("size mismatch must not hash") },
+            DuplicateCandidate(2, "unknown.pdf", null) { null },
+        )
+        val progress = ArrayList<Int>()
+
+        val matches = findDuplicateMatches(existing, picks, locator) { progress += it }
+
+        assertEquals(listOf(1L), matches.map { it.existingId })
+        assertEquals(listOf(1, 2, 3), progress)
+    }
+
+    @Test
     fun noExistingOrNoPickedReturnsEmpty() {
         val locator = FakeLocator()
         val candidate = DuplicateCandidate(0, "one.epub", 10L) { StreamFingerprint(10L, "h") }

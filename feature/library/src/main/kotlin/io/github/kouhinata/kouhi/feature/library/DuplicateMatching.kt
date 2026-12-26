@@ -25,6 +25,7 @@ internal fun findDuplicateMatches(
     existing: List<ItemEntity>,
     picked: List<DuplicateCandidate>,
     locator: StoredContentLocator,
+    onChecked: (done: Int) -> Unit = {},
 ): List<DuplicateImportItem> {
     if (existing.isEmpty() || picked.isEmpty()) return emptyList()
     val bySize = HashMap<Long, MutableList<ItemEntity>>()
@@ -44,18 +45,24 @@ internal fun findDuplicateMatches(
         return hash
     }
     val matches = ArrayList<DuplicateImportItem>()
-    for (candidate in picked) {
+    for ((position, candidate) in picked.withIndex()) {
         val knownSize = candidate.knownSize
-        if (knownSize != null && !bySize.containsKey(knownSize)) continue
-        val fingerprint = candidate.readFingerprint() ?: continue
-        val candidates = bySize[fingerprint.size] ?: continue
-        val match = candidates.firstOrNull { hashOf(it) == fingerprint.sha256 } ?: continue
-        matches += DuplicateImportItem(
-            pickedIndex = candidate.pickedIndex,
-            fileName = candidate.fileName,
-            existingId = match.id,
-            existingTitle = match.title,
-        )
+        if (knownSize == null || bySize.containsKey(knownSize)) {
+            val fingerprint = candidate.readFingerprint()
+            if (fingerprint != null) {
+                val candidates = bySize[fingerprint.size]
+                val match = candidates?.firstOrNull { hashOf(it) == fingerprint.sha256 }
+                if (match != null) {
+                    matches += DuplicateImportItem(
+                        pickedIndex = candidate.pickedIndex,
+                        fileName = candidate.fileName,
+                        existingId = match.id,
+                        existingTitle = match.title,
+                    )
+                }
+            }
+        }
+        onChecked(position + 1)
     }
     return matches
 }

@@ -73,9 +73,10 @@ fun LibraryScreen(
 ) {
     val colors = KouhiTheme.colors
     val resources = LocalResources.current
-    val showStatus = state.isImporting || state.failures.isNotEmpty() || state.ungrouped.isNotEmpty()
+    val busy = state.isImporting || state.isCheckingDuplicates
+    val showStatus = busy || state.failures.isNotEmpty() || state.ungrouped.isNotEmpty()
     val hasItems = state.items.isNotEmpty()
-    val showEmpty = !hasItems && !state.isImporting
+    val showEmpty = !hasItems && !busy
     val visibleItems = state.visibleItems
     val noResults = state.noResults
     val hasGroups = state.groups.isNotEmpty()
@@ -122,10 +123,14 @@ fun LibraryScreen(
                             ),
                         verticalArrangement = Arrangement.spacedBy(8.dp),
                     ) {
-                        if (state.isImporting) {
+                        if (busy) {
                             KouhiText(
                                 text = stringResource(
-                                    R.string.library_importing,
+                                    if (state.isCheckingDuplicates) {
+                                        R.string.library_checking_duplicates
+                                    } else {
+                                        R.string.library_importing
+                                    },
                                     state.progressDone,
                                     state.progressTotal,
                                 ),

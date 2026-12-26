@@ -119,7 +119,25 @@ class LibraryUiStateTest {
         state = state.closeAddSheet()
         assertFalse(state.showAddSheet)
 
+        state = state.duplicateCheckStarted(3)
+        assertTrue(state.isCheckingDuplicates)
+        assertFalse(state.isImporting)
+        assertEquals(0, state.progressDone)
+        assertEquals(3, state.progressTotal)
+
+        state = state.duplicateCheckProgress(2, 3)
+        assertTrue(state.isCheckingDuplicates)
+        assertEquals(2, state.progressDone)
+        assertEquals(3, state.progressTotal)
+
+        state = state.duplicateCheckFinished()
+        assertFalse(state.isCheckingDuplicates)
+        assertEquals(0, state.progressDone)
+        assertEquals(0, state.progressTotal)
+
+        state = state.duplicateCheckStarted(3)
         state = state.importStarted(3)
+        assertFalse(state.isCheckingDuplicates)
         assertTrue(state.isImporting)
         assertEquals(0, state.progressDone)
         assertEquals(3, state.progressTotal)

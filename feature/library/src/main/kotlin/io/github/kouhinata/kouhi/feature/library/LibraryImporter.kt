@@ -78,10 +78,18 @@ class LibraryImporter @Inject constructor(
      * Only files whose size matches an existing item are read in full to compare hashes.
      * Existing items are read from local files or content URIs alike (read in place, FR-002).
      */
-    suspend fun findDuplicates(uris: List<Uri>): List<DuplicateImportItem> = withContext(Dispatchers.IO) {
+    suspend fun findDuplicates(
+        uris: List<Uri>,
+        onProgress: (done: Int, total: Int) -> Unit = { _, _ -> },
+    ): List<DuplicateImportItem> = withContext(Dispatchers.IO) {
         if (uris.isEmpty()) return@withContext emptyList()
+        val total = uris.size
+        onProgress(0, total)
         val existingItems = itemDao.getAll()
-        if (existingItems.isEmpty()) return@withContext emptyList()
+        if (existingItems.isEmpty()) {
+            onProgress(total, total)
+            return@withContext emptyList()
+        }
         val picked = uris.map(::resolve)
         val candidates = picked.mapIndexed { index, item ->
             DuplicateCandidate(
@@ -91,7 +99,9 @@ class LibraryImporter @Inject constructor(
                 readFingerprint = { fingerprintUri(item.uri) },
             )
         }
-        findDuplicateMatches(existingItems, candidates, storedLocator)
+        findDuplicateMatches(existingItems, candidates, storedLocator) { done ->
+            onProgress(done, total)
+        }
     }
 
     /**

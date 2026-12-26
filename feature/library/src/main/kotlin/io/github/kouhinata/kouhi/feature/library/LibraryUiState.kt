@@ -360,6 +360,7 @@ data class LibraryUiState(
     val showSortSheet: Boolean = false,
     val showFilterSheet: Boolean = false,
     val isImporting: Boolean = false,
+    val isCheckingDuplicates: Boolean = false,
     val progressDone: Int = 0,
     val progressTotal: Int = 0,
     val failures: List<ImportFailureItem> = emptyList(),
@@ -1052,9 +1053,32 @@ data class LibraryUiState(
 
     fun clearDuplicates(): LibraryUiState = copy(duplicates = emptyList())
 
+    fun duplicateCheckStarted(total: Int): LibraryUiState =
+        copy(
+            isCheckingDuplicates = true,
+            isImporting = false,
+            progressDone = 0,
+            progressTotal = total,
+            failures = emptyList(),
+            ungrouped = emptyList(),
+            duplicates = emptyList(),
+            skippedReport = null,
+        )
+
+    fun duplicateCheckProgress(done: Int, total: Int): LibraryUiState =
+        copy(
+            isCheckingDuplicates = true,
+            progressDone = done,
+            progressTotal = total,
+        )
+
+    fun duplicateCheckFinished(): LibraryUiState =
+        copy(isCheckingDuplicates = false, progressDone = 0, progressTotal = 0)
+
     fun importStarted(total: Int): LibraryUiState =
         copy(
             isImporting = true,
+            isCheckingDuplicates = false,
             progressDone = 0,
             progressTotal = total,
             failures = emptyList(),
@@ -1067,7 +1091,13 @@ data class LibraryUiState(
         copy(progressDone = done, progressTotal = total)
 
     fun importFinished(failures: List<ImportFailureItem>): LibraryUiState =
-        copy(isImporting = false, progressDone = 0, progressTotal = 0, failures = failures)
+        copy(
+            isImporting = false,
+            isCheckingDuplicates = false,
+            progressDone = 0,
+            progressTotal = 0,
+            failures = failures,
+        )
 
     fun dismissFailures(): LibraryUiState = copy(failures = emptyList())
 

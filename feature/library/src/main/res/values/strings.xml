@@ -4,6 +4,7 @@
     <string name="library_empty_body">Books, comics, manga, anime, movies and dramas you add will appear here.</string>
     <string name="library_add_files">Add files</string>
     <string name="library_importing">Importing %1$d of %2$d…</string>
+    <string name="library_checking_duplicates">Checking for duplicates… %1$d of %2$d</string>
     <string name="library_import_failures_one">%1$d file could not be imported</string>
     <string name="library_import_failures_many">%1$d files could not be imported</string>
     <string name="library_import_failure_line">%1$s: %2$s</string>

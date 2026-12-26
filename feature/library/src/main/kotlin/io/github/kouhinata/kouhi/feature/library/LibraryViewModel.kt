@@ -587,8 +587,11 @@ class LibraryViewModel @Inject constructor(
         if (uris.isEmpty()) return
         viewModelScope.launch {
             importQueue.withLock {
+                _state.update { it.duplicateCheckStarted(uris.size) }
                 val duplicates = try {
-                    importer.findDuplicates(uris)
+                    importer.findDuplicates(uris) { done, total ->
+                        _state.update { it.duplicateCheckProgress(done, total) }
+                    }
                 } catch (error: CancellationException) {
                     throw error
                 } catch (_: Exception) {
@@ -598,6 +601,7 @@ class LibraryViewModel @Inject constructor(
                     _state.update { it.importFinished(failed) }
                     return@withLock
                 }
+                _state.update { it.duplicateCheckFinished() }
                 if (duplicates.isNotEmpty()) {
                     val choice = awaitDuplicateChoice(duplicates)
                     if (choice == DuplicateChoice.SKIP) {
