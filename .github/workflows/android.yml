@@ -89,7 +89,7 @@ jobs:
         with:
           api-level: ${{ matrix.api }}
           arch: x86_64
-          script: ./gradlew :core:design:connectedDebugAndroidTest :core:documents:connectedDebugAndroidTest
+          script: ./gradlew :core:design:connectedDebugAndroidTest :core:documents:connectedDebugAndroidTest :feature:library:connectedDebugAndroidTest
       - name: Upload device test reports on failure
         if: failure()
         uses: actions/upload-artifact@v7
@@ -98,5 +98,7 @@ jobs:
           path: |
             core/*/build/reports/androidTests
             core/*/build/outputs/androidTest-results
+            feature/*/build/reports/androidTests
+            feature/*/build/outputs/androidTest-results
             ${{ runner.temp }}/*.log
           if-no-files-found: ignore
