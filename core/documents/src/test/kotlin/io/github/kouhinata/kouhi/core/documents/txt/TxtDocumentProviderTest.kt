@@ -121,6 +121,17 @@ class TxtDocumentProviderTest {
         assertEquals(DocumentFailure.NotText("TXT"), failure(BytesSource("fake.txt", png)))
         val bomWithNul = byteArrayOf(0xEF.toByte(), 0xBB.toByte(), 0xBF.toByte(), 0x41, 0, 0x42)
         assertEquals(DocumentFailure.NotText("TXT"), failure(BytesSource("nul.txt", bomWithNul)))
+        val nulFreePngHeader = byteArrayOf(0x89.toByte(), 0x50, 0x4E, 0x47, 0x0D, 0x0A, 0x1A, 0x0A)
+        assertEquals(DocumentFailure.NotText("TXT"), failure(BytesSource("head.txt", nulFreePngHeader)))
+        assertEquals(DocumentFailure.NotText("TXT"), failure(BytesSource("esc.txt", byteArrayOf(0x41, 0x1B, 0x42))))
+        val bomWithControl = byteArrayOf(0xEF.toByte(), 0xBB.toByte(), 0xBF.toByte(), 0x41, 0x01, 0x42)
+        assertEquals(DocumentFailure.NotText("TXT"), failure(BytesSource("ctl.txt", bomWithControl)))
+    }
+
+    @Test fun textWhitespaceControlsAreKept() {
+        val original = "Page one\u000CPage two\u000Btail"
+        val doc = provider.open(BytesSource("pages.txt", original.toByteArray(Charsets.UTF_8)))
+        assertEquals(original, textOf(doc))
     }
 
     @Test fun emptyFilesAreReported() {
@@ -178,7 +189,9 @@ class TxtDocumentProviderTest {
         val file = File(System.getProperty("java.io.tmpdir"), "kouhi-txt-${UUID.randomUUID()}.txt")
         try {
             file.writeText("From disk\n\nSecond", Charsets.UTF_8)
-            val doc = provider.open(FileDocumentSource(file, "disk.txt"))
+            val source = FileDocumentSource(file, "disk.txt")
+            assertEquals(file, source.fileOrNull)
+            val doc = provider.open(source)
             assertEquals("From disk\n\nSecond", textOf(doc))
 
             val missing = File(file.parentFile, "missing-${UUID.randomUUID()}.txt")

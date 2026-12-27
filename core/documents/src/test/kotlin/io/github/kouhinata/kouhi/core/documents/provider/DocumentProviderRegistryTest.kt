@@ -4,6 +4,7 @@ import io.github.kouhinata.kouhi.core.documents.txt.TxtDocumentProvider
 import io.github.kouhinata.kouhi.core.model.Document
 import io.github.kouhinata.kouhi.core.model.TextBlock
 import java.io.ByteArrayInputStream
+import java.io.FileNotFoundException
 import java.io.IOException
 import java.io.InputStream
 import org.junit.Assert.assertEquals
@@ -42,9 +43,11 @@ class DocumentProviderRegistryTest {
         assertSame(txt, registry.providerFor("book.txt"))
         assertSame(txt, registry.providerFor("Story", "txt"))
         assertSame(txt, registry.providerFor("Story", "TXT"))
+        assertSame(txt, registry.providerFor("book.txt", "  "))
         assertNull(registry.providerFor("Story"))
         assertNull(registry.providerFor("archive.zip"))
         assertNull(registry.providerFor("Story", "zip"))
+        assertNull(registry.providerFor("book.txt", "pdf"))
 
         val custom = FakeProvider("CUSTOM", setOf("cst", "alias")) { Document(blocks = listOf(TextBlock("ok"))) }
         val customRegistry = DocumentProviderRegistry(listOf(custom))
@@ -72,6 +75,10 @@ class DocumentProviderRegistryTest {
             DocumentProviders.open(BytesSource("Book", ByteArray(1)), format = "pdf")
         }
         assertEquals(DocumentFailure.UnsupportedFormat("pdf"), hinted.failure)
+        val mismatched = assertThrows(DocumentProblemException::class.java) {
+            DocumentProviders.open(BytesSource("book.txt", ByteArray(1)), format = "pdf")
+        }
+        assertEquals(DocumentFailure.UnsupportedFormat("pdf"), mismatched.failure)
     }
 
     @Test fun providerFailuresAndUnexpectedErrorsBecomePlainReasons() {
@@ -88,6 +95,18 @@ class DocumentProviderRegistryTest {
         assertEquals(
             DocumentFailure.Unreadable("disk full"),
             assertThrows(DocumentProblemException::class.java) { io.open(BytesSource("a.io", ByteArray(1))) }.failure,
+        )
+
+        val missing = registry("MISS", "miss") { throw FileNotFoundException("gone") }
+        assertEquals(
+            DocumentFailure.MissingFile,
+            assertThrows(DocumentProblemException::class.java) { missing.open(BytesSource("a.miss", ByteArray(1))) }.failure,
+        )
+
+        val broken = registry("RUNTIME", "run") { throw IllegalStateException("bad table") }
+        assertEquals(
+            DocumentFailure.Damaged("RUNTIME", "bad table"),
+            assertThrows(DocumentProblemException::class.java) { broken.open(BytesSource("a.run", ByteArray(1))) }.failure,
         )
 
         val denied = registry("SEC", "sec") { throw SecurityException("no") }

@@ -4,16 +4,20 @@ import android.content.Context
 import io.github.kouhinata.kouhi.core.documents.importing.FormatDetector
 import io.github.kouhinata.kouhi.core.documents.txt.TxtDocumentProvider
 import io.github.kouhinata.kouhi.core.model.Document
+import java.io.FileNotFoundException
 import java.io.IOException
 import java.util.Locale
 
 /** Picks a provider by format code or file extension and wraps unexpected failures in plain reasons. */
 class DocumentProviderRegistry(val providers: List<DocumentProvider>) {
+    /**
+     * An explicit [format] (the stored format code, e.g. `txt`) is matched on its own;
+     * [displayName] is only used to read the extension when no format is given.
+     */
     fun providerFor(displayName: String, format: String? = null): DocumentProvider? {
         val hint = format?.trim()?.lowercase(Locale.ROOT)?.takeIf { it.isNotEmpty() }
         if (hint != null) {
-            providers.firstOrNull { it.format.equals(hint, ignoreCase = true) || it.extensions.contains(hint) }
-                ?.let { return it }
+            return providers.firstOrNull { it.format.equals(hint, ignoreCase = true) || it.extensions.contains(hint) }
         }
         val extension = FormatDetector.extensionOf(displayName) ?: return null
         return providers.firstOrNull { it.extensions.contains(extension) }
@@ -28,10 +32,14 @@ class DocumentProviderRegistry(val providers: List<DocumentProvider>) {
             throw error
         } catch (error: SecurityException) {
             throw DocumentProblemException(DocumentFailure.PermissionDenied, error)
+        } catch (error: FileNotFoundException) {
+            throw DocumentProblemException(DocumentFailure.MissingFile, error)
         } catch (error: IOException) {
             throw DocumentProblemException(DocumentFailure.Unreadable(error.message), error)
         } catch (error: OutOfMemoryError) {
             throw DocumentProblemException(DocumentFailure.OutOfMemory(provider.format), error)
+        } catch (error: RuntimeException) {
+            throw DocumentProblemException(DocumentFailure.Damaged(provider.format, error.message), error)
         }
     }
 
@@ -43,8 +51,10 @@ class DocumentProviderRegistry(val providers: List<DocumentProvider>) {
         password: String? = null,
     ): Document = open(documentSource(context, location, displayName), format, password)
 
-    private fun unmatchedExtension(name: String, format: String?): String? =
-        FormatDetector.extensionOf(name) ?: format?.trim()?.lowercase(Locale.ROOT)?.takeIf { it.isNotEmpty() }
+    private fun unmatchedExtension(name: String, format: String?): String? {
+        val hint = format?.trim()?.lowercase(Locale.ROOT)?.takeIf { it.isNotEmpty() }
+        return hint ?: FormatDetector.extensionOf(name)
+    }
 }
 
 /** The single way screens and repositories open a library item (T-202 uses this). */

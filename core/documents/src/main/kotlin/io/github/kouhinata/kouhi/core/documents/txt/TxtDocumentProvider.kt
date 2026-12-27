@@ -26,7 +26,7 @@ class TxtDocumentProvider(private val maxBytes: Long = MAX_BYTES) : DocumentProv
                 ?: throw DocumentProblemException(DocumentFailure.TooLarge(format))
             if (bytes.isEmpty()) throw DocumentProblemException(DocumentFailure.EmptyFile(format))
             val text = TxtText.decode(bytes)
-            if (text.contains('\u0000')) throw DocumentProblemException(DocumentFailure.NotText(format))
+            if (TxtText.hasBinaryControls(text)) throw DocumentProblemException(DocumentFailure.NotText(format))
             if (text.isEmpty()) throw DocumentProblemException(DocumentFailure.EmptyFile(format))
             return Document(blocks = TxtText.blocks(text))
         } catch (error: DocumentProblemException) {

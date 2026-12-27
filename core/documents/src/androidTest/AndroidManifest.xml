@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="utf-8"?>
+<manifest xmlns:android="http://schemas.android.com/apk/res/android">
+
+    <application>
+        <provider
+            android:name="io.github.kouhinata.kouhi.core.documents.provider.TestDocumentContentProvider"
+            android:authorities="io.github.kouhinata.kouhi.core.documents.testcontent"
+            android:exported="false" />
+    </application>
+
+</manifest>

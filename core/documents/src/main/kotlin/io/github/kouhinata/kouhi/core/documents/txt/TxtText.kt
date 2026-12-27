@@ -29,6 +29,11 @@ internal object TxtText {
         }
     }
 
+    /** True when [text] holds control characters that plain text never uses (NUL, ESC and the like). */
+    fun hasBinaryControls(text: String): Boolean = text.any { ch ->
+        ch.code < 0x20 && ch != '\t' && ch != '\n' && ch != '\r' && ch != '\u000B' && ch != '\u000C'
+    }
+
     /** Splits [text] before each paragraph start; joining the blocks gives back [text] exactly. */
     fun blocks(text: String): List<TextBlock> {
         if (text.isEmpty()) return emptyList()

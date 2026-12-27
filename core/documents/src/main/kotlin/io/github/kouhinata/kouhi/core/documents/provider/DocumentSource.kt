@@ -20,6 +20,12 @@ interface DocumentSource {
     /** Size in bytes when the source can tell without reading it; null otherwise. */
     fun sizeBytes(): Long?
 
+    /**
+     * Local file when the source already is one, so seekable formats (PDF, ZIP) can use it directly.
+     * Null for read-in-place locations, which providers copy to a temporary file when they need one.
+     */
+    val fileOrNull: File? get() = null
+
     /** Opens a fresh stream of the whole document. Blocking; call off the main thread. */
     @Throws(IOException::class)
     fun open(): InputStream
@@ -27,6 +33,8 @@ interface DocumentSource {
 
 /** A document kept at a path on disk. */
 class FileDocumentSource(private val file: File, override val name: String = file.name) : DocumentSource {
+    override val fileOrNull: File? get() = file
+
     override fun sizeBytes(): Long? = if (file.isFile) file.length() else null
 
     override fun open(): InputStream {
