@@ -89,7 +89,7 @@ jobs:
         with:
           api-level: ${{ matrix.api }}
           arch: x86_64
-          script: ./gradlew :core:design:connectedDebugAndroidTest :core:documents:connectedDebugAndroidTest :feature:library:connectedDebugAndroidTest
+          script: ./gradlew :core:design:connectedDebugAndroidTest :core:documents:connectedDebugAndroidTest :core:database:connectedDebugAndroidTest :feature:library:connectedDebugAndroidTest
       - name: Upload device test reports on failure
         if: failure()
         uses: actions/upload-artifact@v7
