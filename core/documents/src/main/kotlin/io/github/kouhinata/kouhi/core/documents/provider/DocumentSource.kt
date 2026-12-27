@@ -67,9 +67,7 @@ internal class ContentUriDocumentSource(
 
 /** Resolves a stored item location (absolute path, file URI or content URI) into a source. */
 fun documentSource(context: Context, location: String, displayName: String? = null): DocumentSource {
-    val name = displayName?.trim()?.takeIf { it.isNotEmpty() }
-        ?: location.substringAfterLast('/').takeIf { it.isNotEmpty() }
-        ?: location
+    val name = sourceName(location, displayName)
     return when {
         location.startsWith("content://") ->
             ContentUriDocumentSource(context.applicationContext ?: context, Uri.parse(location), name)
@@ -79,4 +77,12 @@ fun documentSource(context: Context, location: String, displayName: String? = nu
         }
         else -> FileDocumentSource(File(location), name)
     }
+}
+
+private fun sourceName(location: String, displayName: String?): String {
+    displayName?.trim()?.takeIf { it.isNotEmpty() }?.let { return it }
+    if (location.startsWith("content://") || location.startsWith("file://")) {
+        Uri.parse(location).lastPathSegment?.takeIf { it.isNotBlank() }?.let { return it }
+    }
+    return location.substringAfterLast('/').takeIf { it.isNotEmpty() } ?: location
 }
