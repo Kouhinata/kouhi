@@ -38,8 +38,8 @@ class BackupErrorMappingTest {
 
     @Test
     fun saveFailuresMapEachKind() {
-        mapSaveFailure(BackupSaveException.MissingOwnedFile(OwnedKind.COPIED_FILE, "book.epub"))
-            .res().expect(R.string.backup_save_missing_copied_file, plain("book.epub"))
+        mapSaveFailure(BackupSaveException.MissingOwnedFile(OwnedKind.COPIED_FILE, "Book One"))
+            .res().expect(R.string.backup_save_missing_copied_file, plain("Book One"))
         mapSaveFailure(BackupSaveException.MissingOwnedFile(OwnedKind.COVER, "cover.jpg"))
             .res().expect(R.string.backup_save_missing_cover, plain("cover.jpg"))
         mapSaveFailure(BackupSaveException.InvalidSnapshot("bad row."))

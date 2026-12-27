@@ -38,27 +38,30 @@ object BackupArchiveWriter {
             val importEntry = ownedEntryFor(item.location, importsDir, "imports")
             if (importEntry != null) {
                 val source = ownedKouhiFileIn(item.location, importsDir)
-                    ?: throw BackupSaveException.MissingOwnedFile(OwnedKind.COPIED_FILE, importEntry)
-                if (!source.isFile) {
-                    throw BackupSaveException.MissingOwnedFile(OwnedKind.COPIED_FILE, source.name)
+                if (source == null || !source.isFile) {
+                    throw BackupSaveException.MissingOwnedFile(OwnedKind.COPIED_FILE, item.title)
                 }
                 checkEntryName(importEntry)
                 ownedSources[importEntry] = source
             }
+            var archivedItem = item
+            var archivedCoverEntry: String? = null
             val coverEntry = ownedEntryFor(item.coverPath, coversDir, "covers")
             if (coverEntry != null) {
                 val source = ownedKouhiFileIn(item.coverPath, coversDir)
-                    ?: throw BackupSaveException.MissingOwnedFile(OwnedKind.COVER, coverEntry)
-                if (!source.isFile) {
-                    throw BackupSaveException.MissingOwnedFile(OwnedKind.COVER, source.name)
+                if (source != null && source.isFile) {
+                    checkEntryName(coverEntry)
+                    ownedSources[coverEntry] = source
+                    archivedCoverEntry = coverEntry
+                } else {
+                    // A missing cover is skipped instead of blocking the whole backup (F-03).
+                    archivedItem = item.copy(coverPath = null)
                 }
-                checkEntryName(coverEntry)
-                ownedSources[coverEntry] = source
             }
             archivedItems += ArchiveItem(
-                item = item,
+                item = archivedItem,
                 locationEntry = importEntry,
-                coverEntry = coverEntry,
+                coverEntry = archivedCoverEntry,
             )
         }
         val archiveSnapshot = ArchiveSnapshot(

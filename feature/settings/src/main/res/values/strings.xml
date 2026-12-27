@@ -89,7 +89,7 @@
     <string name="backup_save_failed_partial">The file you chose may be incomplete: delete it before trying again.</string>
     <string name="backup_save_failed_unchanged">Your library was not changed.</string>
     <string name="backup_save_reason_output">The backup could not be saved to the chosen file: %1$s.</string>
-    <string name="backup_save_missing_copied_file">The backup could not be saved: a copied file is missing from Kouhi (%1$s).</string>
+    <string name="backup_save_missing_copied_file">The backup could not be saved: the copied file for “%1$s” is missing from Kouhi.</string>
     <string name="backup_save_missing_cover">The backup could not be saved: a cover file is missing from Kouhi (%1$s).</string>
     <string name="backup_save_invalid_snapshot">The backup could not be saved: the library data is not valid (%1$s).</string>
     <string name="backup_save_library_read">The backup could not be saved: the library could not be read (%1$s).</string>

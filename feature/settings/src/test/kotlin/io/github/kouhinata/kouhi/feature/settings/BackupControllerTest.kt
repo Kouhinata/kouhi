@@ -235,18 +235,23 @@ class BackupControllerTest {
             h.drain()
             val missingFile = h.state() as BackupSheetState.SaveFailed
             assertFalse(missingFile.fileRemoved)
-            missingFile.reason.res().expect(R.string.backup_save_missing_copied_file, plain("book-one.epub"))
+            missingFile.reason.res().expect(R.string.backup_save_missing_copied_file, plain("Book One"))
             assertTrue(h.gateway.deleted.isEmpty())
+            assertTrue(h.gateway.openOutputUris.isEmpty())
 
+            // A missing cover is skipped: the backup succeeds without it and leaves its title in place.
             h.snapshot = populateLibrary(h.target)
             File(h.target.coversDir, "cover-two.jpg").delete()
             h.controller.saveTo(SAVE_URI)
             h.drain()
-            val missingCover = h.state() as BackupSheetState.SaveFailed
-            assertFalse(missingCover.fileRemoved)
-            missingCover.reason.res().expect(R.string.backup_save_missing_cover, plain("cover-two.jpg"))
-            assertTrue(h.gateway.openOutputUris.isEmpty())
-            assertTrue(h.gateway.deleted.isEmpty())
+            val missingCover = h.state() as BackupSheetState.Saved
+            assertEquals(EXPECTED_COUNTS.copy(covers = 1), missingCover.counts)
+            assertEquals(listOf(SAVE_URI), h.gateway.openOutputUris)
+            val savedArchive = String(h.gateway.written.getValue(SAVE_URI).toByteArray(), Charsets.ISO_8859_1)
+            assertFalse(savedArchive.contains("covers/cover-two.jpg"))
+            assertTrue(savedArchive.contains("covers/cover-one.jpg"))
+            h.controller.close()
+            h.controller.open()
 
             // Invalid snapshot (broken status link) is refused before writing.
             val base = populateLibrary(h.target)
@@ -262,7 +267,7 @@ class BackupControllerTest {
             val invalidReason = invalid.reason.res()
             assertEquals(R.string.backup_save_invalid_snapshot, invalidReason.id)
             assertTrue(invalidReason.args.single() is BackupText.Plain)
-            assertTrue(h.gateway.openOutputUris.isEmpty())
+            assertEquals(listOf(SAVE_URI), h.gateway.openOutputUris)
             assertTrue(h.gateway.deleted.isEmpty())
 
             // Output that cannot be opened at all: the chosen document was never written.

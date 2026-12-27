@@ -12,6 +12,7 @@ import org.junit.After
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNotNull
+import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Assert.fail
 import org.junit.Test
@@ -122,16 +123,53 @@ class BackupArchiveTest {
     }
 
     @Test
-    fun writerFailsBeforeWritingWhenAnOwnedCopyIsMissing() {
+    fun writerFailsBeforeWritingWhenAnOwnedCopyIsMissingAndNamesTheTitle() {
         val fixture = createFixture(root("archive-missing-source"))
-        File(fixture.importsDir, "book-one.epub").delete()
+        val missingName = "123e4567-e89b-12d3-a456-426614174000.epub"
+        val missing = File(fixture.importsDir, missingName)
+        assertTrue(File(fixture.importsDir, "book-one.epub").renameTo(missing))
+        assertTrue(missing.delete())
+        val snapshot = fixture.snapshot.copy(
+            items = fixture.snapshot.items.map { item ->
+                if (item.id == 10L) item.copy(location = missing.absolutePath) else item
+            },
+        )
         try {
-            BackupArchiveWriter.prepare(fixture.snapshot, fixture.importsDir, fixture.coversDir)
+            BackupArchiveWriter.prepare(snapshot, fixture.importsDir, fixture.coversDir)
             fail("Expected missing owned file to fail")
         } catch (error: BackupSaveException.MissingOwnedFile) {
             assertEquals(OwnedKind.COPIED_FILE, error.kind)
-            assertEquals("book-one.epub", error.name)
+            assertEquals("Book One", error.name)
+            assertFalse(error.name.contains("123e4567-e89b-12d3-a456-426614174000"))
+            assertFalse(error.message.orEmpty().contains("123e4567-e89b-12d3-a456-426614174000"))
         }
+    }
+
+    @Test
+    fun writerSkipsAMissingCoverAndStillWritesAndValidatesTheBackup() {
+        val fixture = createFixture(root("archive-missing-cover"))
+        File(fixture.coversDir, "cover-two.jpg").delete()
+
+        val plan = BackupArchiveWriter.prepare(fixture.snapshot, fixture.importsDir, fixture.coversDir)
+        val out = ByteArrayOutputStream()
+        val result = BackupArchiveWriter.write(plan, "0.0.1", 100L, out)
+
+        assertEquals(5, plan.counts.titles)
+        assertEquals(2, plan.counts.covers)
+        assertEquals(3, plan.counts.copiedFiles)
+        assertEquals(plan.counts, result.manifest.counts)
+        val entries = unzipEntries(out.toByteArray())
+        assertFalse(entries.containsKey("covers/cover-two.jpg"))
+        assertTrue(entries.containsKey("covers/cover-one.jpg"))
+        assertTrue(entries.containsKey("covers/cover-three.jpg"))
+
+        val validated = validateBytes(out.toByteArray(), File(root("missing-cover-staging"), "staging"))
+        val skipped = validated.snapshot.items.single { it.item.id == 20L }
+        assertNull(skipped.coverEntry)
+        assertNull(skipped.item.coverPath)
+        val kept = validated.snapshot.items.single { it.item.id == 10L }
+        assertEquals("covers/cover-one.jpg", kept.coverEntry)
+        BackupArchiveReader.discard(validated)
     }
 
     @Test
