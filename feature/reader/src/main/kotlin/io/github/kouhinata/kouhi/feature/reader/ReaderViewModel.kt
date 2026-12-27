@@ -32,6 +32,7 @@ sealed interface ReaderUiState {
         val id: Long,
         val failure: DocumentFailure? = null,
         val detail: String? = null,
+        val fileName: String? = null,
     ) : ReaderUiState
 }
 
@@ -90,6 +91,7 @@ class ReaderViewModel @Inject constructor(
                     id = id,
                     failure = result.failure,
                     detail = result.detail,
+                    fileName = result.fileName,
                 )
             }
         }

@@ -24,6 +24,8 @@ sealed interface ReaderLoadResult {
     data class Failed(
         val failure: DocumentFailure? = null,
         val detail: String? = null,
+        /** What to call the file that failed; null when nothing readable is known (PRD section 10). */
+        val fileName: String? = null,
     ) : ReaderLoadResult
 }
 
@@ -52,8 +54,10 @@ class ReaderLoader(
             return ReaderLoadResult.Failed(detail = error.message?.trim()?.takeIf { it.isNotEmpty() })
         }
         if (row == null) return ReaderLoadResult.Missing
+        // App copies are stored under random names, so the library title stands in for them.
+        val storedName = row.title.trim().takeIf { it.isNotEmpty() }
         val location = row.location?.trim()?.takeIf { it.isNotEmpty() }
-            ?: return ReaderLoadResult.Failed(DocumentFailure.MissingFile)
+            ?: return ReaderLoadResult.Failed(DocumentFailure.MissingFile, fileName = storedName)
         val storedFormat = row.format?.trim()?.takeIf { it.isNotEmpty() }
         val formatLabel = readerFormatLabel(storedFormat, location)
         val contentLocation = location.startsWith("content://", ignoreCase = true)
@@ -62,10 +66,17 @@ class ReaderLoader(
             .substringBefore('?')
             .substringAfterLast('/')
             .takeIf { it.isNotEmpty() }
+        var failedName = storedName
         return try {
             withContext(Dispatchers.IO) {
-                val resolvedDisplayName = if (contentLocation) {
+                val providerName = if (contentLocation) {
                     displayName(location)?.trim()?.takeIf { it.isNotEmpty() }
+                } else {
+                    null
+                }
+                failedName = providerName ?: storedName
+                val resolvedDisplayName = if (contentLocation) {
+                    providerName
                         ?: row.title.trim().takeIf { it.isNotEmpty() }
                         ?: locationName
                 } else {
@@ -88,10 +99,11 @@ class ReaderLoader(
         } catch (error: CancellationException) {
             throw error
         } catch (error: DocumentProblemException) {
-            ReaderLoadResult.Failed(failure = error.failure)
+            ReaderLoadResult.Failed(failure = error.failure, fileName = failedName)
         } catch (error: Exception) {
             ReaderLoadResult.Failed(
                 failure = DocumentFailure.Unreadable(error.message?.trim()?.takeIf { it.isNotEmpty() }),
+                fileName = failedName,
             )
         }
     }

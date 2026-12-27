@@ -153,7 +153,7 @@ class ReaderLoaderTest {
 
         val noLocation = ReaderLoader(FakeItemDao(item(location = "   ")), opener).load(1L)
         assertEquals(
-            ReaderLoadResult.Failed(failure = DocumentFailure.MissingFile),
+            ReaderLoadResult.Failed(failure = DocumentFailure.MissingFile, fileName = "Harbor Notes"),
             noLocation,
         )
         assertEquals(0, calls)
@@ -168,7 +168,7 @@ class ReaderLoaderTest {
             },
         )
         assertEquals(
-            ReaderLoadResult.Failed(failure = DocumentFailure.NotText("TXT")),
+            ReaderLoadResult.Failed(failure = DocumentFailure.NotText("TXT"), fileName = "Harbor Notes"),
             loader.load(1L),
         )
     }
@@ -180,7 +180,10 @@ class ReaderLoaderTest {
             opener = ReaderOpener { _, _, _ -> error("disk hiccup") },
         )
         assertEquals(
-            ReaderLoadResult.Failed(failure = DocumentFailure.Unreadable("disk hiccup")),
+            ReaderLoadResult.Failed(
+                failure = DocumentFailure.Unreadable("disk hiccup"),
+                fileName = "Harbor Notes",
+            ),
             brokenOpen.load(1L),
         )
 
@@ -198,9 +201,35 @@ class ReaderLoaderTest {
             opener = ReaderOpener { _, _, _ -> throw IllegalStateException() },
         )
         assertEquals(
-            ReaderLoadResult.Failed(failure = DocumentFailure.Unreadable(null)),
+            ReaderLoadResult.Failed(
+                failure = DocumentFailure.Unreadable(null),
+                fileName = "Harbor Notes",
+            ),
             silentFailure.load(1L),
         )
+    }
+
+    @Test
+    fun failedContentUriNamesTheProviderFileThenTitleNeverTheOpaqueId() = runBlocking {
+        val uri = "content://com.android.providers.downloads.documents/document/msf%3A123"
+        val opener = ReaderOpener { _, _, _ -> throw DocumentProblemException(DocumentFailure.MissingFile) }
+        suspend fun nameFor(title: String, providerName: String?): String? {
+            val loader = ReaderLoader(FakeItemDao(item(title = title, location = uri)), opener) { providerName }
+            return (loader.load(1L) as ReaderLoadResult.Failed).fileName
+        }
+        assertEquals("From Provider.txt", nameFor("Harbor Notes", "From Provider.txt"))
+        assertEquals("Harbor Notes", nameFor("Harbor Notes", null))
+        assertNull(nameFor("  ", null))
+    }
+
+    @Test
+    fun failedAppCopyNeverShowsItsStoredRandomName() = runBlocking {
+        val path = "/data/app/files/imports/0b6f9c2e-1111-2222-3333-444455556666.txt"
+        val loader = ReaderLoader(
+            itemDao = FakeItemDao(item(title = " ", location = path)),
+            opener = ReaderOpener { _, _, _ -> throw DocumentProblemException(DocumentFailure.MissingFile) },
+        )
+        assertNull((loader.load(1L) as ReaderLoadResult.Failed).fileName)
     }
 
     @Test

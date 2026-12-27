@@ -1,7 +1,7 @@
 # Status
 
-Phase: 2 — in progress (T-201, T-202 done; T-203 next).
-Task: none in progress.
+Phase: 2 — in progress (T-201 done; T-202 audit fix awaiting CI and Antigem; T-203 next).
+Task: T-202 audit fix (failed reader screen names the title or provider file, PRD section 10). Not verified: CI build and Antigem. Local JVM run of ReaderLoaderTest only (11 passed). The evidence below is for the build before this fix.
 Last green commit: 7f5cdc4 (CI run 52089674562: rules, lock, build, device 26/34/35 green).
 APK: CI debug 24,248,884 bytes, sha256 1651a739c2b215d2b93e0163127362e9aaa7331eba50b8a6bf36d2e426e9b164 (required proof, installed APK hash verified).
 Next: T-203 (EPUB).

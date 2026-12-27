@@ -146,6 +146,7 @@ fun ReaderScreen(
                 onClose = onClose,
             ) {
                 ReaderFailedPanel(
+                    fileName = state.fileName,
                     failure = state.failure,
                     detail = state.detail,
                     onRetry = onRetry,
@@ -412,6 +413,7 @@ private fun ReaderMissingPanel(onClose: () -> Unit) {
 
 @Composable
 private fun ReaderFailedPanel(
+    fileName: String?,
     failure: DocumentFailure?,
     detail: String?,
     onRetry: () -> Unit,
@@ -425,7 +427,7 @@ private fun ReaderFailedPanel(
     KouhiFailBox(
         heading = stringResource(R.string.reader_error_title),
         modifier = Modifier.widthIn(max = 440.dp),
-        lines = listOf(reason),
+        lines = listOfNotNull(fileName, reason),
         actions = {
             KouhiQuietButton(
                 text = stringResource(R.string.reader_retry),
