@@ -4,6 +4,7 @@ import java.util.Locale
 
 /** The working actions Select mode offers; the rest of FR-004 waits for their features (K-08, T-107). */
 enum class SelectAction {
+    OPEN,
     GROUP,
     TAG,
     STATUS,
@@ -125,6 +126,10 @@ internal fun selectUsesStackedLayout(fontScale: Float): Boolean = fontScale >= 1
 
 /** The single selected title whose details can open; null at 0 or 2+ selected (FR-006, T-108). */
 internal fun selectDetailsId(state: LibraryUiState): Long? =
+    if (state.selectMode && state.selectedCount == 1) state.selectedItems.singleOrNull()?.id else null
+
+/** The single selected title that can open in the reader; null at 0 or 2+ selected (FR-004, FR-010, T-202). */
+internal fun selectOpenId(state: LibraryUiState): Long? =
     if (state.selectMode && state.selectedCount == 1) state.selectedItems.singleOrNull()?.id else null
 
 /** Keeps a failure detail only when the system supplied one (T-110, T-111). */

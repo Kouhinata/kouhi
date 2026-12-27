@@ -61,4 +61,31 @@ class SelectDetailsTest {
         assertTrue(pruned.selectMode)
         assertNull(selectDetailsId(pruned))
     }
+
+    @Test
+    fun openTargetExistsOnlyWithExactlyOneSelectedTitle() {
+        val base = LibraryUiState().withItems(item(1), item(2), item(3)).enterSelectMode()
+        assertNull(selectOpenId(base))
+
+        val one = base.toggleSelected(3L)
+        assertEquals(3L, selectOpenId(one))
+
+        val two = one.toggleSelected(1L)
+        assertNull(selectOpenId(two))
+        assertNull(selectOpenId(two.toggleSelected(2L)))
+
+        val singleAgain = two.toggleSelected(1L)
+        assertEquals(3L, selectOpenId(singleAgain))
+
+        val cleared = singleAgain.clearSelection()
+        assertNull(selectOpenId(cleared))
+
+        val pruned = singleAgain.withItems(item(1), item(2))
+        assertTrue(pruned.selectMode)
+        assertNull(selectOpenId(pruned))
+
+        val notSelecting = LibraryUiState().withItems(item(1)).copy(selectedIds = setOf(1L))
+        assertFalse(notSelecting.selectMode)
+        assertNull(selectOpenId(notSelecting))
+    }
 }

@@ -17,4 +17,5 @@
     <string name="detail_error">Could not load details. Try again.</string>
     <string name="detail_error_detail">Could not load details: %1$s. Try again.</string>
     <string name="detail_retry">Try again</string>
+    <string name="detail_open">Open</string>
 </resources>

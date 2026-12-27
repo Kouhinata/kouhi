@@ -54,8 +54,9 @@ import io.github.kouhinata.kouhi.core.documents.importing.message
 
 /**
  * Library list with group browsing, covers, status, tags and progress (FR-001, FR-002, US-02, T-105),
- * plus live search, sort and filters (FR-005, T-106). Tapping a row opens its Title details sheet
- * (FR-006, T-108). Progress-dependent tabs are left out until progress works (owner change, K-08).
+ * plus live search, sort and filters (FR-005, T-106). Tapping a row opens the reader (FR-010, T-202);
+ * Title details stay reachable from Select mode and the details sheet (FR-006, T-108).
+ * Progress-dependent tabs are left out until progress works (owner change, K-08).
  */
 @Composable
 fun LibraryScreen(
@@ -69,7 +70,7 @@ fun LibraryScreen(
     onClearSearchAndFilters: () -> Unit,
     onDismissFailures: () -> Unit,
     onDismissUngrouped: () -> Unit,
-    onOpenDetails: (Long) -> Unit,
+    onOpen: (Long) -> Unit,
     modifier: Modifier = Modifier,
 ) {
     val colors = KouhiTheme.colors
@@ -257,7 +258,7 @@ fun LibraryScreen(
                             .fillMaxWidth()
                             .clickable(
                                 role = Role.Button,
-                                onClick = { onOpenDetails(item.id) },
+                                onClick = { onOpen(item.id) },
                             ),
                     ) {
                         KouhiLibraryRow(

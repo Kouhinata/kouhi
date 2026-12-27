@@ -24,26 +24,34 @@ import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import io.github.kouhinata.kouhi.core.design.KouhiCtaButton
 import io.github.kouhinata.kouhi.core.design.KouhiQuietButton
 import io.github.kouhinata.kouhi.core.design.KouhiSheet
 import io.github.kouhinata.kouhi.core.design.KouhiText
 import io.github.kouhinata.kouhi.core.design.KouhiTheme
 import io.github.kouhinata.kouhi.core.design.KouhiType
 
+/** The title the details footer can open; null unless details for a title are loaded (T-202). */
+internal fun detailsOpenId(state: ItemDetailsUiState): Long? =
+    (state as? ItemDetailsUiState.Loaded)?.details?.id
+
 /**
  * Title details sheet over Library or Select mode (FR-006, T-108): title, optional byline
- * and a facts card holding only the stored fields that exist. No footer action; X, scrim
- * and Back close, and closing changes nothing in the library.
+ * and a facts card holding only the stored fields that exist. Once loaded, a pinned footer
+ * button opens the title in the reader (FR-010, T-202); X, scrim and Back close, and
+ * closing changes nothing in the library.
  */
 @Composable
 fun ItemDetailsSheet(
     state: ItemDetailsUiState,
     onRetry: () -> Unit,
     onDismiss: () -> Unit,
+    onOpen: (Long) -> Unit,
     modifier: Modifier = Modifier,
 ) {
     if (state is ItemDetailsUiState.Closed) return
     val colors = KouhiTheme.colors
+    val openId = detailsOpenId(state)
     BackHandler(enabled = true, onBack = onDismiss)
     KouhiSheet(
         title = stringResource(R.string.detail_title),
@@ -51,6 +59,18 @@ fun ItemDetailsSheet(
         onDismiss = onDismiss,
         closeContentDescription = stringResource(R.string.detail_close),
         modifier = modifier,
+        footer = if (openId != null) {
+            {
+                KouhiCtaButton(
+                    text = stringResource(R.string.detail_open),
+                    onClick = { onOpen(openId) },
+                    iconRes = R.drawable.kouhi_ic_detail_open,
+                    modifier = Modifier.fillMaxWidth(),
+                )
+            }
+        } else {
+            null
+        },
     ) {
         when (state) {
             ItemDetailsUiState.Closed -> Unit

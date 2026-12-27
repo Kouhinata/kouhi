@@ -114,9 +114,10 @@ fun LibrarySelectButton(
 
 /**
  * Select mode (FR-004, K-08, T-107): replaces the normal Library with the select bar,
- * selectable rows and the working action panel (Group, Tag, Status, Share, Delete), plus
- * Details when exactly one title is selected (FR-006, T-108).
- * Open, Download, Send, Nearby and Pack wait for their own tasks.
+ * selectable rows and the working action panel (Open, Group, Tag, Status, Share, Delete),
+ * plus Details when exactly one title is selected (FR-006, T-108). Open and Details need
+ * exactly one selected title (FR-010, T-202). Download, Send, Nearby and Pack wait for
+ * their own tasks.
  */
 @Composable
 fun LibrarySelectMode(
@@ -126,6 +127,7 @@ fun LibrarySelectMode(
     onSelectAll: () -> Unit,
     onClear: () -> Unit,
     onShowAll: () -> Unit,
+    onOpen: (Long) -> Unit,
     onOpenDetails: (Long) -> Unit,
     onOrganise: (SelectOrganiseKind) -> Unit,
     onShare: () -> Unit,
@@ -170,7 +172,9 @@ fun LibrarySelectMode(
             notice = state.selectNotice,
             shareFailure = state.shareFailure,
             actionsEnabled = state.canActOnSelection,
+            openId = selectOpenId(state),
             detailsId = selectDetailsId(state),
+            onOpen = onOpen,
             onDetails = onOpenDetails,
             onOrganise = onOrganise,
             onShare = onShare,
@@ -466,7 +470,9 @@ private fun SelectBottomPanel(
     notice: SelectNotice?,
     shareFailure: ShareFailure?,
     actionsEnabled: Boolean,
+    openId: Long?,
     detailsId: Long?,
+    onOpen: (Long) -> Unit,
     onDetails: (Long) -> Unit,
     onOrganise: (SelectOrganiseKind) -> Unit,
     onShare: () -> Unit,
@@ -544,46 +550,63 @@ private fun SelectBottomPanel(
                     }
                 }
             }
-            Row(
+            Column(
                 modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.spacedBy(2.dp),
+                verticalArrangement = Arrangement.spacedBy(2.dp),
             ) {
-                SelectActionButton(
-                    label = stringResource(R.string.select_action_group),
-                    iconRes = R.drawable.kouhi_ic_group,
-                    enabled = actionsEnabled,
-                    onClick = { onOrganise(SelectOrganiseKind.GROUP) },
-                    modifier = Modifier.weight(1f),
-                )
-                SelectActionButton(
-                    label = stringResource(R.string.select_action_tag),
-                    iconRes = DesignR.drawable.kouhi_ic_tag,
-                    enabled = actionsEnabled,
-                    onClick = { onOrganise(SelectOrganiseKind.TAG) },
-                    modifier = Modifier.weight(1f),
-                )
-                SelectActionButton(
-                    label = stringResource(R.string.select_action_status),
-                    iconRes = DesignR.drawable.kouhi_ic_flag,
-                    enabled = actionsEnabled,
-                    onClick = { onOrganise(SelectOrganiseKind.STATUS) },
-                    modifier = Modifier.weight(1f),
-                )
-                SelectActionButton(
-                    label = stringResource(R.string.select_action_share),
-                    iconRes = R.drawable.kouhi_ic_share,
-                    enabled = actionsEnabled,
-                    onClick = onShare,
-                    modifier = Modifier.weight(1f),
-                )
-                SelectActionButton(
-                    label = stringResource(R.string.select_action_delete),
-                    iconRes = R.drawable.kouhi_ic_trash,
-                    enabled = actionsEnabled,
-                    onClick = onDelete,
-                    danger = true,
-                    modifier = Modifier.weight(1f),
-                )
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.spacedBy(2.dp),
+                ) {
+                    SelectActionButton(
+                        label = stringResource(R.string.select_action_open),
+                        iconRes = R.drawable.kouhi_ic_open,
+                        enabled = actionsEnabled && openId != null,
+                        onClick = { openId?.let(onOpen) },
+                        modifier = Modifier.weight(1f),
+                    )
+                    SelectActionButton(
+                        label = stringResource(R.string.select_action_group),
+                        iconRes = R.drawable.kouhi_ic_group,
+                        enabled = actionsEnabled,
+                        onClick = { onOrganise(SelectOrganiseKind.GROUP) },
+                        modifier = Modifier.weight(1f),
+                    )
+                    SelectActionButton(
+                        label = stringResource(R.string.select_action_tag),
+                        iconRes = DesignR.drawable.kouhi_ic_tag,
+                        enabled = actionsEnabled,
+                        onClick = { onOrganise(SelectOrganiseKind.TAG) },
+                        modifier = Modifier.weight(1f),
+                    )
+                }
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.spacedBy(2.dp),
+                ) {
+                    SelectActionButton(
+                        label = stringResource(R.string.select_action_status),
+                        iconRes = DesignR.drawable.kouhi_ic_flag,
+                        enabled = actionsEnabled,
+                        onClick = { onOrganise(SelectOrganiseKind.STATUS) },
+                        modifier = Modifier.weight(1f),
+                    )
+                    SelectActionButton(
+                        label = stringResource(R.string.select_action_share),
+                        iconRes = R.drawable.kouhi_ic_share,
+                        enabled = actionsEnabled,
+                        onClick = onShare,
+                        modifier = Modifier.weight(1f),
+                    )
+                    SelectActionButton(
+                        label = stringResource(R.string.select_action_delete),
+                        iconRes = R.drawable.kouhi_ic_trash,
+                        enabled = actionsEnabled,
+                        onClick = onDelete,
+                        danger = true,
+                        modifier = Modifier.weight(1f),
+                    )
+                }
             }
         }
     }
