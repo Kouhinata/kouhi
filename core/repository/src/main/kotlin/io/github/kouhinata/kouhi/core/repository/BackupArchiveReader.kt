@@ -74,7 +74,7 @@ object BackupArchiveReader {
         val counting = CountingInputStream(input)
         val rawEntries = LinkedHashMap<String, RawEntry>()
         val seen = HashSet<String>()
-        var firstEntryRejection: BackupValidationException? = null
+        var firstDeferredRejection: BackupValidationException? = null
         var entryCount = 0
         var index = 0
         val zip = ZipInputStream(counting)
@@ -90,30 +90,24 @@ object BackupArchiveReader {
                     throw BackupValidationException.Damaged("the archive has too many entries.")
                 }
                 val path = entry.name ?: ""
+                if (entry.isDirectory) {
+                    if (firstDeferredRejection == null) {
+                        firstDeferredRejection = BackupValidationException.UnsafePath(path)
+                    }
+                    drainEntry(zip)
+                    continue
+                }
                 // A ZIP that is not a Kouhi backup often holds arbitrary files. Read on
-                // so a missing manifest is reported before any refused entry name, and
-                // never write a refused entry to staging.
+                // so a missing manifest is reported before an unknown name, and never
+                // write a refused entry to staging. Unsafe paths are refused at once.
                 val kind = try {
                     archiveEntryKind(path)
-                } catch (error: BackupValidationException) {
-                    if (firstEntryRejection == null) firstEntryRejection = error
+                } catch (error: BackupValidationException.UnknownEntry) {
+                    if (firstDeferredRejection == null) firstDeferredRejection = error
                     drainEntry(zip)
                     continue
                 }
-                if (entry.isDirectory) {
-                    if (firstEntryRejection == null) {
-                        firstEntryRejection = BackupValidationException.UnsafePath(path)
-                    }
-                    drainEntry(zip)
-                    continue
-                }
-                if (!seen.add(path)) {
-                    if (firstEntryRejection == null) {
-                        firstEntryRejection = BackupValidationException.DuplicateEntry(path)
-                    }
-                    drainEntry(zip)
-                    continue
-                }
+                if (!seen.add(path)) throw BackupValidationException.DuplicateEntry(path)
                 val maxBytes = when (kind) {
                     ArchiveEntryKind.MANIFEST -> MAX_MANIFEST_BYTES
                     ArchiveEntryKind.DATA -> MAX_DATA_BYTES
@@ -206,7 +200,7 @@ object BackupArchiveReader {
         val archiveSize = counting.count
         val manifestRaw = rawEntries["manifest"]
             ?: throw BackupValidationException.NotKouhiBackup(NotBackupReason.NO_MANIFEST)
-        firstEntryRejection?.let { throw it }
+        firstDeferredRejection?.let { throw it }
         rawEntries["data"]
             ?: throw BackupValidationException.NotKouhiBackup(NotBackupReason.NO_DATA)
         val manifestText = decodeUtf8Strict(

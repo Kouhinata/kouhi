@@ -716,7 +716,10 @@ class BackupControllerTest {
             h.controller.retryRestore()
             assertEquals(unsafe, h.state())
 
-            h.gateway.inputs[OTHER_URI] = zipOf("notes.txt" to byteArrayOf(1))
+            h.gateway.inputs[OTHER_URI] = zipOf(
+                "manifest" to byteArrayOf(1),
+                "notes.txt" to byteArrayOf(1),
+            )
             h.gateway.names[OTHER_URI] = "notes.kouhibak"
             h.controller.chooseRestoreFile(OTHER_URI)
             h.drain()
@@ -724,6 +727,15 @@ class BackupControllerTest {
             assertEquals("notes.kouhibak", unknown.fileName)
             assertEquals(RestoreRejectCategory.REJECTED, unknown.category)
             unknown.reason.res().expect(R.string.backup_rejected_unknown_entry, plain("notes.txt"))
+
+            h.gateway.inputs[OTHER_URI] = zipOf("notes.txt" to byteArrayOf(1))
+            h.gateway.names[OTHER_URI] = "notes-only.kouhibak"
+            h.controller.chooseRestoreFile(OTHER_URI)
+            h.drain()
+            val notKouhi = h.state() as BackupSheetState.RestoreRejected
+            assertEquals("notes-only.kouhibak", notKouhi.fileName)
+            assertEquals(RestoreRejectCategory.NOT_BACKUP, notKouhi.category)
+            notKouhi.reason.res().expect(R.string.backup_not_backup_no_manifest)
 
             h.gateway.inputs[OTHER_SAVE_URI] = zipOf()
             h.gateway.names[OTHER_SAVE_URI] = "empty.kouhibak"
@@ -745,7 +757,7 @@ class BackupControllerTest {
                 plain("0.0.1"),
             )
             assertTrue(h.target.stagingSessions().isEmpty())
-            assertEquals(4, h.gateway.openInputUris.size)
+            assertEquals(5, h.gateway.openInputUris.size)
             assertEquals(0, h.countCalls)
 
             h.controller.close()
