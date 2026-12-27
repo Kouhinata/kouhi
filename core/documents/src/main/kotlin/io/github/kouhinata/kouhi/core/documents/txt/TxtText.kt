@@ -11,6 +11,8 @@ import java.nio.charset.CodingErrorAction
 /** Decodes TXT bytes without changing any character, then groups lines into paragraph blocks. */
 internal object TxtText {
     private const val FORMAT = "TXT"
+    private const val MAX_BLOCK_CHARS = 4_000
+    private val SENTENCE_ENDS = setOf('.', '!', '?', '。', '！', '？')
 
     fun decode(bytes: ByteArray): String {
         if (startsWith(bytes, 0x00, 0x00, 0xFE, 0xFF) || startsWith(bytes, 0xFF, 0xFE, 0x00, 0x00)) {
@@ -55,7 +57,7 @@ internal object TxtText {
                 if (hasText) blankAfterText = true
             } else {
                 if (blankAfterText) {
-                    blocks += TextBlock(text.substring(blockStart, lineStart))
+                    appendSplitBlocks(text, blockStart, lineStart, blocks)
                     blockStart = lineStart
                     blankAfterText = false
                     hasText = false
@@ -64,8 +66,52 @@ internal object TxtText {
             }
             pos = lineEnd
         }
-        if (blockStart < text.length) blocks += TextBlock(text.substring(blockStart))
+        if (blockStart < text.length) appendSplitBlocks(text, blockStart, text.length, blocks)
         return blocks
+    }
+
+    private fun appendSplitBlocks(text: String, start: Int, end: Int, blocks: MutableList<TextBlock>) {
+        var from = start
+        while (end - from > MAX_BLOCK_CHARS) {
+            val split = splitPoint(text, from, end)
+            blocks += TextBlock(text.substring(from, split))
+            from = split
+        }
+        if (from < end) blocks += TextBlock(text.substring(from, end))
+    }
+
+    private fun splitPoint(text: String, start: Int, end: Int): Int {
+        val cap = start + MAX_BLOCK_CHARS
+        for (index in cap downTo start + 1) {
+            if (!validSplit(text, index, start, end)) continue
+            val previous = text[index - 1]
+            if (previous == '\n') return index
+            if (previous == '\r' && (index >= end || text[index] != '\n')) return index
+        }
+        for (index in cap downTo start + 1) {
+            if (text[index - 1] !in SENTENCE_ENDS) continue
+            if (!validSplit(text, index, start, end)) continue
+            var after = index
+            while (after < cap && (text[after] == ' ' || text[after] == '\t')) after++
+            return after
+        }
+        for (index in cap downTo start + 1) {
+            if (text[index - 1] != ' ' && text[index - 1] != '\t') continue
+            if (!validSplit(text, index, start, end)) continue
+            return index
+        }
+        var split = cap
+        while (split > start + 1 && !validSplit(text, split, start, end)) split--
+        return split
+    }
+
+    private fun validSplit(text: String, index: Int, start: Int, end: Int): Boolean {
+        if (index <= start || index >= end) return false
+        val before = text[index - 1]
+        val after = text[index]
+        if (before.isHighSurrogate() && after.isLowSurrogate()) return false
+        if (before == '\r' && after == '\n') return false
+        return true
     }
 
     private fun decodeWith(bytes: ByteArray, offset: Int, charset: Charset, label: String): String = try {

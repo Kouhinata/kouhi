@@ -74,6 +74,56 @@ class TxtDocumentProviderTest {
         assertEquals("\n \n\n", textOf(blanks))
     }
 
+    @Test fun longTextSplitsAtLineEndsBelowTheBlockCap() {
+        val original = buildString {
+            for (number in 1..100) {
+                append("Line ")
+                append(number)
+                append(' ')
+                append("x".repeat(85))
+                append("\r\n")
+            }
+        }
+        val doc = provider.open(BytesSource("long-lines.txt", original.toByteArray(Charsets.UTF_8)))
+        val blocks = doc.blocks.map { (it as TextBlock).text }
+        assertTrue(blocks.size > 1)
+        assertTrue(blocks.all { it.length <= 4_000 })
+        assertEquals(original, blocks.joinToString(""))
+        assertTrue(blocks.dropLast(1).all { it.endsWith("\r\n") })
+    }
+
+    @Test fun longLineSplitsAtSentenceEndsOrSpacesWithoutBreakingSurrogates() {
+        val sentences = buildString {
+            for (number in 1..300) append("Sentence $number ends here. ")
+        }
+        val sentenceDoc = provider.open(BytesSource("sentences.txt", sentences.toByteArray(Charsets.UTF_8)))
+        val sentenceBlocks = sentenceDoc.blocks.map { (it as TextBlock).text }
+        assertTrue(sentenceBlocks.size > 1)
+        assertTrue(sentenceBlocks.all { it.length <= 4_000 })
+        assertEquals(sentences, sentenceBlocks.joinToString(""))
+        assertTrue(sentenceBlocks.dropLast(1).all { it.trimEnd().endsWith(".") })
+
+        val words = "word ".repeat(2_000)
+        val wordDoc = provider.open(BytesSource("words.txt", words.toByteArray(Charsets.UTF_8)))
+        val wordBlocks = wordDoc.blocks.map { (it as TextBlock).text }
+        assertTrue(wordBlocks.size > 1)
+        assertTrue(wordBlocks.all { it.length <= 4_000 })
+        assertEquals(words, wordBlocks.joinToString(""))
+        assertTrue(wordBlocks.dropLast(1).all { it.endsWith(" ") })
+
+        val emoji = "a" + "😀".repeat(3_000)
+        val emojiDoc = provider.open(BytesSource("emoji.txt", emoji.toByteArray(Charsets.UTF_8)))
+        val emojiBlocks = emojiDoc.blocks.map { (it as TextBlock).text }
+        assertTrue(emojiBlocks.size > 1)
+        assertTrue(emojiBlocks.all { it.length <= 4_000 })
+        assertEquals(emoji, emojiBlocks.joinToString(""))
+        assertTrue(
+            emojiBlocks.all { block ->
+                !block.first().isLowSurrogate() && !block.last().isHighSurrogate()
+            },
+        )
+    }
+
     @Test fun utf8BomIsDroppedAndTextStaysExact() {
         val body = "héllo\r\nworld"
         val bytes = byteArrayOf(0xEF.toByte(), 0xBB.toByte(), 0xBF.toByte()) + body.toByteArray(Charsets.UTF_8)
