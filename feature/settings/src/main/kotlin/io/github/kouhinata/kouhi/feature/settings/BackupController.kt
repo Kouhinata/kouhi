@@ -1,5 +1,8 @@
 package io.github.kouhinata.kouhi.feature.settings
 
+import io.github.kouhinata.kouhi.core.database.LibraryWorkKind
+import io.github.kouhinata.kouhi.core.database.LibraryWorkLease
+import io.github.kouhinata.kouhi.core.database.LibraryWorkLock
 import io.github.kouhinata.kouhi.core.repository.BackupArchiveReader
 import io.github.kouhinata.kouhi.core.repository.BackupArchiveWriter
 import io.github.kouhinata.kouhi.core.repository.BackupNaming
@@ -36,6 +39,7 @@ internal class BackupController(
     private val unknownFileName: String,
     private val scope: CoroutineScope,
     private val ioDispatcher: CoroutineDispatcher,
+    private val workLock: LibraryWorkLock,
 ) {
     private enum class RestoreFailurePoint {
         VALIDATE,
@@ -74,28 +78,46 @@ internal class BackupController(
     fun saveTo(uri: String) {
         val current = _state.value
         if (current !is BackupSheetState.Idle && current !is BackupSheetState.SaveFailed) return
-        releasePending()
-        val fileName = displayName(uri)
-        _state.value = BackupSheetState.Saving(fileName = fileName, done = 0, total = null)
-        scope.launch(ioDispatcher) {
-            performSave(uri, fileName)
+        val lease = workLock.tryBegin(LibraryWorkKind.BACKUP) ?: return
+        try {
+            releasePending()
+            val fileName = displayName(uri)
+            _state.value = BackupSheetState.Saving(fileName = fileName, done = 0, total = null)
+            launchBackupWork(lease) {
+                performSave(uri, fileName)
+            }
+        } catch (error: Throwable) {
+            lease.release()
+            throw error
         }
     }
 
     fun chooseRestoreFile(uri: String) {
         if (_state.value.isBusy) return
-        releasePending()
-        val pending = PendingRestore(sourceUri = uri, fileName = displayName(uri))
-        startValidation(pending)
+        val lease = workLock.tryBegin(LibraryWorkKind.BACKUP) ?: return
+        try {
+            releasePending()
+            val pending = PendingRestore(sourceUri = uri, fileName = displayName(uri))
+            startValidation(pending, lease)
+        } catch (error: Throwable) {
+            lease.release()
+            throw error
+        }
     }
 
     fun confirmRestore() {
         val current = _state.value as? BackupSheetState.Confirm ?: return
         val pending = pendingRestore ?: return
         val validated = pending.validated ?: return
-        _state.value = BackupSheetState.Restoring(current.fileName, done = 0, total = null)
-        scope.launch(ioDispatcher) {
-            runRestore(pending, validated)
+        val lease = workLock.tryBegin(LibraryWorkKind.BACKUP) ?: return
+        try {
+            _state.value = BackupSheetState.Restoring(current.fileName, done = 0, total = null)
+            launchBackupWork(lease) {
+                runRestore(pending, validated)
+            }
+        } catch (error: Throwable) {
+            lease.release()
+            throw error
         }
     }
 
@@ -104,23 +126,49 @@ internal class BackupController(
         if (!current.canRetry) return
         val pending = pendingRestore ?: return
         when (pending.failurePoint) {
-            RestoreFailurePoint.VALIDATE -> startValidation(pending)
+            RestoreFailurePoint.VALIDATE -> {
+                val lease = workLock.tryBegin(LibraryWorkKind.BACKUP) ?: return
+                try {
+                    startValidation(pending, lease)
+                } catch (error: Throwable) {
+                    lease.release()
+                    throw error
+                }
+            }
             RestoreFailurePoint.CONFIRM_READ -> {
                 if (pending.validated == null) return
-                _state.value = BackupSheetState.Checking(pending.fileName)
-                scope.launch(ioDispatcher) {
-                    prepareConfirm(pending)
+                val lease = workLock.tryBegin(LibraryWorkKind.BACKUP) ?: return
+                try {
+                    _state.value = BackupSheetState.Checking(pending.fileName)
+                    launchBackupWork(lease) {
+                        prepareConfirm(pending)
+                    }
+                } catch (error: Throwable) {
+                    lease.release()
+                    throw error
                 }
             }
             RestoreFailurePoint.RESTORE -> {
                 val validated = pending.validated ?: return
-                _state.value = BackupSheetState.Restoring(pending.fileName, done = 0, total = null)
-                scope.launch(ioDispatcher) {
-                    runRestore(pending, validated)
+                val lease = workLock.tryBegin(LibraryWorkKind.BACKUP) ?: return
+                try {
+                    _state.value = BackupSheetState.Restoring(pending.fileName, done = 0, total = null)
+                    launchBackupWork(lease) {
+                        runRestore(pending, validated)
+                    }
+                } catch (error: Throwable) {
+                    lease.release()
+                    throw error
                 }
             }
             null -> Unit
         }
+    }
+
+    /** Runs one backup task off the main thread and frees the shared lock when it settles. */
+    private fun launchBackupWork(lease: LibraryWorkLease, block: suspend () -> Unit) {
+        val job = scope.launch(ioDispatcher) { block() }
+        job.invokeOnCompletion { lease.release() }
     }
 
     private fun displayName(uri: String): String {
@@ -154,14 +202,14 @@ internal class BackupController(
             readSnapshot()
         } catch (error: Throwable) {
             if (error is CancellationException) throw error
-            failSave(uri, fileName, mapLibraryReadFailure(error))
+            failSave(uri, fileName, mapLibraryReadFailure(error), outputOpened = false)
             return
         }
         val plan = try {
             BackupArchiveWriter.prepare(snapshot, folders.importsDir, folders.coversDir)
         } catch (error: Throwable) {
             if (error is CancellationException) throw error
-            failSave(uri, fileName, mapSaveFailure(error))
+            failSave(uri, fileName, mapSaveFailure(error), outputOpened = false)
             return
         }
         val output = try {
@@ -175,6 +223,7 @@ internal class BackupController(
                     R.string.backup_save_reason_output,
                     backupDetail(error.localizedMessage),
                 ),
+                outputOpened = false,
             )
             return
         }
@@ -190,7 +239,7 @@ internal class BackupController(
             )
         } catch (error: Throwable) {
             if (error is CancellationException) throw error
-            failSave(uri, fileName, mapSaveFailure(error))
+            failSave(uri, fileName, mapSaveFailure(error), outputOpened = true)
             return
         }
         _state.value = BackupSheetState.Saved(
@@ -200,10 +249,19 @@ internal class BackupController(
         )
     }
 
-    private fun failSave(uri: String, fileName: String, reason: BackupText) {
-        val removed = try {
-            gateway.delete(uri)
-        } catch (_: Exception) {
+    private fun failSave(
+        uri: String,
+        fileName: String,
+        reason: BackupText,
+        outputOpened: Boolean,
+    ) {
+        val removed = if (outputOpened) {
+            try {
+                gateway.delete(uri)
+            } catch (_: Exception) {
+                false
+            }
+        } else {
             false
         }
         _state.value = BackupSheetState.SaveFailed(
@@ -213,12 +271,12 @@ internal class BackupController(
         )
     }
 
-    private fun startValidation(pending: PendingRestore) {
+    private fun startValidation(pending: PendingRestore, lease: LibraryWorkLease) {
         pending.validated = null
         pending.failurePoint = null
         pendingRestore = pending
         _state.value = BackupSheetState.Checking(pending.fileName)
-        scope.launch(ioDispatcher) {
+        launchBackupWork(lease) {
             validateAndPrepare(pending)
         }
     }

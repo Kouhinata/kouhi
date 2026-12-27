@@ -30,6 +30,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.geometry.Offset
@@ -73,6 +74,7 @@ fun BackupSheetHost(
     modifier: Modifier = Modifier,
 ) {
     val state by viewModel.state.collectAsState()
+    val importRunning by viewModel.importRunning.collectAsState()
     val current = state
     if (current is BackupSheetState.Closed) return
 
@@ -138,6 +140,7 @@ fun BackupSheetHost(
         {
             BackupFooter(
                 state = current,
+                blockedByImport = importRunning,
                 onClose = viewModel::close,
                 onConfirm = viewModel::confirmRestore,
                 onRetryRestore = viewModel::retryRestore,
@@ -167,6 +170,7 @@ fun BackupSheetHost(
             when (current) {
                 BackupSheetState.Closed -> Unit
                 BackupSheetState.Idle -> BackupIdleBody(
+                    blockedByImport = importRunning,
                     onSave = saveAction,
                     onRestore = restoreAction,
                 )
@@ -257,6 +261,7 @@ fun BackupSheetHost(
 
 @Composable
 private fun BackupIdleBody(
+    blockedByImport: Boolean,
     onSave: () -> Unit,
     onRestore: () -> Unit,
 ) {
@@ -285,6 +290,7 @@ private fun BackupIdleBody(
                 iconRes = R.drawable.kouhi_ic_save,
                 title = stringResource(R.string.backup_save_option_title),
                 subtitle = stringResource(R.string.backup_save_option_subtitle),
+                enabled = !blockedByImport,
                 onClick = onSave,
             )
             Box(
@@ -297,7 +303,16 @@ private fun BackupIdleBody(
                 iconRes = R.drawable.kouhi_ic_restore,
                 title = stringResource(R.string.backup_restore_option_title),
                 subtitle = stringResource(R.string.backup_restore_option_subtitle),
+                enabled = !blockedByImport,
                 onClick = onRestore,
+            )
+        }
+        if (blockedByImport) {
+            KouhiText(
+                text = stringResource(R.string.backup_wait_for_import),
+                style = KouhiType.captionItalic.copy(fontSize = 12.sp, lineHeight = 18.sp),
+                color = colors.verm,
+                modifier = Modifier.padding(start = 2.dp, end = 2.dp, top = 10.dp),
             )
         }
         KouhiText(
@@ -314,6 +329,7 @@ private fun BackupOptionRow(
     iconRes: Int,
     title: String,
     subtitle: String,
+    enabled: Boolean,
     onClick: () -> Unit,
 ) {
     val colors = KouhiTheme.colors
@@ -322,11 +338,13 @@ private fun BackupOptionRow(
     Row(
         modifier = Modifier
             .fillMaxWidth()
+            .alpha(if (enabled) 1f else 0.55f)
             .heightIn(min = 64.dp)
-            .background(if (pressed) colors.wash else Color.Transparent)
+            .background(if (pressed && enabled) colors.wash else Color.Transparent)
             .clickable(
                 interactionSource = interactionSource,
                 indication = null,
+                enabled = enabled,
                 role = Role.Button,
                 onClick = onClick,
             )
@@ -721,72 +739,89 @@ private fun FineNote(text: String) {
 @Composable
 private fun BackupFooter(
     state: BackupSheetState,
+    blockedByImport: Boolean,
     onClose: () -> Unit,
     onConfirm: () -> Unit,
     onRetryRestore: () -> Unit,
     onRetrySave: () -> Unit,
     onChooseAnother: () -> Unit,
 ) {
-    FlowRow(
-        modifier = Modifier.fillMaxWidth(),
-        horizontalArrangement = Arrangement.spacedBy(10.dp, Alignment.End),
-        verticalArrangement = Arrangement.spacedBy(8.dp),
-        itemVerticalAlignment = Alignment.CenterVertically,
-    ) {
-        when (state) {
-            is BackupSheetState.Saved, is BackupSheetState.Restored -> {
-                KouhiCtaButton(
-                    text = stringResource(R.string.backup_action_done),
-                    onClick = onClose,
-                )
-            }
-            is BackupSheetState.Confirm -> {
-                KouhiQuietButton(
-                    text = stringResource(R.string.backup_action_cancel),
-                    onClick = onClose,
-                )
-                BackupDangerButton(
-                    text = stringResource(R.string.backup_action_replace),
-                    onClick = onConfirm,
-                )
-            }
-            is BackupSheetState.SaveFailed -> {
-                KouhiQuietButton(
-                    text = stringResource(R.string.backup_action_close),
-                    onClick = onClose,
-                )
-                KouhiCtaButton(
-                    text = stringResource(R.string.backup_action_try_again),
-                    onClick = onRetrySave,
-                )
-            }
-            is BackupSheetState.RestoreRejected -> {
-                KouhiQuietButton(
-                    text = stringResource(R.string.backup_action_close),
-                    onClick = onClose,
-                )
-                KouhiCtaButton(
-                    text = stringResource(R.string.backup_action_choose_another),
-                    onClick = onChooseAnother,
-                )
-            }
-            is BackupSheetState.RestoreFailed -> {
-                KouhiQuietButton(
-                    text = stringResource(R.string.backup_action_close),
-                    onClick = onClose,
-                )
-                KouhiQuietButton(
-                    text = stringResource(R.string.backup_action_choose_another),
-                    onClick = onChooseAnother,
-                )
-                if (state.canRetry) {
+    val colors = KouhiTheme.colors
+    Column(modifier = Modifier.fillMaxWidth()) {
+        if (blockedByImport) {
+            KouhiText(
+                text = stringResource(R.string.backup_wait_for_import),
+                style = KouhiType.captionItalic.copy(fontSize = 12.sp, lineHeight = 18.sp),
+                color = colors.verm,
+                modifier = Modifier.padding(start = 2.dp, end = 2.dp, bottom = 8.dp),
+            )
+        }
+        FlowRow(
+            modifier = Modifier.fillMaxWidth(),
+            horizontalArrangement = Arrangement.spacedBy(10.dp, Alignment.End),
+            verticalArrangement = Arrangement.spacedBy(8.dp),
+            itemVerticalAlignment = Alignment.CenterVertically,
+        ) {
+            when (state) {
+                is BackupSheetState.Saved, is BackupSheetState.Restored -> {
                     KouhiCtaButton(
-                        text = stringResource(R.string.backup_action_try_again),
-                        onClick = onRetryRestore,
+                        text = stringResource(R.string.backup_action_done),
+                        onClick = onClose,
                     )
                 }
+                is BackupSheetState.Confirm -> {
+                    KouhiQuietButton(
+                        text = stringResource(R.string.backup_action_cancel),
+                        onClick = onClose,
+                    )
+                    BackupDangerButton(
+                        text = stringResource(R.string.backup_action_replace),
+                        enabled = !blockedByImport,
+                        onClick = onConfirm,
+                    )
+                }
+                is BackupSheetState.SaveFailed -> {
+                    KouhiQuietButton(
+                        text = stringResource(R.string.backup_action_close),
+                        onClick = onClose,
+                    )
+                    KouhiCtaButton(
+                        text = stringResource(R.string.backup_action_try_again),
+                        enabled = !blockedByImport,
+                        onClick = onRetrySave,
+                    )
+                }
+                is BackupSheetState.RestoreRejected -> {
+                    KouhiQuietButton(
+                        text = stringResource(R.string.backup_action_close),
+                        onClick = onClose,
+                    )
+                    KouhiCtaButton(
+                        text = stringResource(R.string.backup_action_choose_another),
+                        enabled = !blockedByImport,
+                        onClick = onChooseAnother,
+                    )
+                }
+                is BackupSheetState.RestoreFailed -> {
+                    KouhiQuietButton(
+                        text = stringResource(R.string.backup_action_close),
+                        onClick = onClose,
+                    )
+                    KouhiQuietButton(
+                        text = stringResource(R.string.backup_action_choose_another),
+                        enabled = !blockedByImport,
+                        onClick = onChooseAnother,
+                    )
+                    if (state.canRetry) {
+                        KouhiCtaButton(
+                            text = stringResource(R.string.backup_action_try_again),
+                            enabled = !blockedByImport,
+                            onClick = onRetryRestore,
+                        )
+                    }
+                }
+                else -> Unit
             }
-            else -> Unit
         }
     }
 }
@@ -796,14 +831,16 @@ private fun BackupDangerButton(
     text: String,
     onClick: () -> Unit,
     modifier: Modifier = Modifier,
+    enabled: Boolean = true,
 ) {
     val colors = KouhiTheme.colors
     val shape = RoundedCornerShape(4.dp)
     Row(
         modifier = modifier
+            .alpha(if (enabled) 1f else 0.55f)
             .clip(shape)
             .background(colors.verm, shape)
-            .clickable(role = Role.Button, onClick = onClick)
+            .clickable(enabled = enabled, role = Role.Button, onClick = onClick)
             .heightIn(min = 48.dp)
             .padding(horizontal = 18.dp, vertical = 8.dp),
         verticalAlignment = Alignment.CenterVertically,

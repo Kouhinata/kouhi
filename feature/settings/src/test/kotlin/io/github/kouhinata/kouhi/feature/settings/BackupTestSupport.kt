@@ -1,5 +1,6 @@
 package io.github.kouhinata.kouhi.feature.settings
 
+import io.github.kouhinata.kouhi.core.database.LibraryWorkLock
 import io.github.kouhinata.kouhi.core.repository.BackupArchiveWriter
 import io.github.kouhinata.kouhi.core.repository.BackupCounts
 import io.github.kouhinata.kouhi.core.repository.BackupGroup
@@ -368,6 +369,7 @@ internal class Harness(
     var countCalls = 0
     var nowMs = FIXED_NOW_MS
     val io = QueuedDispatcher()
+    val workLock = LibraryWorkLock()
     val scope = CoroutineScope(SupervisorJob() + Dispatchers.Unconfined)
     val states = ArrayList<BackupSheetState>()
     val controller = BackupController(
@@ -390,6 +392,7 @@ internal class Harness(
         unknownFileName = "Backup file",
         scope = scope,
         ioDispatcher = io,
+        workLock = workLock,
     )
     private val collector = CoroutineScope(Dispatchers.Unconfined).launch {
         controller.state.collect { states += it }

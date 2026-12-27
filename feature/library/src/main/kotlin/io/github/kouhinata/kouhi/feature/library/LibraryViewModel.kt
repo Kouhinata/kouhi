@@ -15,6 +15,8 @@ import io.github.kouhinata.kouhi.core.database.ItemProgress
 import io.github.kouhinata.kouhi.core.database.ItemStatusName
 import io.github.kouhinata.kouhi.core.database.ItemTagName
 import io.github.kouhinata.kouhi.core.database.KouhiDatabase
+import io.github.kouhinata.kouhi.core.database.LibraryWorkKind
+import io.github.kouhinata.kouhi.core.database.LibraryWorkLock
 import io.github.kouhinata.kouhi.core.database.OrganisationDao
 import io.github.kouhinata.kouhi.core.database.entities.ItemGroupEntity
 import io.github.kouhinata.kouhi.core.database.entities.ItemTagEntity
@@ -57,6 +59,7 @@ class LibraryViewModel @Inject constructor(
     private val database: KouhiDatabase,
     private val sortStore: LibrarySortStore,
     @ApplicationContext private val appContext: Context,
+    private val workLock: LibraryWorkLock,
 ) : ViewModel() {
     private val _state = MutableStateFlow(LibraryUiState(sort = sortStore.load()))
     val state: StateFlow<LibraryUiState> = _state.asStateFlow()
@@ -70,6 +73,11 @@ class LibraryViewModel @Inject constructor(
     private var folderPermissionEpoch = 0L
 
     init {
+        viewModelScope.launch {
+            workLock.owner.collect { owner ->
+                _state.update { it.withBackupRunning(owner == LibraryWorkKind.BACKUP) }
+            }
+        }
         viewModelScope.launch {
             val organisation = combine(
                 organisationDao.observeItemStatuses(),
@@ -586,7 +594,14 @@ class LibraryViewModel @Inject constructor(
     /** Imports while the queue runs one batch at a time, so a second pick waits instead of clobbering. */
     fun importFiles(uris: List<Uri>) {
         if (uris.isEmpty()) return
-        viewModelScope.launch {
+        val lease = workLock.tryBegin(LibraryWorkKind.IMPORT)
+        if (lease == null) {
+            if (workLock.owner.value == LibraryWorkKind.BACKUP) {
+                _state.update { if (it.showPasteSheet || it.showFolderOptions) it else it.openAddSheet() }
+            }
+            return
+        }
+        val job = viewModelScope.launch {
             importQueue.withLock {
                 _state.update { it.duplicateCheckStarted(uris.size) }
                 val duplicates = try {
@@ -619,6 +634,7 @@ class LibraryViewModel @Inject constructor(
                 }
             }
         }
+        job.invokeOnCompletion { lease.release() }
     }
 
     private suspend fun awaitDuplicateChoice(duplicates: List<DuplicateImportItem>): DuplicateChoice {
@@ -683,8 +699,9 @@ class LibraryViewModel @Inject constructor(
         _state.update { it.closeAddSheet() }
     }
 
-    /** Opens the clean Pasted text sheet from the Add sheet (FR-003). */
+    /** Opens the clean Pasted text sheet from the Add sheet (FR-003), unless backup work holds the lock. */
     fun openPasteSheet() {
+        if (workLock.owner.value == LibraryWorkKind.BACKUP) return
         _state.update { it.openPasteSheet() }
     }
 
@@ -721,7 +738,8 @@ class LibraryViewModel @Inject constructor(
     fun importPastedText() {
         val before = _state.value
         if (before.pasteImporting || !before.pasteImportEnabled) return
-        viewModelScope.launch {
+        val lease = workLock.tryBegin(LibraryWorkKind.IMPORT) ?: return
+        val job = viewModelScope.launch {
             importQueue.withLock {
                 val draft = _state.value
                 if (!draft.showPasteSheet || draft.pasteImporting || !draft.pasteImportEnabled) {
@@ -778,6 +796,7 @@ class LibraryViewModel @Inject constructor(
                 }
             }
         }
+        job.invokeOnCompletion { lease.release() }
     }
 
     private suspend fun awaitPasteDuplicateChoice(duplicate: DuplicateImportItem): DuplicateChoice {
@@ -793,6 +812,7 @@ class LibraryViewModel @Inject constructor(
     }
 
     fun openFolderOptions() {
+        if (workLock.owner.value == LibraryWorkKind.BACKUP) return
         _state.update { it.openFolderOptions() }
     }
 
@@ -830,6 +850,7 @@ class LibraryViewModel @Inject constructor(
     /** Reads the chosen tree, asks about duplicates, then imports its matching files (FR-002). */
     fun startFolderImport(treeUri: Uri, accessKept: Boolean) {
         val options = _state.value.folderOptions
+        val lease = workLock.tryBegin(LibraryWorkKind.IMPORT) ?: return
         val runId = ++folderRunId
         val treeText = treeUri.toString()
         synchronized(folderPermissionLock) {
@@ -838,7 +859,7 @@ class LibraryViewModel @Inject constructor(
             folderPermissionEpoch++
         }
         folderJob?.cancel()
-        folderJob = viewModelScope.launch {
+        val job = viewModelScope.launch {
             var failures: List<ImportFailureItem> = emptyList()
             var ungrouped: List<UngroupedItem> = emptyList()
             var skipped: List<FolderSkippedFile> = emptyList()
@@ -939,6 +960,8 @@ class LibraryViewModel @Inject constructor(
                 }
             }
         }
+        folderJob = job
+        job.invokeOnCompletion { lease.release() }
     }
 
     /** Stops reading or importing the rest of the current folder (FR-002). */

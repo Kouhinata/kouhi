@@ -194,6 +194,7 @@ fun KouhiApp(
                 onPickFolder = libraryViewModel::openFolderOptions,
                 onPasteText = libraryViewModel::openPasteSheet,
                 onDismiss = libraryViewModel::closeAddSheet,
+                backupRunning = libraryState.backupRunning,
             )
         }
         if (libraryState.showPasteSheet) {
@@ -218,6 +219,7 @@ fun KouhiApp(
                 onSetGroups = libraryViewModel::setFolderGroups,
                 onChooseFolder = { folderPicker.launch(null) },
                 onDismiss = libraryViewModel::closeFolderOptions,
+                backupRunning = libraryState.backupRunning,
             )
         }
         if (libraryState.duplicates.isNotEmpty()) {

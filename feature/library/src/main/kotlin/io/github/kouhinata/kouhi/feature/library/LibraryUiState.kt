@@ -361,6 +361,7 @@ data class LibraryUiState(
     val showFilterSheet: Boolean = false,
     val isImporting: Boolean = false,
     val isCheckingDuplicates: Boolean = false,
+    val backupRunning: Boolean = false,
     val progressDone: Int = 0,
     val progressTotal: Int = 0,
     val failures: List<ImportFailureItem> = emptyList(),
@@ -1098,6 +1099,10 @@ data class LibraryUiState(
             progressTotal = 0,
             failures = failures,
         )
+
+    /** Reflects the shared lock so Add and Paste stay disabled with a visible reason while backup runs (F-02). */
+    fun withBackupRunning(running: Boolean): LibraryUiState =
+        if (backupRunning == running) this else copy(backupRunning = running)
 
     fun dismissFailures(): LibraryUiState = copy(failures = emptyList())
 

@@ -45,6 +45,7 @@
     <string name="backup_save_option_subtitle">Choose where to save the backup file</string>
     <string name="backup_restore_option_title">Restore backup</string>
     <string name="backup_restore_option_subtitle">Replace this library from a backup file</string>
+    <string name="backup_wait_for_import">Wait for the import or pasted text to finish before saving or restoring a backup.</string>
     <string name="backup_idle_note">A backup holds titles, groups, tags, statuses, settings, covers and Kouhi’s copied files.</string>
 
     <string name="backup_progress_bar_description">Backup progress</string>

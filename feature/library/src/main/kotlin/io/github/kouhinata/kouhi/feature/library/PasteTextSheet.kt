@@ -92,6 +92,7 @@ fun PasteTextSheet(
     val textState = rememberTextFieldState(initialText = state.pasteText)
     val textFocusRequester = remember { FocusRequester() }
     val editingEnabled = !state.pasteImporting && !state.pasteDiscardOpen
+    val backupRunning = state.backupRunning
 
     LaunchedEffect(state.pasteDiscardOpen) {
         if (state.pasteDiscardOpen) {
@@ -172,7 +173,14 @@ fun PasteTextSheet(
             onDismiss = { requestClose() },
             closeContentDescription = stringResource(R.string.paste_sheet_close),
             footer = {
-                if (!textCanImport) {
+                if (backupRunning) {
+                    KouhiText(
+                        text = stringResource(R.string.library_wait_for_backup),
+                        style = KouhiType.captionItalic.copy(lineHeight = 15.525.sp),
+                        color = colors.verm,
+                        modifier = Modifier.padding(start = 2.dp, end = 2.dp, bottom = 8.dp),
+                    )
+                } else if (!textCanImport) {
                     KouhiText(
                         text = stringResource(R.string.paste_empty_reason),
                         style = KouhiType.captionItalic.copy(lineHeight = 15.525.sp),
@@ -194,7 +202,7 @@ fun PasteTextSheet(
                         text = stringResource(R.string.paste_import_text),
                         onClick = { confirmImport() },
                         iconRes = R.drawable.kouhi_ic_paste,
-                        enabled = textCanImport && editingEnabled,
+                        enabled = textCanImport && editingEnabled && !backupRunning,
                         modifier = Modifier.weight(1.45f),
                     )
                 }
@@ -238,7 +246,7 @@ fun PasteTextSheet(
                             text = stringResource(R.string.paste_paste),
                             onClick = { pasteFromClipboard() },
                             iconRes = R.drawable.kouhi_ic_paste,
-                            enabled = editingEnabled,
+                            enabled = editingEnabled && !backupRunning,
                             contentDescription = stringResource(R.string.paste_from_clipboard),
                         )
                     },

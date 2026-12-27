@@ -77,6 +77,7 @@
     <string name="add_sheet_paste_subtitle">Type or paste text and save it in your library as a book</string>
     <string name="add_sheet_note">Pick a way in. New titles arrive with their format noted.</string>
     <string name="add_sheet_close">Close add sheet</string>
+    <string name="library_wait_for_backup">Wait for the backup to finish before importing, pasting or adding text.</string>
 
     <string name="paste_sheet_title">Pasted text</string>
     <string name="paste_sheet_subtitle">Type or paste text; it lands in your library as a TXT book.</string>

@@ -1,5 +1,6 @@
 package io.github.kouhinata.kouhi.feature.settings
 
+import io.github.kouhinata.kouhi.core.database.LibraryWorkKind
 import io.github.kouhinata.kouhi.core.repository.BackupCounts
 import java.io.ByteArrayInputStream
 import java.io.File
@@ -212,7 +213,7 @@ class BackupControllerTest {
         try {
             h.controller.open()
 
-            // Library read failure; a delete error means the partial file may remain.
+            // Library read failure; nothing was opened in the chosen document, so it is kept.
             h.snapshot = emptySnapshot()
             h.readError = IOException("database locked")
             h.gateway.deleteError = SecurityException("delete refused")
@@ -222,7 +223,7 @@ class BackupControllerTest {
             val readFailed = h.state() as BackupSheetState.SaveFailed
             assertFalse(readFailed.fileRemoved)
             readFailed.reason.res().expect(R.string.backup_save_library_read, plain("database locked"))
-            assertEquals(listOf(SAVE_URI), h.gateway.deleted)
+            assertTrue(h.gateway.deleted.isEmpty())
             assertTrue(h.gateway.openOutputUris.isEmpty())
 
             // Missing copied file and missing cover are found before opening the output.
@@ -233,17 +234,19 @@ class BackupControllerTest {
             h.controller.saveTo(SAVE_URI)
             h.drain()
             val missingFile = h.state() as BackupSheetState.SaveFailed
-            assertTrue(missingFile.fileRemoved)
+            assertFalse(missingFile.fileRemoved)
             missingFile.reason.res().expect(R.string.backup_save_missing_copied_file, plain("book-one.epub"))
+            assertTrue(h.gateway.deleted.isEmpty())
 
             h.snapshot = populateLibrary(h.target)
             File(h.target.coversDir, "cover-two.jpg").delete()
             h.controller.saveTo(SAVE_URI)
             h.drain()
             val missingCover = h.state() as BackupSheetState.SaveFailed
-            assertTrue(missingCover.fileRemoved)
+            assertFalse(missingCover.fileRemoved)
             missingCover.reason.res().expect(R.string.backup_save_missing_cover, plain("cover-two.jpg"))
             assertTrue(h.gateway.openOutputUris.isEmpty())
+            assertTrue(h.gateway.deleted.isEmpty())
 
             // Invalid snapshot (broken status link) is refused before writing.
             val base = populateLibrary(h.target)
@@ -255,23 +258,25 @@ class BackupControllerTest {
             h.controller.saveTo(SAVE_URI)
             h.drain()
             val invalid = h.state() as BackupSheetState.SaveFailed
-            assertTrue(invalid.fileRemoved)
+            assertFalse(invalid.fileRemoved)
             val invalidReason = invalid.reason.res()
             assertEquals(R.string.backup_save_invalid_snapshot, invalidReason.id)
             assertTrue(invalidReason.args.single() is BackupText.Plain)
             assertTrue(h.gateway.openOutputUris.isEmpty())
+            assertTrue(h.gateway.deleted.isEmpty())
 
-            // Output that cannot be opened at all.
+            // Output that cannot be opened at all: the chosen document was never written.
             h.snapshot = populateLibrary(h.target)
             h.gateway.openOutputOverride = { throw IOException("Read-only file system") }
             h.controller.saveTo(SAVE_URI)
             h.drain()
             val openFailed = h.state() as BackupSheetState.SaveFailed
-            assertTrue(openFailed.fileRemoved)
+            assertFalse(openFailed.fileRemoved)
             openFailed.reason.res().expect(
                 R.string.backup_save_reason_output,
                 plain("Read-only file system"),
             )
+            assertTrue(h.gateway.deleted.isEmpty())
         } finally {
             h.dispose()
         }
@@ -808,6 +813,124 @@ class BackupControllerTest {
             assertFalse(h.target.journalFile.exists())
             assertEquals(1, h.permissions.lookupCalls)
             assertTrue(h.permissions.released.isEmpty())
+        } finally {
+            h.dispose()
+        }
+    }
+
+    @Test
+    fun importWorkBlocksSaveAndRestoreAndBackupWorkHoldsTheSameLockWhileBusy() {
+        val h = Harness(newTempDir("kouhi-work-lock"))
+        try {
+            h.snapshot = populateLibrary(h.target)
+            h.gateway.names[SAVE_URI] = SAVE_NAME
+            h.gateway.inputs[OTHER_URI] = sourceBackup()
+            h.gateway.names[OTHER_URI] = SOURCE_NAME
+            h.controller.open()
+
+            val import = h.workLock.tryBegin(LibraryWorkKind.IMPORT)!!
+            h.controller.saveTo(SAVE_URI)
+            assertEquals(BackupSheetState.Idle, h.state())
+            assertTrue(h.gateway.openOutputUris.isEmpty())
+            assertEquals(0, h.io.pending)
+            h.controller.chooseRestoreFile(OTHER_URI)
+            assertEquals(BackupSheetState.Idle, h.state())
+            assertEquals(0, h.io.pending)
+            assertEquals(LibraryWorkKind.IMPORT, h.workLock.owner.value)
+            import.release()
+
+            h.controller.saveTo(SAVE_URI)
+            assertEquals(BackupSheetState.Saving(SAVE_NAME, 0, null), h.state())
+            assertEquals(LibraryWorkKind.BACKUP, h.workLock.owner.value)
+            assertNull(h.workLock.tryBegin(LibraryWorkKind.IMPORT))
+            h.drain()
+            assertTrue(h.state() is BackupSheetState.Saved)
+            assertNull(h.workLock.owner.value)
+            h.controller.close()
+
+            h.controller.open()
+            h.controller.chooseRestoreFile(OTHER_URI)
+            assertEquals(BackupSheetState.Checking(SOURCE_NAME), h.state())
+            assertEquals(LibraryWorkKind.BACKUP, h.workLock.owner.value)
+            assertNull(h.workLock.tryBegin(LibraryWorkKind.IMPORT))
+            h.drain()
+            assertTrue(h.state() is BackupSheetState.Confirm)
+            assertNull(h.workLock.owner.value)
+
+            val duringConfirm = h.workLock.tryBegin(LibraryWorkKind.IMPORT)!!
+            h.controller.confirmRestore()
+            assertTrue(h.state() is BackupSheetState.Confirm)
+            assertEquals(0, h.store.replaceCalls)
+            duringConfirm.release()
+
+            h.controller.confirmRestore()
+            assertEquals(BackupSheetState.Restoring(SOURCE_NAME, 0, null), h.state())
+            assertEquals(LibraryWorkKind.BACKUP, h.workLock.owner.value)
+            h.drain()
+            assertTrue(h.state() is BackupSheetState.Restored)
+            assertNull(h.workLock.owner.value)
+        } finally {
+            h.dispose()
+        }
+    }
+
+    @Test
+    fun importWorkBlocksRetrySaveAndRetryRestoreUntilItFinishes() {
+        val root = newTempDir("kouhi-work-lock-retry")
+        val oldInstall = TestInstall(root)
+        val oldSnapshot = writeOldLibrary(oldInstall)
+        val h = Harness(root, initial = oldSnapshot)
+        try {
+            h.snapshot = populateLibrary(h.target)
+            h.gateway.names[SAVE_URI] = SAVE_NAME
+            h.gateway.openOutputOverride = { throw IOException("Read-only file system") }
+            h.controller.open()
+            h.controller.saveTo(SAVE_URI)
+            h.drain()
+            assertTrue(h.state() is BackupSheetState.SaveFailed)
+            assertNull(h.workLock.owner.value)
+
+            val importBeforeRetry = h.workLock.tryBegin(LibraryWorkKind.IMPORT)!!
+            h.controller.saveTo(OTHER_SAVE_URI)
+            assertTrue(h.state() is BackupSheetState.SaveFailed)
+            assertEquals(1, h.gateway.openOutputUris.size)
+            assertEquals(0, h.io.pending)
+            importBeforeRetry.release()
+
+            h.gateway.openOutputOverride = null
+            h.gateway.names[OTHER_SAVE_URI] = "second.kouhibak"
+            h.controller.saveTo(OTHER_SAVE_URI)
+            assertEquals(BackupSheetState.Saving("second.kouhibak", 0, null), h.state())
+            h.drain()
+            assertTrue(h.state() is BackupSheetState.Saved)
+            assertNull(h.workLock.owner.value)
+
+            h.gateway.inputs[OTHER_URI] = sourceBackup()
+            h.gateway.names[OTHER_URI] = SOURCE_NAME
+            h.controller.close()
+            h.controller.open()
+            h.controller.chooseRestoreFile(OTHER_URI)
+            h.drain()
+            assertTrue(h.state() is BackupSheetState.Confirm)
+            h.store.failNextReplace = IllegalStateException("database is locked")
+            h.controller.confirmRestore()
+            h.drain()
+            assertTrue(h.state() is BackupSheetState.RestoreFailed)
+            assertNull(h.workLock.owner.value)
+
+            val importBeforeRestoreRetry = h.workLock.tryBegin(LibraryWorkKind.IMPORT)!!
+            h.controller.retryRestore()
+            assertTrue(h.state() is BackupSheetState.RestoreFailed)
+            assertEquals(1, h.store.replaceCalls)
+            assertEquals(0, h.io.pending)
+            importBeforeRestoreRetry.release()
+
+            h.controller.retryRestore()
+            assertEquals(BackupSheetState.Restoring(SOURCE_NAME, 0, null), h.state())
+            assertEquals(LibraryWorkKind.BACKUP, h.workLock.owner.value)
+            h.drain()
+            assertTrue(h.state() is BackupSheetState.Restored)
+            assertNull(h.workLock.owner.value)
         } finally {
             h.dispose()
         }

@@ -8,6 +8,7 @@ import io.github.kouhinata.kouhi.core.database.GroupDao
 import io.github.kouhinata.kouhi.core.database.ItemDao
 import io.github.kouhinata.kouhi.core.database.KouhiDatabase
 import io.github.kouhinata.kouhi.core.database.KouhiDatabases
+import io.github.kouhinata.kouhi.core.database.LibraryWorkLock
 import io.github.kouhinata.kouhi.core.documents.importing.IMPORTS_DIR
 import java.io.File
 import java.util.UUID
@@ -25,6 +26,7 @@ internal class LibraryTestFixture : AutoCloseable {
     val groupDao: GroupDao = database.groupDao()
     val importer: LibraryImporter = LibraryImporter(context, itemDao, groupDao, database)
     val providerRoot: File = TestDocumentsProvider.reset(context)
+    val workLock = LibraryWorkLock()
     private val sortStore = SharedPreferencesSortStore(context)
     private var createdViewModel: LibraryViewModel? = null
 
@@ -36,6 +38,7 @@ internal class LibraryTestFixture : AutoCloseable {
         database = database,
         sortStore = sortStore,
         appContext = context,
+        workLock = workLock,
     ).also { createdViewModel = it }
 
     /** Writes a file under the test provider root and returns its document URI. */

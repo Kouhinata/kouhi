@@ -81,6 +81,7 @@ fun FolderOptionsSheet(
     onChooseFolder: () -> Unit,
     onDismiss: () -> Unit,
     modifier: Modifier = Modifier,
+    backupRunning: Boolean = false,
 ) {
     val colors = KouhiTheme.colors
     BackHandler(onBack = onDismiss)
@@ -91,7 +92,14 @@ fun FolderOptionsSheet(
         closeContentDescription = stringResource(R.string.folder_options_close),
         modifier = modifier,
         footer = {
-            if (!options.hasKinds) {
+            if (backupRunning) {
+                KouhiText(
+                    text = stringResource(R.string.library_wait_for_backup),
+                    style = KouhiType.captionItalic.copy(lineHeight = 15.525.sp),
+                    color = colors.verm,
+                    modifier = Modifier.padding(start = 2.dp, end = 2.dp, bottom = 8.dp),
+                )
+            } else if (!options.hasKinds) {
                 KouhiText(
                     text = stringResource(R.string.folder_no_kinds_error),
                     style = KouhiType.captionItalic.copy(lineHeight = 15.525.sp),
@@ -112,7 +120,7 @@ fun FolderOptionsSheet(
                     text = stringResource(R.string.folder_choose),
                     onClick = onChooseFolder,
                     iconRes = DesignR.drawable.kouhi_ic_folder,
-                    enabled = options.hasKinds,
+                    enabled = options.hasKinds && !backupRunning,
                     modifier = Modifier.weight(1.45f),
                 )
             }

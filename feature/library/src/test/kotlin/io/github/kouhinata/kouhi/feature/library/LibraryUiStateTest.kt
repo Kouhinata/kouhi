@@ -71,6 +71,21 @@ class LibraryUiStateTest {
     }
 
     @Test
+    fun backupWorkFlagChangesOnlyWhenNeededAndKeepsOpenSheets() {
+        var state = LibraryUiState().openAddSheet()
+        assertTrue(state.withBackupRunning(false) === state)
+
+        state = state.withBackupRunning(true)
+        assertTrue(state.backupRunning)
+        assertTrue(state.showAddSheet)
+        assertTrue(state.withBackupRunning(true) === state)
+
+        state = state.withBackupRunning(false)
+        assertFalse(state.backupRunning)
+        assertTrue(state.showAddSheet)
+    }
+
+    @Test
     fun failedImportsKeepsOnlyFailuresInOrder() {
         val outcomes = listOf(
             ImportOutcome("good.epub", result = 1L),

@@ -1,6 +1,7 @@
 package io.github.kouhinata.kouhi.feature.library
 
 import androidx.test.ext.junit.runners.AndroidJUnit4
+import io.github.kouhinata.kouhi.core.database.LibraryWorkKind
 import io.github.kouhinata.kouhi.core.documents.importing.IMPORTS_DIR
 import java.io.File
 import kotlinx.coroutines.flow.first
@@ -134,4 +135,76 @@ class LibraryViewModelAndroidTest {
             assertArrayEquals(bytes, original.readBytes())
         }
     }
+    @Test
+    fun backupWorkBlocksFilePasteAndFolderImportsWithAVisibleReasonUntilReleased() {
+        LibraryTestFixture().use { fixture ->
+            val viewModel = fixture.viewModel()
+            val uri = fixture.providerFile("Blocked Note.txt", "Blocked by backup.\n".repeat(80).toByteArray())
+            val tree = TestDocumentsProvider.treeUri()
+            val backup = fixture.workLock.tryBegin(LibraryWorkKind.BACKUP)!!
+            fixture.awaitState(viewModel) { it.backupRunning }
+            assertFalse(viewModel.state.value.showAddSheet)
+
+            viewModel.importFiles(listOf(uri))
+            val fileBlocked = fixture.awaitState(viewModel) { it.showAddSheet }
+            assertTrue(fileBlocked.backupRunning)
+            assertFalse(fileBlocked.isImporting)
+            assertTrue(fileBlocked.items.isEmpty())
+            viewModel.closeAddSheet()
+
+            viewModel.openPasteSheet()
+            viewModel.openFolderOptions()
+            viewModel.startFolderImport(tree, accessKept = true)
+            assertFalse(viewModel.state.value.showPasteSheet)
+            assertFalse(viewModel.state.value.showFolderOptions)
+            assertNull(viewModel.state.value.folderProgress)
+            assertTrue(viewModel.state.value.items.isEmpty())
+
+            // A Pasted text sheet already open stays open, but its Import is refused until released.
+            viewModel.openPasteSheet()
+            assertFalse(viewModel.state.value.showPasteSheet)
+            backup.release()
+            fixture.awaitState(viewModel) { !it.backupRunning }
+
+            viewModel.openPasteSheet()
+            viewModel.updatePasteTitle("After Backup")
+            viewModel.updatePasteText("Text saved after the backup work finishes.")
+            assertTrue(viewModel.state.value.showPasteSheet)
+            val duringPaste = fixture.workLock.tryBegin(LibraryWorkKind.BACKUP)!!
+            viewModel.importPastedText()
+            assertFalse(viewModel.state.value.pasteImporting)
+            assertTrue(viewModel.state.value.showPasteSheet)
+            duringPaste.release()
+            fixture.awaitState(viewModel) { !it.backupRunning }
+
+            viewModel.importPastedText()
+            assertEquals(LibraryWorkKind.IMPORT, fixture.workLock.owner.value)
+            assertNull(fixture.workLock.tryBegin(LibraryWorkKind.BACKUP))
+            val done = fixture.awaitState(viewModel) {
+                it.items.size == 1 && !it.pasteImporting && !it.showPasteSheet && it.failures.isEmpty()
+            }
+            assertEquals("After Backup", done.items.single().title)
+            assertNull(fixture.workLock.owner.value)
+        }
+    }
+
+    @Test
+    fun fileImportHoldsTheSharedLockUntilItFinishes() {
+        LibraryTestFixture().use { fixture ->
+            val viewModel = fixture.viewModel()
+            val bytes = "Holding the shared lock during import.\n".repeat(80).toByteArray()
+            val uri = fixture.providerFile("Held Note.txt", bytes)
+
+            viewModel.importFiles(listOf(uri))
+            assertEquals(LibraryWorkKind.IMPORT, fixture.workLock.owner.value)
+            assertNull(fixture.workLock.tryBegin(LibraryWorkKind.BACKUP))
+
+            val done = fixture.awaitState(viewModel) {
+                it.items.size == 1 && !it.isImporting && !it.isCheckingDuplicates && it.failures.isEmpty()
+            }
+            assertEquals("Held Note", done.items.single().title)
+            assertNull(fixture.workLock.owner.value)
+        }
+    }
+
 }
