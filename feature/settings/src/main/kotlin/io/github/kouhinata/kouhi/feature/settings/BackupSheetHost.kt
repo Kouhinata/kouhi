@@ -75,10 +75,8 @@ fun BackupSheetHost(
 ) {
     val state by viewModel.state.collectAsState()
     val importRunning by viewModel.importRunning.collectAsState()
-    val current = state
-    if (current is BackupSheetState.Closed) return
-
-    val resources = LocalResources.current
+    // The pickers stay registered while the sheet is closed so Save and Restore work
+    // as soon as it opens; returning before remember would change composition state (F-05).
     // "*/*" keeps the suggested `.kouhibak` name instead of appending a MIME extension.
     val saveLauncher = rememberLauncherForActivityResult(
         ActivityResultContracts.CreateDocument("*/*"),
@@ -90,6 +88,10 @@ fun BackupSheetHost(
     ) { uri ->
         if (uri != null) viewModel.chooseRestoreFile(uri.toString())
     }
+    val current = state
+    if (current is BackupSheetState.Closed) return
+
+    val resources = LocalResources.current
     val busy = current.isBusy
     BackHandler(enabled = true) {
         if (!busy) viewModel.close()
