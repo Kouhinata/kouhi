@@ -21,6 +21,7 @@ include(
     ":core:database",
     ":core:design",
     ":core:documents",
+    ":core:model",
     ":core:player",
     ":core:repository",
     ":feature:library",
