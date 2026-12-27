@@ -134,8 +134,14 @@ private class InlineRun(var kind: TextBlockKind) {
     val spans = ArrayList<TextSpan>()
     val rubies = ArrayList<RubySpan>()
     val links = ArrayList<EpubPendingLink>()
+    val anchors = ArrayList<Pair<String, Int>>()
+    var pendingBlockBoundary = false
 
     fun isEmpty(): Boolean = text.isEmpty()
+
+    fun hasVisibleContent(): Boolean = text.any { ch ->
+        !isCollapsibleWhitespace(ch) && ch != HARD_BREAK && ch != PRESERVE_START && ch != PRESERVE_END
+    }
 
     fun append(value: String, style: InlineStyle) {
         if (value.isEmpty()) return
@@ -156,10 +162,96 @@ private class InlineRun(var kind: TextBlockKind) {
         spans.clear()
         rubies.clear()
         links.clear()
+        anchors.clear()
+        pendingBlockBoundary = false
     }
 }
 
 private val EPUB_SCHEME = Regex("^[A-Za-z][A-Za-z0-9+.-]*:")
+
+private const val HARD_BREAK = '\u000B'
+private const val PRESERVE_START = '\u000E'
+private const val PRESERVE_END = '\u000F'
+
+private fun isCollapsibleWhitespace(ch: Char): Boolean =
+    ch == ' ' || ch == '\t' || ch == '\n' || ch == '\r' || ch == '\u000C'
+
+private fun isCjkCodePoint(cp: Int): Boolean =
+    cp in 0x3001..0x303F ||
+        cp in 0x3040..0x30FF ||
+        cp in 0x3400..0x4DBF ||
+        cp in 0x4E00..0x9FFF ||
+        cp in 0xF900..0xFAFF ||
+        cp in 0xFF66..0xFF9F ||
+        cp in 0x20000..0x2FA1F ||
+        cp in 0x30000..0x323AF
+
+private data class CollapsedEpubText(val text: String, val map: IntArray) {
+    fun offset(rawOffset: Int): Int = map[rawOffset.coerceIn(0, map.lastIndex)]
+}
+
+/**
+ * Collapses browser-style whitespace outside preserved regions (owner decision 2026-12-28).
+ * The returned [CollapsedEpubText.map] gives the collapsed UTF-16 offset for every raw offset.
+ */
+private fun collapseEpubWhitespace(raw: CharSequence): CollapsedEpubText {
+    val out = StringBuilder(raw.length)
+    val map = IntArray(raw.length + 1)
+    var preserved = false
+    var index = 0
+    while (index < raw.length) {
+        map[index] = out.length
+        val ch = raw[index]
+        if (preserved) {
+            when (ch) {
+                PRESERVE_END -> preserved = false
+                HARD_BREAK -> out.append('\n')
+                else -> out.append(ch)
+            }
+            index++
+            continue
+        }
+        when {
+            ch == PRESERVE_START -> {
+                preserved = true
+                index++
+            }
+            ch == HARD_BREAK -> {
+                out.append('\n')
+                index++
+            }
+            isCollapsibleWhitespace(ch) -> {
+                var end = index + 1
+                var hasLineBreak = ch == '\n' || ch == '\r'
+                while (end < raw.length && isCollapsibleWhitespace(raw[end])) {
+                    if (raw[end] == '\n' || raw[end] == '\r') hasLineBreak = true
+                    end++
+                }
+                val before = out.length
+                val nextChar = if (end < raw.length) raw[end] else null
+                val drop = when {
+                    before == 0 || out[before - 1] == '\n' -> true
+                    nextChar == null || nextChar == HARD_BREAK ||
+                        nextChar == PRESERVE_START || nextChar == PRESERVE_END -> true
+                    hasLineBreak &&
+                        isCjkCodePoint(Character.codePointBefore(out, before)) &&
+                        isCjkCodePoint(Character.codePointAt(raw, end)) -> true
+                    else -> false
+                }
+                if (!drop) out.append(' ')
+                val after = out.length
+                for (rawIndex in index + 1..end) map[rawIndex] = after
+                index = end
+            }
+            else -> {
+                out.append(ch)
+                index++
+            }
+        }
+    }
+    map[raw.length] = out.length
+    return CollapsedEpubText(out.toString(), map)
+}
 
 /** Resolves a stored EPUB resource path, rejecting links outside the archive. */
 internal fun resolveEpubPath(baseDir: String, href: String): String? {
@@ -222,7 +314,7 @@ private class XhtmlWalker(
             }
             tag == "pre" -> {
                 flush(run)
-                emitInlineBlock(element, TextBlockKind.Code)
+                emitInlineBlock(element, TextBlockKind.Code, preserveWhitespace = true)
             }
             tag == "table" -> {
                 flush(run)
@@ -237,7 +329,7 @@ private class XhtmlWalker(
                 emitSvgImages(element)
             }
             tag == "hr" || tag == "audio" || tag == "video" -> flush(run)
-            tag == "br" -> if (!run.isEmpty()) run.append("\n", InlineStyle())
+            tag == "br" -> if (!run.isEmpty()) run.append(HARD_BREAK.toString(), InlineStyle())
             tag in CONTAINER_TAGS -> {
                 flush(run)
                 walkContainer(element, forcedKind)
@@ -246,10 +338,12 @@ private class XhtmlWalker(
         }
     }
 
-    private fun emitInlineBlock(element: Element, kind: TextBlockKind) {
+    private fun emitInlineBlock(element: Element, kind: TextBlockKind, preserveWhitespace: Boolean = false) {
         val run = InlineRun(kind)
         recordAnchor(element, blocks.size, 0)
+        if (preserveWhitespace) run.text.append(PRESERVE_START)
         appendChildren(element, run, InlineStyle())
+        if (preserveWhitespace) run.text.append(PRESERVE_END)
         flush(run)
     }
 
@@ -267,30 +361,44 @@ private class XhtmlWalker(
     private fun appendInlineElement(element: Element, run: InlineRun, style: InlineStyle) {
         val tag = element.localName().lowercase(Locale.ROOT)
         if (tag in IGNORED_TAGS) return
-        recordAnchor(element, blocks.size, run.text.length)
+        recordRunAnchor(element, run)
         when (tag) {
-            "br" -> run.append("\n", style)
+            "br" -> run.append(HARD_BREAK.toString(), style)
             "img" -> {
                 flush(run)
                 emitImage(element)
             }
             "ruby" -> appendRuby(element, run, style)
             "a" -> appendLink(element, run, style)
-            "b", "strong" -> appendChildren(element, run, style.copy(bold = true))
-            "i", "em", "cite", "var" -> appendChildren(element, run, style.copy(italic = true))
-            "u", "ins" -> appendChildren(element, run, style.copy(underline = true))
-            "s", "strike", "del" -> appendChildren(element, run, style.copy(strikethrough = true))
-            "sup" -> appendChildren(element, run, style.copy(superscript = true))
-            "sub" -> appendChildren(element, run, style.copy(subscript = true))
-            "code", "kbd", "samp", "tt" -> appendChildren(element, run, style.copy(code = true))
-            else -> appendChildren(element, run, style)
+            else -> {
+                val nextStyle = inlineStyleFor(tag, style)
+                appendChildren(element, run, nextStyle)
+            }
         }
     }
 
-    private fun appendLink(element: Element, run: InlineRun, style: InlineStyle) {
+    private fun inlineStyleFor(tag: String, style: InlineStyle): InlineStyle = when (tag) {
+        "b", "strong" -> style.copy(bold = true)
+        "i", "em", "cite", "var" -> style.copy(italic = true)
+        "u", "ins" -> style.copy(underline = true)
+        "s", "strike", "del" -> style.copy(strikethrough = true)
+        "sup" -> style.copy(superscript = true)
+        "sub" -> style.copy(subscript = true)
+        "code", "kbd", "samp", "tt" -> style.copy(code = true)
+        else -> style
+    }
+
+    private fun appendLink(
+        element: Element,
+        run: InlineRun,
+        style: InlineStyle,
+        appendKids: (Element, InlineRun, InlineStyle) -> Unit = { el, target, nextStyle ->
+            appendChildren(el, target, nextStyle)
+        },
+    ) {
         val href = element.attributeByLocalName("href")?.trim().orEmpty()
         if (href.isEmpty()) {
-            appendChildren(element, run, style)
+            appendKids(element, run, style)
             return
         }
         val role = when {
@@ -301,7 +409,7 @@ private class XhtmlWalker(
             else -> LinkRole.LINK
         }
         val start = run.text.length
-        appendChildren(element, run, style)
+        appendKids(element, run, style)
         val end = run.text.length
         if (end > start) {
             run.links += EpubPendingLink(start, end, href, role)
@@ -324,7 +432,7 @@ private class XhtmlWalker(
                         "rt" -> readings += el.textContent.orEmpty()
                         "rp" -> Unit
                         "rb" -> {
-                            recordAnchor(el, blocks.size, run.text.length)
+                            recordRunAnchor(el, run)
                             appendChildren(el, run, style)
                         }
                         else -> appendInlineElement(el, run, style)
@@ -335,67 +443,156 @@ private class XhtmlWalker(
         }
         val baseEnd = run.text.length
         if (baseEnd > baseStart) {
-            val reading = readings.joinToString("")
+            val reading = collapseEpubWhitespace(readings.joinToString("")).text
             if (reading.isNotEmpty()) run.rubies += RubySpan(baseStart, baseEnd, reading)
         }
     }
 
     private fun walkList(list: Element, ordered: Boolean, level: Int) {
         recordAnchor(list, blocks.size, 0)
+        val loose = InlineRun(TextBlockKind.ListItem(ordered, level))
         var child = list.firstChild
-        while (child != null) {
-            if (child.nodeType == Node.ELEMENT_NODE) {
-                val el = child as Element
-                if (el.localName().equals("li", ignoreCase = true)) {
-                    walkListItem(el, ordered, level)
-                } else if (el.localName().lowercase(Locale.ROOT) in CONTAINER_TAGS) {
-                    walkList(el, ordered, level)
-                }
-            }
-            child = child.nextSibling
-        }
-    }
-
-    private fun walkListItem(item: Element, ordered: Boolean, level: Int) {
-        val run = InlineRun(TextBlockKind.ListItem(ordered, level))
-        recordAnchor(item, blocks.size, 0)
-        var child = item.firstChild
         while (child != null) {
             when (child.nodeType) {
                 Node.TEXT_NODE, Node.CDATA_SECTION_NODE -> {
                     val value = child.nodeValue.orEmpty()
-                    if (!(run.isEmpty() && value.isBlank())) run.append(value, InlineStyle())
+                    if (!(loose.isEmpty() && value.isBlank())) {
+                        appendListText(loose, value, InlineStyle())
+                    }
                 }
                 Node.ELEMENT_NODE -> {
                     val el = child as Element
                     val tag = el.localName().lowercase(Locale.ROOT)
                     when {
+                        tag in IGNORED_TAGS -> Unit
+                        tag == "li" -> {
+                            flush(loose)
+                            walkListItem(el, ordered, level)
+                        }
                         tag == "ul" || tag == "ol" -> {
-                            flush(run)
+                            flush(loose)
                             walkList(el, ordered = tag == "ol", level = level + 1)
                         }
-                        tag == "img" -> {
-                            flush(run)
-                            emitImage(el)
+                        tag in CONTAINER_TAGS -> {
+                            flush(loose)
+                            walkList(el, ordered, level)
                         }
-                        tag == "table" -> {
-                            flush(run)
-                            emitTable(el)
-                        }
-                        tag == "br" -> run.append("\n", InlineStyle())
-                        tag in IGNORED_TAGS -> Unit
-                        tag in LIST_BLOCK_TAGS -> {
-                            if (!run.isEmpty()) run.append("\n", InlineStyle())
-                            recordAnchor(el, blocks.size, run.text.length)
-                            appendChildren(el, run, InlineStyle())
-                        }
-                        else -> appendInlineElement(el, run, InlineStyle())
+                        else -> appendListElement(el, loose, InlineStyle(), ordered, level)
                     }
                 }
             }
             child = child.nextSibling
         }
+        flush(loose)
+    }
+
+    private fun walkListItem(item: Element, ordered: Boolean, level: Int) {
+        val run = InlineRun(TextBlockKind.ListItem(ordered, level))
+        recordAnchor(item, blocks.size, 0)
+        appendListChildren(item, run, InlineStyle(), ordered, level)
         flush(run)
+    }
+
+    private fun appendListChildren(
+        element: Element,
+        run: InlineRun,
+        style: InlineStyle,
+        ordered: Boolean,
+        level: Int,
+    ) {
+        var child = element.firstChild
+        while (child != null) {
+            when (child.nodeType) {
+                Node.TEXT_NODE, Node.CDATA_SECTION_NODE -> {
+                    val value = child.nodeValue.orEmpty()
+                    if (!(run.isEmpty() && value.isBlank())) appendListText(run, value, style)
+                }
+                Node.ELEMENT_NODE -> appendListElement(child as Element, run, style, ordered, level)
+            }
+            child = child.nextSibling
+        }
+    }
+
+    private fun appendListText(run: InlineRun, value: String, style: InlineStyle) {
+        if (run.pendingBlockBoundary && value.any { !isCollapsibleWhitespace(it) }) {
+            startBlock(run, style)
+        }
+        run.append(value, style)
+    }
+
+    private fun startBlock(run: InlineRun, style: InlineStyle) {
+        if (run.pendingBlockBoundary) {
+            if (run.hasVisibleContent()) run.append(HARD_BREAK.toString(), style)
+            run.pendingBlockBoundary = false
+        }
+    }
+
+    private fun endBlock(run: InlineRun) {
+        if (run.hasVisibleContent()) run.pendingBlockBoundary = true
+    }
+
+    private fun appendListElement(
+        element: Element,
+        run: InlineRun,
+        style: InlineStyle,
+        ordered: Boolean,
+        level: Int,
+    ) {
+        val tag = element.localName().lowercase(Locale.ROOT)
+        if (tag in IGNORED_TAGS) return
+        when {
+            tag == "ul" || tag == "ol" -> {
+                flush(run)
+                walkList(element, ordered = tag == "ol", level = level + 1)
+            }
+            tag == "img" -> {
+                recordRunAnchor(element, run)
+                flush(run)
+                emitImage(element)
+            }
+            tag == "table" -> {
+                recordRunAnchor(element, run)
+                flush(run)
+                emitTable(element)
+            }
+            tag == "br" -> {
+                startBlock(run, style)
+                recordRunAnchor(element, run)
+                run.append(HARD_BREAK.toString(), style)
+            }
+            tag == "pre" -> {
+                startBlock(run, style)
+                recordRunAnchor(element, run)
+                run.text.append(PRESERVE_START)
+                appendChildren(element, run, style)
+                run.text.append(PRESERVE_END)
+                endBlock(run)
+            }
+            tag in BLOCK_TAGS -> {
+                startBlock(run, style)
+                recordRunAnchor(element, run)
+                appendListChildren(element, run, style, ordered, level)
+                endBlock(run)
+            }
+            tag == "ruby" -> {
+                startBlock(run, style)
+                recordRunAnchor(element, run)
+                appendRuby(element, run, style)
+            }
+            tag == "a" -> {
+                startBlock(run, style)
+                recordRunAnchor(element, run)
+                appendLink(element, run, style) { el, target, nextStyle ->
+                    appendListChildren(el, target, nextStyle, ordered, level)
+                }
+            }
+            else -> {
+                startBlock(run, style)
+                recordRunAnchor(element, run)
+                val nextStyle = inlineStyleFor(tag, style)
+                appendListChildren(element, run, nextStyle, ordered, level)
+            }
+        }
     }
 
     private fun emitImage(element: Element) {
@@ -467,19 +664,75 @@ private class XhtmlWalker(
     }
 
     private fun plainText(element: Element): String {
-        val out = StringBuilder()
-        fun append(node: Node) {
+        val raw = StringBuilder()
+        var pendingBoundary = false
+        fun hasVisible(): Boolean = raw.any { ch ->
+            !isCollapsibleWhitespace(ch) && ch != HARD_BREAK && ch != PRESERVE_START && ch != PRESERVE_END
+        }
+        fun startBlock() {
+            if (pendingBoundary) {
+                if (hasVisible()) raw.append(HARD_BREAK)
+                pendingBoundary = false
+            }
+        }
+        fun endBlock() {
+            if (hasVisible()) pendingBoundary = true
+        }
+        fun appendText(value: String) {
+            if (pendingBoundary && value.any { !isCollapsibleWhitespace(it) }) startBlock()
+            raw.append(value)
+        }
+        fun appendPreserved(node: Node) {
             when (node.nodeType) {
-                Node.TEXT_NODE, Node.CDATA_SECTION_NODE -> out.append(node.nodeValue.orEmpty())
+                Node.TEXT_NODE, Node.CDATA_SECTION_NODE -> raw.append(node.nodeValue.orEmpty())
                 Node.ELEMENT_NODE -> {
                     val el = node as Element
-                    when (val tag = el.localName().lowercase(Locale.ROOT)) {
-                        "br" -> out.append('\n')
-                        "script", "style", "rt", "rp", "img" -> Unit
+                    val tag = el.localName().lowercase(Locale.ROOT)
+                    if (tag in IGNORED_TAGS) return
+                    if (tag == "br") {
+                        raw.append(HARD_BREAK)
+                        return
+                    }
+                    var child = el.firstChild
+                    while (child != null) {
+                        appendPreserved(child)
+                        child = child.nextSibling
+                    }
+                }
+            }
+        }
+        fun appendNode(node: Node) {
+            when (node.nodeType) {
+                Node.TEXT_NODE, Node.CDATA_SECTION_NODE -> appendText(node.nodeValue.orEmpty())
+                Node.ELEMENT_NODE -> {
+                    val el = node as Element
+                    val tag = el.localName().lowercase(Locale.ROOT)
+                    if (tag in IGNORED_TAGS) return
+                    when {
+                        tag == "br" -> {
+                            if (pendingBoundary) startBlock()
+                            raw.append(HARD_BREAK)
+                        }
+                        tag == "pre" -> {
+                            startBlock()
+                            raw.append(PRESERVE_START)
+                            appendPreserved(el)
+                            raw.append(PRESERVE_END)
+                            endBlock()
+                        }
+                        tag in PLAIN_BLOCK_TAGS -> {
+                            startBlock()
+                            var child = el.firstChild
+                            while (child != null) {
+                                appendNode(child)
+                                child = child.nextSibling
+                            }
+                            endBlock()
+                        }
                         else -> {
                             var child = el.firstChild
                             while (child != null) {
-                                append(child)
+                                appendNode(child)
                                 child = child.nextSibling
                             }
                         }
@@ -489,35 +742,96 @@ private class XhtmlWalker(
         }
         var child = element.firstChild
         while (child != null) {
-            append(child)
+            appendNode(child)
             child = child.nextSibling
         }
-        return out.toString()
+        return collapseEpubWhitespace(raw).text
     }
 
     private fun flush(run: InlineRun) {
         if (run.text.isEmpty()) {
+            recordRunAnchors(run, blocks.size, 0)
             run.clear()
             return
         }
+        val collapsed = collapseEpubWhitespace(run.text)
+        val blockIndex = blocks.size
+        if (collapsed.text.isEmpty()) {
+            recordRunAnchors(run, blockIndex, 0)
+            run.clear()
+            return
+        }
+        val collapsedText = collapsed.text
+        fun mappedStart(rawOffset: Int): Int {
+            var offset = collapsed.offset(rawOffset)
+            while (offset < collapsedText.length && collapsedText[offset] == ' ') offset++
+            return offset
+        }
+        fun mappedEnd(rawOffset: Int, start: Int): Int {
+            var offset = collapsed.offset(rawOffset)
+            while (offset > start && collapsedText[offset - 1] == ' ') offset--
+            return offset
+        }
+        val mappedSpans = ArrayList<TextSpan>()
+        for (span in run.spans) {
+            val start = mappedStart(span.start)
+            val end = mappedEnd(span.end, start)
+            if (start >= end) continue
+            val last = mappedSpans.lastOrNull()
+            if (last != null && last.end == start && last.style == span.style) {
+                mappedSpans[mappedSpans.lastIndex] = last.copy(end = end)
+            } else {
+                mappedSpans += TextSpan(start, end, span.style)
+            }
+        }
+        val mappedLinks = ArrayList<EpubPendingLink>()
+        for (link in run.links) {
+            val start = mappedStart(link.start)
+            val end = mappedEnd(link.end, start)
+            if (end > start) mappedLinks += link.copy(start = start, end = end)
+        }
+        val mappedRubies = ArrayList<RubySpan>()
+        for (ruby in run.rubies) {
+            val start = mappedStart(ruby.start)
+            val end = mappedEnd(ruby.end, start)
+            if (end > start) mappedRubies += ruby.copy(start = start, end = end)
+        }
+        for ((id, rawOffset) in run.anchors) {
+            anchors.putIfAbsent(id, EpubAnchor(blockIndex, collapsed.offset(rawOffset)))
+        }
         val block = TextBlock(
-            text = run.text.toString(),
+            text = collapsed.text,
             kind = run.kind,
-            spans = run.spans.toList(),
+            spans = mappedSpans,
             links = emptyList(),
-            ruby = run.rubies.toList(),
+            ruby = mappedRubies,
         )
-        blocks += EpubParsedBlock(block, run.links.toList())
+        blocks += EpubParsedBlock(block, mappedLinks)
         run.clear()
     }
 
-    private fun recordAnchor(element: Element, blockIndex: Int, offset: Int) {
+    private fun recordRunAnchors(run: InlineRun, blockIndex: Int, offset: Int) {
+        for ((id, _) in run.anchors) anchors.putIfAbsent(id, EpubAnchor(blockIndex, offset))
+    }
+
+    private fun anchorIds(element: Element): List<String> {
+        val ids = ArrayList<String>(1)
         val id = element.attributeByLocalName("id")?.trim()
-        if (!id.isNullOrEmpty()) anchors.putIfAbsent(id, EpubAnchor(blockIndex, offset))
+        if (!id.isNullOrEmpty()) ids += id
         if (element.localName().equals("a", ignoreCase = true)) {
             val name = element.attributeByLocalName("name")?.trim()
-            if (!name.isNullOrEmpty()) anchors.putIfAbsent(name, EpubAnchor(blockIndex, offset))
+            if (!name.isNullOrEmpty()) ids += name
         }
+        return ids
+    }
+
+    private fun recordAnchor(element: Element, blockIndex: Int, offset: Int) {
+        for (id in anchorIds(element)) anchors.putIfAbsent(id, EpubAnchor(blockIndex, offset))
+    }
+
+    private fun recordRunAnchor(element: Element, run: InlineRun) {
+        val offset = run.text.length
+        for (id in anchorIds(element)) run.anchors += id to offset
     }
 
     private companion object {
@@ -526,6 +840,14 @@ private class XhtmlWalker(
             "nav", "hgroup", "details", "summary", "center", "figure", "figcaption", "dl", "dt", "dd",
             "fieldset", "form", "legend",
         )
-        val LIST_BLOCK_TAGS = setOf("p", "div", "section", "article", "blockquote", "pre", "figure", "figcaption")
+        val BLOCK_TAGS = setOf(
+            "p", "div", "section", "article", "blockquote", "pre", "figure", "figcaption",
+            "h1", "h2", "h3", "h4", "h5", "h6", "address",
+            "header", "footer", "main", "aside", "nav", "hgroup", "details", "summary", "center",
+            "dl", "dt", "dd", "fieldset", "form", "legend",
+        )
+        val PLAIN_BLOCK_TAGS = BLOCK_TAGS + setOf(
+            "ul", "ol", "li", "table", "thead", "tbody", "tfoot", "tr", "td", "th", "caption", "hr",
+        )
     }
 }

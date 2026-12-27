@@ -234,6 +234,20 @@ Keep API 26 as assumed; it is what the libraries already support and the extra t
 
 ---
 
+## EPUB whitespace · owner decision (2026-12-28)
+
+**Affects:** EPUB text blocks, table cells and captions (T-203 audit fix); TXT stays exact.
+
+Outside `<pre>`, EPUB text collapses whitespace like a browser:
+
+- Runs of spaces, tabs, CR, LF and FF become one space; collapsible whitespace is trimmed at block start and end and around `<br>`.
+- U+00A0 (no-break space) and U+3000 (ideographic space) stay unchanged and are not trimmed.
+- A source line break between two Japanese or Chinese characters is removed instead of becoming a space.
+- `<pre>` stays exact; TXT stays exact.
+- Spans, links, ruby spans and anchors use offsets into the collapsed text; table cells and captions follow the same rule.
+
+---
+
 ## Gap closure backlog · what Kouhi builds itself
 
 Owner request (2026-12-24): with option A chosen, close its loopholes with Kouhi's own code (Apache-2.0 unless noted) instead of adding a GPL/AGPL dependency. This is the hand-off list; each item lands in the phase or task named in the last column.

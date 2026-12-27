@@ -209,7 +209,7 @@ class EpubDocumentProviderTest {
         assertEquals(
             listOf(
                 "Chapter 1 — Café",
-                "  Two  spaces, italics, bold, under, struck, H2O and x2, code().  ",
+                "Two spaces, italics, bold, under, struck, H2O and x2, code().",
                 "Entities: “quoted” & <safe> \u00A0— 😀 and literal &nbsp;.",
                 "<raw> &nbsp; text",
                 "Quoted line.\nNext line.",
@@ -318,6 +318,143 @@ class EpubDocumentProviderTest {
         )
         assertTrue(doc.hasText)
         assertEquals(1f, doc.percent(DocumentPosition(doc.blocks.lastIndex, doc.textLength(doc.blocks.last()))), 0f)
+    }
+
+    // ---- T-203 audit fixes: whitespace, nested lists, block separation ---------------------
+
+    @Test
+    fun nestedListsKeepDirectNestedItemsAtDeeperLevel() {
+        val unordered = provider.open(
+            BytesSource(
+                "nested.epub",
+                zipBytes(minimalEntries(body = "<ul><li>a</li><ul><li>b</li></ul></ul>")),
+            ),
+        )
+        assertEquals(listOf("a", "b"), textOf(unordered))
+        assertEquals(
+            listOf(
+                TextBlockKind.ListItem(ordered = false, level = 0),
+                TextBlockKind.ListItem(ordered = false, level = 1),
+            ),
+            unordered.blocks.filterIsInstance<TextBlock>().map { it.kind },
+        )
+
+        val ordered = provider.open(
+            BytesSource(
+                "nested-ol.epub",
+                zipBytes(minimalEntries(body = "<ol><li>one</li><ol><li>two</li></ol></ol>")),
+            ),
+        )
+        assertEquals(listOf("one", "two"), textOf(ordered))
+        assertEquals(
+            listOf(
+                TextBlockKind.ListItem(ordered = true, level = 0),
+                TextBlockKind.ListItem(ordered = true, level = 1),
+            ),
+            ordered.blocks.filterIsInstance<TextBlock>().map { it.kind },
+        )
+    }
+
+    @Test
+    fun looseTextAndOtherElementsInsideListsAreNotDropped() {
+        val body = "<ul>loose text<li>a</li><span>item span</span>" +
+            "<div><p>wrapped one</p><p>wrapped two</p></div></ul>"
+        val doc = provider.open(BytesSource("loose.epub", zipBytes(minimalEntries(body = body))))
+        assertEquals(listOf("loose text", "a", "item span", "wrapped one\nwrapped two"), textOf(doc))
+    }
+
+    @Test
+    fun blockElementsInsideListItemsAndTableCellsSeparateWithLineBreaks() {
+        val body = "<ul>" +
+            "<li><blockquote><p>One</p><p>Two</p></blockquote></li>" +
+            "<li><div><p>Three</p><p>Four</p></div></li>" +
+            "<li><div><ul><li>Nested</li></ul></div></li>" +
+            "</ul>" +
+            "<table><caption><p>Cap One</p><p>Cap Two</p></caption>" +
+            "<tr><td><p>A</p><p>B</p></td><td><div><p>C</p><p>D</p></div></td></tr></table>"
+        val doc = provider.open(BytesSource("blocks.epub", zipBytes(minimalEntries(body = body))))
+        val texts = doc.blocks.filterIsInstance<TextBlock>()
+        assertEquals(
+            listOf(
+                "One\nTwo",
+                "Three\nFour",
+                "Nested",
+            ),
+            texts.map { it.text },
+        )
+        assertEquals(
+            listOf(
+                TextBlockKind.ListItem(ordered = false, level = 0),
+                TextBlockKind.ListItem(ordered = false, level = 0),
+                TextBlockKind.ListItem(ordered = false, level = 1),
+            ),
+            texts.map { it.kind },
+        )
+        val table = doc.blocks.filterIsInstance<TableBlock>().single()
+        assertEquals("Cap One\nCap Two", table.caption)
+        assertEquals(listOf(TableCell("A\nB"), TableCell("C\nD")), table.rows.single())
+    }
+
+    @Test
+    fun whitespaceCollapsesLikeBrowserOutsidePre() {
+        val body = "<p>The quick brown\n    fox jumps.</p>" +
+            "<div>Intro\n  <p>Body</p></div>" +
+            "<p>  trimmed  <br/>  next   line  </p>" +
+            "<p>\u00A0A\u3000\u3000B\u00A0</p>" +
+            "<p>日本\n語</p>" +
+            "<p>中文\n测试</p>" +
+            "<p>日 本</p>" +
+            "<p>日\n<em>本</em></p>" +
+            "<pre>  line one\n\tline  two  </pre>"
+        val doc = provider.open(BytesSource("space.epub", zipBytes(minimalEntries(body = body))))
+        assertEquals(
+            listOf(
+                "The quick brown fox jumps.",
+                "Intro",
+                "Body",
+                "trimmed\nnext line",
+                "\u00A0A\u3000\u3000B\u00A0",
+                "日本語",
+                "中文测试",
+                "日 本",
+                "日本",
+                "  line one\n\tline  two  ",
+            ),
+            textOf(doc),
+        )
+    }
+
+    @Test
+    fun collapsedOffsetsFollowSpansLinksRubiesAndAnchors() {
+        val body = "<p>  First   <em>brave</em>   <span id=\"anchor\">second</span>  </p>" +
+            "<p>  See   <a href=\"#anchor\">  the   link  </a>  and " +
+            "<ruby>漢<rt>かん</rt></ruby>   now.</p>"
+        val doc = provider.open(BytesSource("offsets.epub", zipBytes(minimalEntries(body = body))))
+        val first = doc.blocks[0] as TextBlock
+        assertEquals("First brave second", first.text)
+        assertEquals(
+            listOf(TextSpan(6, 11, InlineStyle(italic = true))),
+            first.spans,
+        )
+        val second = doc.blocks[1] as TextBlock
+        assertEquals("See the link and 漢 now.", second.text)
+        val link = second.links.single()
+        assertEquals("the link", second.text.substring(link.start, link.end))
+        assertEquals(LinkTarget.Position(DocumentPosition(0, 12)), link.target)
+        assertEquals(listOf(RubySpan(17, 18, "かん")), second.ruby)
+    }
+
+    @Test
+    fun tableCellsAndCaptionsCollapseWhitespace() {
+        val body = "<table><caption>  Captions   &amp; data  </caption>" +
+            "<tr><th>  Name  </th><td>  A\n  B  </td><td><pre>  keep\n  me  </pre></td></tr></table>"
+        val doc = provider.open(BytesSource("table-space.epub", zipBytes(minimalEntries(body = body))))
+        val table = doc.blocks.filterIsInstance<TableBlock>().single()
+        assertEquals("Captions & data", table.caption)
+        assertEquals(
+            listOf(TableCell("Name", header = true), TableCell("A B"), TableCell("  keep\n  me  ")),
+            table.rows.single(),
+        )
     }
 
     // ---- NCX contents and metadata defaults -------------------------------------------------
