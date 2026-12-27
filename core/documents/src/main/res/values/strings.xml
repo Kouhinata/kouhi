@@ -30,4 +30,23 @@
     <string name="import_failure_library_save">This file was read but could not be saved to the library.</string>
     <string name="import_failure_same_as_picked">Same content as “%1$s” in this import, so it was added once.</string>
     <string name="import_failure_duplicate_check">Kouhi could not check this against your library, so it was not added.</string>
+
+    <string name="document_failure_missing">This file could not be found. It may have been moved, deleted or is no longer available.</string>
+    <string name="document_failure_permission">Kouhi does not have permission to read this file.</string>
+    <string name="document_failure_unknown_no_extension">This file has no extension, so Kouhi cannot tell what kind of file it is.</string>
+    <string name="document_failure_unknown_extension">Kouhi does not support .%1$s files.</string>
+    <string name="document_failure_empty">This file is empty, so there is nothing to open.</string>
+    <string name="document_failure_empty_format">This %1$s file is empty, so there is nothing to open.</string>
+    <string name="document_failure_damaged">This %1$s file is damaged or cannot be read.</string>
+    <string name="document_failure_damaged_detail">This %1$s file is damaged or cannot be read (%2$s).</string>
+    <string name="document_failure_drm">This %1$s file is protected by DRM, so it cannot be opened.</string>
+    <string name="document_failure_password_required">This %1$s file is locked. Enter its password to open it.</string>
+    <string name="document_failure_wrong_password">The password for this %1$s file is wrong. Try again.</string>
+    <string name="document_failure_not_text">This %1$s file contains binary data, not readable text.</string>
+    <string name="document_failure_too_large">This %1$s file is too large to open safely.</string>
+    <string name="document_failure_out_of_memory">There was not enough memory to open this file.</string>
+    <string name="document_failure_out_of_memory_format">There was not enough memory to open this %1$s file.</string>
+    <string name="document_failure_unsupported_encoding">This %1$s file uses %2$s text, and Kouhi cannot read that encoding.</string>
+    <string name="document_failure_unreadable">This file could not be read.</string>
+    <string name="document_failure_unreadable_detail">This file could not be read (%1$s).</string>
 </resources>

@@ -1,0 +1,74 @@
+package io.github.kouhinata.kouhi.core.documents.provider
+
+import android.content.Context
+import android.net.Uri
+import android.provider.OpenableColumns
+import java.io.File
+import java.io.FileInputStream
+import java.io.FileNotFoundException
+import java.io.IOException
+import java.io.InputStream
+
+/**
+ * The bytes of a document plus the name that tells its format.
+ * Providers only open streams, so copied files and read-in-place locations open the same way.
+ */
+interface DocumentSource {
+    /** Name used to recognise the format, usually with its extension, e.g. "story.txt". */
+    val name: String
+
+    /** Size in bytes when the source can tell without reading it; null otherwise. */
+    fun sizeBytes(): Long?
+
+    /** Opens a fresh stream of the whole document. Blocking; call off the main thread. */
+    @Throws(IOException::class)
+    fun open(): InputStream
+}
+
+/** A document kept at a path on disk. */
+class FileDocumentSource(private val file: File, override val name: String = file.name) : DocumentSource {
+    override fun sizeBytes(): Long? = if (file.isFile) file.length() else null
+
+    override fun open(): InputStream {
+        if (file.isDirectory) throw IOException("The location is a folder, not a file.")
+        return FileInputStream(file)
+    }
+}
+
+/** A document read in place through a content URI (SAF folder import, FR-002). */
+internal class ContentUriDocumentSource(
+    context: Context,
+    private val uri: Uri,
+    override val name: String,
+) : DocumentSource {
+    private val resolver = (context.applicationContext ?: context).contentResolver
+
+    override fun sizeBytes(): Long? = try {
+        resolver.query(uri, arrayOf(OpenableColumns.SIZE), null, null, null)?.use { cursor ->
+            if (!cursor.moveToFirst()) return@use null
+            val column = cursor.getColumnIndex(OpenableColumns.SIZE)
+            if (column < 0 || cursor.isNull(column)) null else cursor.getLong(column)
+        }
+    } catch (_: Exception) {
+        null
+    }
+
+    override fun open(): InputStream =
+        resolver.openInputStream(uri) ?: throw FileNotFoundException("The document has no readable content.")
+}
+
+/** Resolves a stored item location (absolute path, file URI or content URI) into a source. */
+fun documentSource(context: Context, location: String, displayName: String? = null): DocumentSource {
+    val name = displayName?.trim()?.takeIf { it.isNotEmpty() }
+        ?: location.substringAfterLast('/').takeIf { it.isNotEmpty() }
+        ?: location
+    return when {
+        location.startsWith("content://") ->
+            ContentUriDocumentSource(context.applicationContext ?: context, Uri.parse(location), name)
+        location.startsWith("file://") -> {
+            val path = Uri.parse(location).path
+            if (path != null) FileDocumentSource(File(path), name) else FileDocumentSource(File(location), name)
+        }
+        else -> FileDocumentSource(File(location), name)
+    }
+}

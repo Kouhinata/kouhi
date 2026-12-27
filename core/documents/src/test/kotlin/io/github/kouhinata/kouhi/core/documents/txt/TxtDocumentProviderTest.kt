@@ -1,0 +1,203 @@
+package io.github.kouhinata.kouhi.core.documents.txt
+
+import io.github.kouhinata.kouhi.core.documents.provider.DocumentFailure
+import io.github.kouhinata.kouhi.core.documents.provider.DocumentProblemException
+import io.github.kouhinata.kouhi.core.documents.provider.DocumentSource
+import io.github.kouhinata.kouhi.core.documents.provider.FileDocumentSource
+import io.github.kouhinata.kouhi.core.model.Document
+import io.github.kouhinata.kouhi.core.model.DocumentContent
+import io.github.kouhinata.kouhi.core.model.DocumentMetadata
+import io.github.kouhinata.kouhi.core.model.TextBlock
+import io.github.kouhinata.kouhi.core.model.TextBlockKind
+import java.io.ByteArrayInputStream
+import java.io.File
+import java.io.FileNotFoundException
+import java.io.IOException
+import java.io.InputStream
+import java.nio.charset.Charset
+import java.util.UUID
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
+import org.junit.Assert.assertSame
+import org.junit.Assert.assertThrows
+import org.junit.Assert.assertTrue
+import org.junit.Test
+
+class TxtDocumentProviderTest {
+    private class BytesSource(
+        override val name: String,
+        private val bytes: ByteArray,
+        private val knownSize: Long? = bytes.size.toLong(),
+        private val onOpen: (() -> Unit)? = null,
+    ) : DocumentSource {
+        override fun sizeBytes(): Long? = knownSize
+        override fun open(): InputStream {
+            onOpen?.invoke()
+            return ByteArrayInputStream(bytes)
+        }
+    }
+
+    private val provider = TxtDocumentProvider()
+
+    private fun failure(source: DocumentSource, maxBytes: Long? = null): DocumentFailure {
+        val opener = if (maxBytes == null) provider else TxtDocumentProvider(maxBytes)
+        return assertThrows(DocumentProblemException::class.java) { opener.open(source) }.failure
+    }
+
+    private fun textOf(document: Document): String =
+        document.blocks.joinToString("") { (it as TextBlock).text }
+
+    @Test fun keepsOriginalTextExactly() {
+        val original = "  First line — café, «guillemets»!\r\nSecond\tline  \r\n\r\n\r\n  Third 😀 line.\n\nFourth\n"
+        val doc = provider.open(BytesSource("story.txt", original.toByteArray(Charsets.UTF_8)))
+        assertEquals(3, doc.blocks.size)
+        assertTrue(doc.blocks.all { it is TextBlock && it.kind == TextBlockKind.Paragraph })
+        assertEquals(original, textOf(doc))
+        assertEquals(
+            "  First line — café, «guillemets»!\r\nSecond\tline  \r\n\r\n\r\n",
+            (doc.blocks[0] as TextBlock).text,
+        )
+        assertEquals("  Third 😀 line.\n\n", (doc.blocks[1] as TextBlock).text)
+        assertEquals("Fourth\n", (doc.blocks[2] as TextBlock).text)
+        assertEquals(DocumentMetadata(), doc.metadata)
+        assertTrue(doc.contents.isEmpty())
+        assertSame(DocumentContent.None, doc.content)
+    }
+
+    @Test fun singleLineAndBlankOnlyTextsKeepEveryCharacter() {
+        val one = provider.open(BytesSource("one.txt", "one line".toByteArray(Charsets.UTF_8)))
+        assertEquals(1, one.blocks.size)
+        assertEquals("one line", textOf(one))
+
+        val blanks = provider.open(BytesSource("blanks.txt", "\n \n\n".toByteArray(Charsets.UTF_8)))
+        assertEquals(1, blanks.blocks.size)
+        assertEquals("\n \n\n", textOf(blanks))
+    }
+
+    @Test fun utf8BomIsDroppedAndTextStaysExact() {
+        val body = "héllo\r\nworld"
+        val bytes = byteArrayOf(0xEF.toByte(), 0xBB.toByte(), 0xBF.toByte()) + body.toByteArray(Charsets.UTF_8)
+        val doc = provider.open(BytesSource("bom.txt", bytes))
+        assertEquals(body, textOf(doc))
+    }
+
+    @Test fun utf16BomDecodesBothByteOrders() {
+        val text = "Line one\r\nLine two — café"
+        val le = byteArrayOf(0xFF.toByte(), 0xFE.toByte()) + text.toByteArray(Charsets.UTF_16LE)
+        val be = byteArrayOf(0xFE.toByte(), 0xFF.toByte()) + text.toByteArray(Charsets.UTF_16BE)
+        assertEquals(text, textOf(provider.open(BytesSource("le.txt", le))))
+        assertEquals(text, textOf(provider.open(BytesSource("be.txt", be))))
+    }
+
+    @Test fun legacyBytesFallBackToWindows1252() {
+        val text = "café — “quoted” 5€"
+        val bytes = text.toByteArray(Charset.forName("windows-1252"))
+        val doc = provider.open(BytesSource("legacy.txt", bytes))
+        assertEquals(text, textOf(doc))
+    }
+
+    @Test fun malformedBomTextIsDamagedWithTheReason() {
+        val utf8 = byteArrayOf(0xEF.toByte(), 0xBB.toByte(), 0xBF.toByte(), 0xFF.toByte())
+        assertEquals(DocumentFailure.Damaged("TXT", "invalid UTF-8 text"), failure(BytesSource("bad.txt", utf8)))
+        val utf16 = byteArrayOf(0xFF.toByte(), 0xFE.toByte(), 0x41)
+        assertEquals(DocumentFailure.Damaged("TXT", "invalid UTF-16LE text"), failure(BytesSource("bad16.txt", utf16)))
+        val utf16be = byteArrayOf(0xFE.toByte(), 0xFF.toByte(), 0x41)
+        assertEquals(DocumentFailure.Damaged("TXT", "invalid UTF-16BE text"), failure(BytesSource("bad16be.txt", utf16be)))
+    }
+
+    @Test fun utf32BomIsReportedAsUnsupportedEncoding() {
+        assertEquals(
+            DocumentFailure.UnsupportedEncoding("TXT", "UTF-32"),
+            failure(BytesSource("le32.txt", byteArrayOf(0xFF.toByte(), 0xFE.toByte(), 0, 0))),
+        )
+        assertEquals(
+            DocumentFailure.UnsupportedEncoding("TXT", "UTF-32"),
+            failure(BytesSource("be32.txt", byteArrayOf(0, 0, 0xFE.toByte(), 0xFF.toByte()))),
+        )
+    }
+
+    @Test fun binaryFilesAreRejected() {
+        val png = byteArrayOf(0x89.toByte(), 0x50, 0x4E, 0x47, 0x0D, 0x0A, 0x1A, 0x0A, 0, 0, 0, 0x0D)
+        assertEquals(DocumentFailure.NotText("TXT"), failure(BytesSource("fake.txt", png)))
+        val bomWithNul = byteArrayOf(0xEF.toByte(), 0xBB.toByte(), 0xBF.toByte(), 0x41, 0, 0x42)
+        assertEquals(DocumentFailure.NotText("TXT"), failure(BytesSource("nul.txt", bomWithNul)))
+    }
+
+    @Test fun emptyFilesAreReported() {
+        var opened = false
+        val empty = BytesSource("empty.txt", ByteArray(0), knownSize = 0L, onOpen = { opened = true })
+        assertEquals(DocumentFailure.EmptyFile("TXT"), failure(empty))
+        assertFalse(opened)
+        val bomOnly = byteArrayOf(0xEF.toByte(), 0xBB.toByte(), 0xBF.toByte())
+        assertEquals(DocumentFailure.EmptyFile("TXT"), failure(BytesSource("bom.txt", bomOnly)))
+        assertEquals(DocumentFailure.EmptyFile("TXT"), failure(BytesSource("unknown.txt", ByteArray(0), knownSize = null)))
+    }
+
+    @Test fun oversizeFilesStopWithTooLarge() {
+        var opened = false
+        val known = BytesSource("big.txt", ByteArray(0), knownSize = 5L, onOpen = { opened = true })
+        assertEquals(DocumentFailure.TooLarge("TXT"), failure(known, maxBytes = 4))
+        assertFalse(opened)
+        val unknown = BytesSource("big2.txt", "12345".toByteArray(), knownSize = null)
+        assertEquals(DocumentFailure.TooLarge("TXT"), failure(unknown, maxBytes = 4))
+        val exact = TxtDocumentProvider(4).open(BytesSource("exact.txt", "1234".toByteArray(), knownSize = null))
+        assertEquals("1234", textOf(exact))
+    }
+
+    @Test fun sourceFailuresBecomePlainReasons() {
+        val missing = object : DocumentSource {
+            override val name = "gone.txt"
+            override fun sizeBytes(): Long? = null
+            override fun open(): InputStream = throw FileNotFoundException("gone")
+        }
+        assertEquals(DocumentFailure.MissingFile, failure(missing))
+
+        val denied = object : DocumentSource {
+            override val name = "locked.txt"
+            override fun sizeBytes(): Long? = null
+            override fun open(): InputStream = throw SecurityException("no access")
+        }
+        assertEquals(DocumentFailure.PermissionDenied, failure(denied))
+
+        val broken = object : DocumentSource {
+            override val name = "broken.txt"
+            override fun sizeBytes(): Long? = null
+            override fun open(): InputStream = throw IOException("disk went away")
+        }
+        assertEquals(DocumentFailure.Unreadable("disk went away"), failure(broken))
+
+        val outOfMemory = object : DocumentSource {
+            override val name = "huge.txt"
+            override fun sizeBytes(): Long? = null
+            override fun open(): InputStream = throw OutOfMemoryError("no memory")
+        }
+        assertEquals(DocumentFailure.OutOfMemory("TXT"), failure(outOfMemory))
+    }
+
+    @Test fun filesOnDiskOpenAndMissingPathsSaySo() {
+        val file = File(System.getProperty("java.io.tmpdir"), "kouhi-txt-${UUID.randomUUID()}.txt")
+        try {
+            file.writeText("From disk\n\nSecond", Charsets.UTF_8)
+            val doc = provider.open(FileDocumentSource(file, "disk.txt"))
+            assertEquals("From disk\n\nSecond", textOf(doc))
+
+            val missing = File(file.parentFile, "missing-${UUID.randomUUID()}.txt")
+            assertEquals(DocumentFailure.MissingFile, failure(FileDocumentSource(missing, "missing.txt")))
+        } finally {
+            file.delete()
+        }
+    }
+
+    @Test fun foldersAreNotReadAsTextFiles() {
+        val dir = File(System.getProperty("java.io.tmpdir"), "kouhi-txt-dir-${UUID.randomUUID()}")
+        assertTrue(dir.mkdirs())
+        try {
+            assertEquals(
+                DocumentFailure.Unreadable("The location is a folder, not a file."),
+                failure(FileDocumentSource(dir, "folder.txt")),
+            )
+        } finally {
+            dir.delete()
+        }
+    }
+}
