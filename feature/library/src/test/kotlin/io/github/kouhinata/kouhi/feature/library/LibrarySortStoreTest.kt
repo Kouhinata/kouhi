@@ -4,6 +4,7 @@ import android.content.SharedPreferences
 import java.lang.reflect.Proxy
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
+import org.junit.Assert.assertTrue
 import org.junit.Test
 
 class LibrarySortStoreTest {
@@ -70,9 +71,47 @@ class LibrarySortStoreTest {
         assertFalse(restored.showFilterSheet)
     }
 
+    @Test
+    fun observeReportsExternalSortChangesUntilClosed() {
+        val fake = FakePreferences()
+        val store = SharedPreferencesSortStore(fake.shared)
+        val seen = mutableListOf<LibrarySort>()
+        val subscription = store.observe { seen += it }
+
+        // Settings or a restore writes the same preferences through another instance.
+        SharedPreferencesSortStore(fake.shared).save(LibrarySort.TITLE_DESC)
+        assertEquals(listOf(LibrarySort.TITLE_DESC), seen)
+
+        fake.shared.edit().putString("unrelated", "ignored").apply()
+        fake.shared.edit().putString(SharedPreferencesSortStore.KEY_SORT, LibrarySort.TITLE_DESC.storedValue).apply()
+        assertEquals(listOf(LibrarySort.TITLE_DESC), seen)
+
+        fake.shared.edit().putString(SharedPreferencesSortStore.KEY_SORT, "bogus").apply()
+        assertEquals(listOf(LibrarySort.TITLE_DESC, LibrarySort.RECENTLY_ADDED), seen)
+
+        subscription.close()
+        fake.shared.edit().putString(SharedPreferencesSortStore.KEY_SORT, LibrarySort.AUTHOR_ASC.storedValue).apply()
+        assertEquals(listOf(LibrarySort.TITLE_DESC, LibrarySort.RECENTLY_ADDED), seen)
+    }
+
+    @Test
+    fun storedSortUpdatesStateWithoutTouchingSearchFiltersOrAnOpenSortSheet() {
+        val opened = LibraryUiState(sort = LibrarySort.TITLE_ASC)
+            .withSearchQuery("glass")
+            .copy(filter = LibraryFilter(kind = LibraryKind.BOOK), showSortSheet = true)
+
+        assertTrue(opened.withStoredSort(LibrarySort.TITLE_ASC) === opened)
+        val changed = opened.withStoredSort(LibrarySort.AUTHOR_ASC)
+        assertEquals(LibrarySort.AUTHOR_ASC, changed.sort)
+        assertEquals("glass", changed.searchQuery)
+        assertEquals(LibraryFilter(kind = LibraryKind.BOOK), changed.filter)
+        assertTrue(changed.showSortSheet)
+    }
+
     /** In-memory SharedPreferences backed by dynamic proxies so the real store can be unit-tested. */
     private class FakePreferences {
         val values = mutableMapOf<String, Any?>()
+        private val listeners = mutableListOf<SharedPreferences.OnSharedPreferenceChangeListener>()
 
         val shared: SharedPreferences = Proxy.newProxyInstance(
             SharedPreferences::class.java.classLoader,
@@ -82,10 +121,28 @@ class LibrarySortStoreTest {
                 "getString" -> values[args[0] as String] as String? ?: args[1]
                 "contains" -> values.containsKey(args[0] as String)
                 "edit" -> newEditor()
+                "registerOnSharedPreferenceChangeListener" -> {
+                    listeners += args[0] as SharedPreferences.OnSharedPreferenceChangeListener
+                    Unit
+                }
+                "unregisterOnSharedPreferenceChangeListener" -> {
+                    listeners -= args[0] as SharedPreferences.OnSharedPreferenceChangeListener
+                    Unit
+                }
                 "toString" -> "FakePreferences"
                 else -> throw UnsupportedOperationException("SharedPreferences.${method.name}")
             }
         } as SharedPreferences
+
+        private fun applyPending(pending: Map<String, Any?>) {
+            for ((key, value) in pending) {
+                if (values[key] == value) continue
+                if (value == null) values.remove(key) else values[key] = value
+                for (listener in listeners.toList()) {
+                    listener.onSharedPreferenceChanged(shared, key)
+                }
+            }
+        }
 
         private fun newEditor(): SharedPreferences.Editor {
             val pending = mutableMapOf<String, Any?>()
@@ -100,18 +157,15 @@ class LibrarySortStoreTest {
                         holder[0]
                     }
                     "remove" -> {
-                        values.remove(args[0] as String)
-                        pending.remove(args[0] as String)
+                        pending[args[0] as String] = null
                         holder[0]
                     }
                     "apply" -> {
-                        values.putAll(pending)
-                        pending.clear()
+                        applyPending(pending)
                         null
                     }
                     "commit" -> {
-                        values.putAll(pending)
-                        pending.clear()
+                        applyPending(pending)
                         true
                     }
                     "toString" -> "FakeEditor"

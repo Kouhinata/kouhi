@@ -1104,6 +1104,10 @@ data class LibraryUiState(
     fun withBackupRunning(running: Boolean): LibraryUiState =
         if (backupRunning == running) this else copy(backupRunning = running)
 
+    /** Applies a sort order changed elsewhere (such as a restore) without closing sheets or clearing search (F-04). */
+    fun withStoredSort(sort: LibrarySort): LibraryUiState =
+        if (this.sort == sort) this else copy(sort = sort)
+
     fun dismissFailures(): LibraryUiState = copy(failures = emptyList())
 
     fun dismissUngrouped(): LibraryUiState = copy(ungrouped = emptyList())

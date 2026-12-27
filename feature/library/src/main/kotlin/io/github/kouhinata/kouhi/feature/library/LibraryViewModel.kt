@@ -63,6 +63,9 @@ class LibraryViewModel @Inject constructor(
 ) : ViewModel() {
     private val _state = MutableStateFlow(LibraryUiState(sort = sortStore.load()))
     val state: StateFlow<LibraryUiState> = _state.asStateFlow()
+    private val sortSubscription = sortStore.observe { sort ->
+        _state.update { it.withStoredSort(sort) }
+    }
     private val importQueue = Mutex()
     private var pendingDuplicateChoice: CompletableDeferred<DuplicateChoice>? = null
     private var folderJob: Job? = null
@@ -1040,6 +1043,11 @@ class LibraryViewModel @Inject constructor(
             } catch (_: Exception) {
             }
         }
+    }
+
+    override fun onCleared() {
+        sortSubscription.close()
+        super.onCleared()
     }
 
     private fun folderLabel(treeUri: Uri): String {
