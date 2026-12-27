@@ -5,7 +5,9 @@ import androidx.compose.ui.text.font.FontStyle
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.BaselineShift
 import androidx.compose.ui.text.style.TextDecoration
+import androidx.compose.ui.unit.em
 import io.github.kouhinata.kouhi.core.model.InlineStyle
+import io.github.kouhinata.kouhi.core.model.RubySpan
 import io.github.kouhinata.kouhi.core.model.TextBlock
 import io.github.kouhinata.kouhi.core.model.TextSpan
 import org.junit.Assert.assertEquals
@@ -102,5 +104,88 @@ class ReaderTextTest {
     fun codeUsesMonospace() {
         val style = InlineStyle(code = true).toSpanStyle()
         assertEquals(FontFamily.Monospace, style?.fontFamily)
+    }
+
+    @Test
+    fun rubyReadingFollowsItsBaseAndKeepsOriginalCharacters() {
+        val annotated = readerAnnotatedText(
+            TextBlock(
+                text = "Ruby 漢 done.",
+                ruby = listOf(RubySpan(start = 5, end = 6, text = "かん")),
+            ),
+        )
+
+        assertEquals("Ruby 漢(かん) done.", annotated.text)
+        val reading = annotated.spanStyles.single()
+        assertEquals(6, reading.start)
+        assertEquals(10, reading.end)
+        assertEquals(0.75.em, reading.item.fontSize)
+    }
+
+    @Test
+    fun rubyInsertionShiftsExistingStyleRanges() {
+        val annotated = readerAnnotatedText(
+            TextBlock(
+                text = "Ruby 漢 done.",
+                spans = listOf(
+                    TextSpan(start = 0, end = 4, style = InlineStyle(bold = true)),
+                    TextSpan(start = 5, end = 6, style = InlineStyle(underline = true)),
+                    TextSpan(start = 6, end = 11, style = InlineStyle(italic = true)),
+                ),
+                ruby = listOf(RubySpan(start = 5, end = 6, text = "かん")),
+            ),
+        )
+
+        assertEquals("Ruby 漢(かん) done.", annotated.text)
+        val byStyle = annotated.spanStyles.associateBy { it.start }
+        assertEquals(4, byStyle.getValue(0).end)
+        assertEquals(FontWeight.Bold, byStyle.getValue(0).item.fontWeight)
+        assertEquals(5, byStyle.getValue(5).start)
+        assertEquals(6, byStyle.getValue(5).end)
+        assertEquals(TextDecoration.Underline, byStyle.getValue(5).item.textDecoration)
+        assertEquals(10, byStyle.getValue(10).start)
+        assertEquals(15, byStyle.getValue(10).end)
+        assertEquals(FontStyle.Italic, byStyle.getValue(10).item.fontStyle)
+    }
+
+    @Test
+    fun multipleRubiesStayInOrderAndStartAtBaseEndMovesAfterReading() {
+        val annotated = readerAnnotatedText(
+            TextBlock(
+                text = "漢字abc",
+                spans = listOf(TextSpan(start = 1, end = 2, style = InlineStyle(bold = true))),
+                ruby = listOf(
+                    RubySpan(start = 0, end = 1, text = "かん"),
+                    RubySpan(start = 1, end = 2, text = "じ"),
+                ),
+            ),
+        )
+
+        assertEquals("漢(かん)字(じ)abc", annotated.text)
+        val bold = annotated.spanStyles.single { it.item.fontWeight == FontWeight.Bold }
+        assertEquals(5, bold.start)
+        assertEquals(6, bold.end)
+        assertEquals("字", annotated.text.substring(bold.start, bold.end))
+    }
+
+    @Test
+    fun invalidOrOverlappingRubySpansAreDroppedWithoutTouchingText() {
+        val text = "abc"
+        val annotated = readerAnnotatedText(
+            TextBlock(
+                text = text,
+                ruby = listOf(
+                    RubySpan(start = 2, end = 1, text = "x"),
+                    RubySpan(start = -2, end = 0, text = "x"),
+                    RubySpan(start = 3, end = 5, text = "x"),
+                    RubySpan(start = 0, end = 1, text = ""),
+                    RubySpan(start = 0, end = 2, text = "one"),
+                    RubySpan(start = 1, end = 3, text = "overlap"),
+                ),
+            ),
+        )
+
+        assertEquals("ab(one)c", annotated.text)
+        assertEquals(1, annotated.spanStyles.size)
     }
 }
