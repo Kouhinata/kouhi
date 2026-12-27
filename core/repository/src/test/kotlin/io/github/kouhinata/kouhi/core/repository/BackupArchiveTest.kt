@@ -7,6 +7,7 @@ import java.io.IOException
 import java.io.OutputStream
 import java.time.Instant
 import java.time.ZoneOffset
+import java.util.zip.ZipException
 import org.junit.After
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
@@ -282,6 +283,42 @@ class BackupArchiveTest {
         assertRejected(zipEntries(bad), File(root("s"), "s")) { error ->
             assertEquals("notes.txt", (error as BackupValidationException.UnknownEntry).path)
         }
+    }
+
+    @Test
+    fun zipOfUnrelatedFilesWithoutManifestIsNotABackup() {
+        val entries = linkedMapOf("notes.txt" to "hello".toByteArray())
+        assertRejected(zipEntries(entries), File(root("s1"), "s")) { error ->
+            assertTrue(error is BackupValidationException.NotKouhiBackup)
+            assertEquals(
+                NotBackupReason.NO_MANIFEST,
+                (error as BackupValidationException.NotKouhiBackup).reason,
+            )
+        }
+        val mixed = linkedMapOf(
+            "readme.md" to "intro".toByteArray(),
+            "docs/" to ByteArray(0),
+            "docs/notes.txt" to "hello".toByteArray(),
+        )
+        assertRejected(zipEntries(mixed), File(root("s2"), "s")) { error ->
+            assertTrue(error is BackupValidationException.NotKouhiBackup)
+            assertEquals(
+                NotBackupReason.NO_MANIFEST,
+                (error as BackupValidationException.NotKouhiBackup).reason,
+            )
+        }
+    }
+
+    @Test
+    fun androidZipTraversalRejectionMapsToUnsafePath() {
+        for (path in listOf("../library.db", "/data/evil", "C:\\evil.db")) {
+            val mapped = zipReadFailure(ZipException("Invalid zip entry path: $path"))
+            assertEquals(path, (mapped as BackupValidationException.UnsafePath).path)
+        }
+        val damaged = zipReadFailure(ZipException())
+        assertEquals("the ZIP archive is damaged.", (damaged as BackupValidationException.Damaged).systemDetail)
+        val io = zipReadFailure(IOException("stream broke"))
+        assertEquals("stream broke", (io as BackupValidationException.Damaged).systemDetail)
     }
 
     @Test

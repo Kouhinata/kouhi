@@ -74,30 +74,46 @@ object BackupArchiveReader {
         val counting = CountingInputStream(input)
         val rawEntries = LinkedHashMap<String, RawEntry>()
         val seen = HashSet<String>()
+        var firstEntryRejection: BackupValidationException? = null
+        var entryCount = 0
         var index = 0
         val zip = ZipInputStream(counting)
         try {
             while (true) {
                 val entry = try {
                     zip.nextEntry
-                } catch (error: ZipException) {
-                    throw BackupValidationException.Damaged(
-                        error.localizedMessage ?: "the ZIP archive is damaged.",
-                        error,
-                    )
                 } catch (error: IOException) {
-                    throw BackupValidationException.Damaged(
-                        error.localizedMessage ?: error.javaClass.simpleName,
-                        error,
-                    )
+                    throw zipReadFailure(error)
                 } ?: break
-                val path = entry.name ?: ""
-                val kind = archiveEntryKind(path)
-                if (!seen.add(path)) throw BackupValidationException.DuplicateEntry(path)
-                if (seen.size > MAX_ENTRIES) {
+                entryCount++
+                if (entryCount > MAX_ENTRIES) {
                     throw BackupValidationException.Damaged("the archive has too many entries.")
                 }
-                if (entry.isDirectory) throw BackupValidationException.UnsafePath(path)
+                val path = entry.name ?: ""
+                // A ZIP that is not a Kouhi backup often holds arbitrary files. Read on
+                // so a missing manifest is reported before any refused entry name, and
+                // never write a refused entry to staging.
+                val kind = try {
+                    archiveEntryKind(path)
+                } catch (error: BackupValidationException) {
+                    if (firstEntryRejection == null) firstEntryRejection = error
+                    drainEntry(zip)
+                    continue
+                }
+                if (entry.isDirectory) {
+                    if (firstEntryRejection == null) {
+                        firstEntryRejection = BackupValidationException.UnsafePath(path)
+                    }
+                    drainEntry(zip)
+                    continue
+                }
+                if (!seen.add(path)) {
+                    if (firstEntryRejection == null) {
+                        firstEntryRejection = BackupValidationException.DuplicateEntry(path)
+                    }
+                    drainEntry(zip)
+                    continue
+                }
                 val maxBytes = when (kind) {
                     ArchiveEntryKind.MANIFEST -> MAX_MANIFEST_BYTES
                     ArchiveEntryKind.DATA -> MAX_DATA_BYTES
@@ -120,16 +136,8 @@ object BackupArchiveReader {
                     while (true) {
                         val read = try {
                             zip.read(buffer)
-                        } catch (error: ZipException) {
-                            throw BackupValidationException.Damaged(
-                                error.localizedMessage ?: "the ZIP archive is damaged.",
-                                error,
-                            )
                         } catch (error: IOException) {
-                            throw BackupValidationException.Damaged(
-                                error.localizedMessage ?: error.javaClass.simpleName,
-                                error,
-                            )
+                            throw zipReadFailure(error)
                         }
                         if (read < 0) break
                         if (read == 0) continue
@@ -152,10 +160,7 @@ object BackupArchiveReader {
                     try {
                         zip.closeEntry()
                     } catch (error: IOException) {
-                        throw BackupValidationException.Damaged(
-                            error.localizedMessage ?: "the ZIP archive is damaged.",
-                            error,
-                        )
+                        throw zipReadFailure(error)
                     }
                     try {
                         output.close()
@@ -201,6 +206,7 @@ object BackupArchiveReader {
         val archiveSize = counting.count
         val manifestRaw = rawEntries["manifest"]
             ?: throw BackupValidationException.NotKouhiBackup(NotBackupReason.NO_MANIFEST)
+        firstEntryRejection?.let { throw it }
         rawEntries["data"]
             ?: throw BackupValidationException.NotKouhiBackup(NotBackupReason.NO_DATA)
         val manifestText = decodeUtf8Strict(
@@ -257,6 +263,19 @@ object BackupArchiveReader {
         )
     }
 
+    private fun drainEntry(zip: ZipInputStream) {
+        val buffer = ByteArray(BUFFER_SIZE)
+        try {
+            while (true) {
+                val read = zip.read(buffer)
+                if (read < 0) break
+            }
+            zip.closeEntry()
+        } catch (error: IOException) {
+            throw zipReadFailure(error)
+        }
+    }
+
     private fun decodeUtf8Strict(file: File, failure: BackupValidationException): String {
         val bytes = try {
             file.readBytes()
@@ -285,6 +304,25 @@ object BackupArchiveReader {
         } catch (_: Exception) {
         }
     }
+}
+
+/**
+ * Android 16's ZipInputStream rejects traversal names with a ZipException before we
+ * see the entry; map that to the same unsafe-path refusal as our own check (T-109).
+ */
+private const val INVALID_ZIP_ENTRY_PATH_PREFIX = "Invalid zip entry path: "
+
+internal fun zipReadFailure(error: IOException): BackupValidationException {
+    val detail = error.localizedMessage
+    if (detail != null && detail.startsWith(INVALID_ZIP_ENTRY_PATH_PREFIX)) {
+        return BackupValidationException.UnsafePath(
+            detail.removePrefix(INVALID_ZIP_ENTRY_PATH_PREFIX),
+        )
+    }
+    return BackupValidationException.Damaged(
+        detail ?: if (error is ZipException) "the ZIP archive is damaged." else error.javaClass.simpleName,
+        error,
+    )
 }
 
 internal class CountingInputStream(private val input: InputStream) : InputStream() {
