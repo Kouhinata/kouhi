@@ -86,13 +86,23 @@ class DocumentTest {
         assertEquals(1f, oneChar.percent(DocumentPosition(0, 1)), 0f)
     }
 
-    @Test fun imageOnlyDocumentsAdvanceByPage() {
+    @Test fun imageOnlyDocumentsCountEachPageAndReachTheEnd() {
         val comic = Document(blocks = List(4) { ImageBlock(ImageSource.Resource(DocumentResource("$it.png", "image/png"))) })
-        assertEquals(0f, comic.percent(DocumentPosition(0, 0)), 0f)
-        assertEquals(0.25f, comic.percent(DocumentPosition(1, 0)), 0f)
-        assertEquals(0.5f, comic.percent(DocumentPosition(2, 99)), 0f)
-        assertEquals(0.75f, comic.percent(DocumentPosition(3, 0)), 0f)
+        assertEquals(0.25f, comic.percent(DocumentPosition(0, 0)), 0f)
+        assertEquals(0.5f, comic.percent(DocumentPosition(1, 0)), 0f)
+        assertEquals(0.75f, comic.percent(DocumentPosition(2, 99)), 0f)
+        assertEquals(1f, comic.percent(DocumentPosition(3, 0)), 0f)
+        val single = Document(blocks = listOf(ImageBlock(ImageSource.Page(0))))
+        assertEquals(1f, single.percent(DocumentPosition(0, 0)), 0f)
         assertEquals(0f, Document().percent(DocumentPosition(0, 0)), 0f)
+    }
+
+    @Test fun documentsEndingInAnImageReachOneAtThatImage() {
+        val mixed = Document(blocks = listOf(TextBlock("abcd"), ImageBlock(ImageSource.Page(0))))
+        assertEquals(0f, mixed.percent(DocumentPosition(0, 0)), 0f)
+        assertEquals(0.4f, mixed.percent(DocumentPosition(0, 2)), 0f)
+        assertEquals(0.8f, mixed.percent(DocumentPosition(0, 4)), 0f)
+        assertEquals(1f, mixed.percent(DocumentPosition(1, 0)), 0f)
     }
 
     @Test fun rectsComeFromTheSharedTextLayer() {
@@ -184,7 +194,7 @@ class DocumentTest {
     @Test fun plainDocumentsHaveNoResources() {
         val doc = Document(blocks = listOf(TextBlock("plain")))
         assertSame(DocumentContent.None, doc.content)
-        assertEquals("This document has no stored resources", assertThrows(IOException::class.java) { doc.content.openResource("any") }.message)
-        assertEquals("Page images are not available in this document", assertThrows(IOException::class.java) { doc.content.renderPage(0, 10) }.message)
+        assertEquals("Document has no stored resources", assertThrows(IOException::class.java) { doc.content.openResource("any") }.message)
+        assertEquals("Document does not support page images", assertThrows(IOException::class.java) { doc.content.renderPage(0, 10) }.message)
     }
 }

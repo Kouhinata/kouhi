@@ -56,7 +56,8 @@ data class Document(
 
     /**
      * How far through the document [position] is, from 0 to 1 for the progress bar and resume (FR-014).
-     * Text counts by characters; an image or media block counts as one unit when it has no text.
+     * Text counts by characters; an image or media block counts as one unit,
+     * and its only position is the whole page so the last page reaches 1.
      */
     fun percent(position: DocumentPosition): Float {
         if (blocks.isEmpty()) return 0f
@@ -70,7 +71,7 @@ data class Document(
         }
         if (total <= 0L) return 0f
         val length = textLength(blocks[place.block])
-        val within = if (length > 0) minOf(place.offset, length) else 0
+        val within = if (length > 0) minOf(place.offset, length).toLong() else 1L
         return (before + within).toFloat() / total.toFloat()
     }
 
