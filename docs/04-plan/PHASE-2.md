@@ -5,7 +5,7 @@ Read first: `docs/02-design/SCREENS.md` (Reading), `docs/03-technical/FORMATS.md
 | Done | ID | Task | Folders | Proof |
 | --- | --- | --- | --- | --- |
 | [x] | T-201 | Document model | core/documents, core/model | Test |
-| [ ] | T-202 | Reading layout + TXT (FR-010). Adds Open to library rows, Select mode and details | feature/reader, core/reader, feature/library, feature/detail | Antigem |
+| [x] | T-202 | Reading layout + TXT (FR-010). Adds Open to library rows, Select mode and details | feature/reader, core/reader, feature/library, feature/detail | Antigem |
 | [ ] | T-203 | EPUB | core/documents | Original-text test |
 | [ ] | T-204 | CBZ, CBT and image folders as image blocks. CBR and CB7 come with T-209 | core/documents | Side-by-side screenshots |
 | [ ] | T-205 | PDF | core/documents | Side-by-side screenshots |
