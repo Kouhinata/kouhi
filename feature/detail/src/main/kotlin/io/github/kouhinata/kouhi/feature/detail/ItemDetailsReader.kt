@@ -26,6 +26,7 @@ internal class ItemDetailsReader(
     private val importsDirectory: File,
     private val locale: () -> Locale = { Locale.getDefault() },
     private val timeZone: () -> TimeZone = { TimeZone.getDefault() },
+    private val displayName: (String) -> String? = { null },
 ) {
     suspend fun load(id: Long): ItemDetailsReadResult {
         val row = try {
@@ -38,7 +39,20 @@ internal class ItemDetailsReader(
         if (row == null) return ItemDetailsReadResult.Missing
         return try {
             val details = withContext(Dispatchers.IO) {
-                buildItemDetails(row, importsDirectory, locale(), timeZone())
+                buildItemDetails(
+                    row = row,
+                    importsDirectory = importsDirectory,
+                    locale = locale(),
+                    timeZone = timeZone(),
+                    fallbackFileName = {
+                        row.location
+                            ?.takeIf { it.startsWith("content://", ignoreCase = true) }
+                            ?.let(displayName)
+                            ?.trim()
+                            ?.takeIf { it.isNotEmpty() }
+                            ?: row.title
+                    },
+                )
             }
             ItemDetailsReadResult.Found(details)
         } catch (error: CancellationException) {

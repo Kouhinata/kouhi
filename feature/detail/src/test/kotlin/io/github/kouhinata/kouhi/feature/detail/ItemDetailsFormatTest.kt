@@ -192,6 +192,72 @@ class ItemDetailsFormatTest {
     }
 
     @Test
+    fun providerDocumentIdsFallBackToTheFileNameInsteadOfShowingTheId() {
+        val ids = listOf(
+            "content://com.android.providers.downloads.documents/document/msf%3A123",
+            "content://com.android.providers.downloads.documents/document/123",
+            "content://com.android.externalstorage.documents/document/primary%3A123",
+            "content://com.android.providers.downloads.documents/document/raw%3A123",
+        )
+        for (id in ids) {
+            assertNull(id, resolveDetailLocation(id, importsDir))
+            assertEquals(
+                id,
+                ItemLocation.ReadablePath("My Book.epub"),
+                resolveDetailLocation(id, importsDir) { "My Book.epub" },
+            )
+        }
+        assertNull(resolveDetailLocation(ids.first(), importsDir) { "   " })
+    }
+
+    @Test
+    fun readableContentPathsNeverAskForTheFileNameFallback() {
+        var asked = 0
+        val readable = "content://com.android.externalstorage.documents/document/primary%3ABooks%2FFile.epub"
+        assertEquals(
+            ItemLocation.ReadablePath("Books/File.epub"),
+            resolveDetailLocation(readable, importsDir) {
+                asked++
+                "Fallback"
+            },
+        )
+        val rootFile = "content://com.android.externalstorage.documents/document/primary%3AFile.epub"
+        assertEquals(
+            ItemLocation.ReadablePath("File.epub"),
+            resolveDetailLocation(rootFile, importsDir) {
+                asked++
+                "Fallback"
+            },
+        )
+        val internal = "content://docs/document/" + encodePath("/data/user/0/io.github.kouhinata.kouhi/files/x.epub")
+        assertNull(
+            resolveDetailLocation(internal, importsDir) {
+                asked++
+                "Fallback"
+            },
+        )
+        assertEquals(0, asked)
+    }
+
+    @Test
+    fun opaqueContentRowShowsTheFileNameLocation() {
+        val details = buildItemDetails(
+            row(
+                location = "content://com.android.providers.downloads.documents/document/msf%3A123",
+                progressPercent = null,
+            ),
+            importsDir,
+            Locale.UK,
+            utc,
+            fallbackFileName = { "My Book.epub" },
+        )
+        assertEquals(
+            ItemLocation.ReadablePath("My Book.epub"),
+            (details.fact(DetailFactLabel.LOCATION) as ItemDetailsFact.Location).location,
+        )
+    }
+
+    @Test
     fun publicStoragePathsReadWithoutInternalPrefixes() {
         assertEquals(
             ItemLocation.ReadablePath("Books/File.epub"),

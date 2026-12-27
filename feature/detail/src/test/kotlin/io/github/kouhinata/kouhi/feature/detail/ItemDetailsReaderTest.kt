@@ -57,11 +57,13 @@ class ItemDetailsReaderTest {
         dao: ItemDao,
         locale: () -> Locale = { Locale.UK },
         timeZone: () -> TimeZone = { TimeZone.getTimeZone("UTC") },
+        displayName: (String) -> String? = { null },
     ) = ItemDetailsReader(
         itemDao = dao,
         importsDirectory = importsDir,
         locale = locale,
         timeZone = timeZone,
+        displayName = displayName,
     )
 
     private fun ItemDetailsUi.fact(label: DetailFactLabel): ItemDetailsFact? =
@@ -139,6 +141,47 @@ class ItemDetailsReaderTest {
     fun failureWithoutMessageStillReportsFailure() = runBlocking {
         val result = reader(FakeItemDao(failure = IllegalStateException("   "))).load(12L)
         assertEquals(ItemDetailsReadResult.Failed(null), result)
+    }
+
+    @Test
+    fun opaqueContentLocationUsesProviderFileNameThenTitle() = runBlocking {
+        val opaque = "content://com.android.providers.downloads.documents/document/msf%3A123"
+        val requested = mutableListOf<String>()
+        val withName = (reader(
+            FakeItemDao(detail = sampleRow().copy(location = opaque)),
+            displayName = { uri ->
+                requested += uri
+                "Downloaded Book.epub"
+            },
+        ).load(12L) as ItemDetailsReadResult.Found).details
+        assertEquals(listOf(opaque), requested)
+        assertEquals(
+            ItemLocation.ReadablePath("Downloaded Book.epub"),
+            (withName.fact(DetailFactLabel.LOCATION) as ItemDetailsFact.Location).location,
+        )
+
+        val withoutName = (reader(
+            FakeItemDao(detail = sampleRow().copy(location = opaque)),
+            displayName = { "   " },
+        ).load(12L) as ItemDetailsReadResult.Found).details
+        assertEquals(
+            ItemLocation.ReadablePath("Harbor Notes"),
+            (withoutName.fact(DetailFactLabel.LOCATION) as ItemDetailsFact.Location).location,
+        )
+    }
+
+    @Test
+    fun readableContentLocationDoesNotQueryTheProvider() = runBlocking {
+        val readable =
+            "content://com.android.externalstorage.documents/document/primary%3ABooks%2FFile.epub"
+        val details = (reader(
+            FakeItemDao(detail = sampleRow().copy(location = readable)),
+            displayName = { error("provider should not be queried") },
+        ).load(12L) as ItemDetailsReadResult.Found).details
+        assertEquals(
+            ItemLocation.ReadablePath("Books/File.epub"),
+            (details.fact(DetailFactLabel.LOCATION) as ItemDetailsFact.Location).location,
+        )
     }
 
     @Test

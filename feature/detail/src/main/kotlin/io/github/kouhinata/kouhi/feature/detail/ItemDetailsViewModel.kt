@@ -1,6 +1,8 @@
 package io.github.kouhinata.kouhi.feature.detail
 
 import android.content.Context
+import android.net.Uri
+import android.provider.OpenableColumns
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import dagger.hilt.android.lifecycle.HiltViewModel
@@ -9,6 +11,7 @@ import io.github.kouhinata.kouhi.core.database.ItemDao
 import io.github.kouhinata.kouhi.core.documents.importing.IMPORTS_DIR
 import java.io.File
 import javax.inject.Inject
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
@@ -39,6 +42,7 @@ class ItemDetailsViewModel @Inject constructor(
     private val reader = ItemDetailsReader(
         itemDao = itemDao,
         importsDirectory = File(context.filesDir, IMPORTS_DIR),
+        displayName = { location -> providerDisplayName(context, location) },
     )
     private val _state = MutableStateFlow<ItemDetailsUiState>(ItemDetailsUiState.Closed)
     val state: StateFlow<ItemDetailsUiState> = _state.asStateFlow()
@@ -78,4 +82,27 @@ class ItemDetailsViewModel @Inject constructor(
             }
         }
     }
+}
+
+/** Reads the provider's display name for an opaque document id; failures fall back to the title (F-07). */
+private fun providerDisplayName(context: Context, location: String): String? = try {
+    val uri = Uri.parse(location)
+    context.contentResolver.query(
+        uri,
+        arrayOf(OpenableColumns.DISPLAY_NAME),
+        null,
+        null,
+        null,
+    )?.use { cursor ->
+        val column = cursor.getColumnIndex(OpenableColumns.DISPLAY_NAME)
+        if (column >= 0 && cursor.moveToFirst() && !cursor.isNull(column)) {
+            cursor.getString(column)?.trim()?.takeIf { it.isNotEmpty() }
+        } else {
+            null
+        }
+    }
+} catch (error: CancellationException) {
+    throw error
+} catch (_: Exception) {
+    null
 }

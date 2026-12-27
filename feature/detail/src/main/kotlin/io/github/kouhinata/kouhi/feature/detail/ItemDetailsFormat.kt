@@ -104,14 +104,20 @@ internal fun formatDetailAdded(
 /**
  * Reads a stored location for display (T-108): a Kouhi-owned copy reads "Inside Kouhi";
  * a read-in-place document URI shows its decoded readable path (e.g. Books/Sub/File.epub);
- * internal app paths, raw URIs and unknown schemes are never shown.
+ * internal app paths, raw URIs and unknown schemes are never shown. A provider document id
+ * with no readable path (`msf:123`, `raw:123`, bare `123`) falls back to the item's file
+ * name instead of showing the id (F-07).
  */
-internal fun resolveDetailLocation(location: String?, importsDirectory: File): ItemLocation? {
+internal fun resolveDetailLocation(
+    location: String?,
+    importsDirectory: File,
+    fallbackFileName: () -> String? = { null },
+): ItemLocation? {
     val trimmed = location?.trim()
     if (trimmed.isNullOrEmpty()) return null
     if (ownedKouhiFile(trimmed, importsDirectory) != null) return ItemLocation.InsideKouhi
     if (trimmed.startsWith("content://", ignoreCase = true)) {
-        return resolveContentLocation(trimmed, importsDirectory)
+        return resolveContentLocation(trimmed, importsDirectory, fallbackFileName)
     }
     if (trimmed.startsWith("file://", ignoreCase = true)) {
         return resolveFileUriLocation(trimmed, importsDirectory)
@@ -122,7 +128,11 @@ internal fun resolveDetailLocation(location: String?, importsDirectory: File): I
     return readableStoredPath(trimmed)?.let(ItemLocation::ReadablePath)
 }
 
-private fun resolveContentLocation(uri: String, importsDirectory: File): ItemLocation? {
+private fun resolveContentLocation(
+    uri: String,
+    importsDirectory: File,
+    fallbackFileName: () -> String?,
+): ItemLocation? {
     val withoutQuery = uri.substringBefore('?').substringBefore('#')
     val rest = withoutQuery.substring("content://".length)
     val slash = rest.indexOf('/')
@@ -139,10 +149,17 @@ private fun resolveContentLocation(uri: String, importsDirectory: File): ItemLoc
     val rawPath = if (colon >= 0) decodedDocId.substring(colon + 1) else decodedDocId
     if (rawPath.isBlank()) return null
     val normalized = rawPath.replace('\\', '/').trim()
-    if (normalized.startsWith("/") && ownedKouhiFile(normalized, importsDirectory) != null) {
-        return ItemLocation.InsideKouhi
+    if (normalized.startsWith("/")) {
+        if (ownedKouhiFile(normalized, importsDirectory) != null) {
+            return ItemLocation.InsideKouhi
+        }
+        // Absolute paths are only shown when they sit under public storage; internal
+        // app paths never fall back because the provider reference itself is unsafe.
+        return readableStoredPath(normalized)?.let(ItemLocation::ReadablePath)
     }
-    return readableStoredPath(normalized)?.let(ItemLocation::ReadablePath)
+    readableStoredPath(normalized)?.let { return ItemLocation.ReadablePath(it) }
+    // Provider document ids such as msf:123, primary:123, raw:123 or bare 123 are not paths.
+    return fallbackFileName()?.trim()?.takeIf { it.isNotEmpty() }?.let(ItemLocation::ReadablePath)
 }
 
 private fun resolveFileUriLocation(uri: String, importsDirectory: File): ItemLocation? {
@@ -157,28 +174,38 @@ private fun resolveFileUriLocation(uri: String, importsDirectory: File): ItemLoc
     return readableStoredPath(decoded)?.let(ItemLocation::ReadablePath)
 }
 
-/** Turns a decoded file path into a readable relative path; never internal app data. */
+/**
+ * Turns a decoded file path into a readable relative path; never internal app data or an
+ * opaque provider id. A relative path must name a file (an extension or a folder segment).
+ */
 private fun readableStoredPath(raw: String): String? {
     val normalized = raw.trim().replace('\\', '/')
     if (normalized.isEmpty()) return null
     if (normalized.contains("://")) return null
-    if (!normalized.startsWith("/")) {
-        // A decoded document id without a volume prefix is already a readable relative path.
-        return normalized.trim().takeIf { it.isNotEmpty() }
-    }
-    val relative = when {
-        normalized.startsWith("/storage/emulated/") ->
-            normalized.removePrefix("/storage/emulated/").substringAfter('/', "")
-        normalized.startsWith("/storage/self/primary/") ->
-            normalized.removePrefix("/storage/self/primary/")
-        normalized.startsWith("/sdcard/") -> normalized.removePrefix("/sdcard/")
-        normalized.startsWith("/storage/") ->
-            normalized.removePrefix("/storage/").substringAfter('/', "")
-        // Any other absolute path can be an app-internal or private path, so it is never shown.
-        else -> ""
+    val relative = if (!normalized.startsWith("/")) {
+        normalized
+    } else {
+        when {
+            normalized.startsWith("/storage/emulated/") ->
+                normalized.removePrefix("/storage/emulated/").substringAfter('/', "")
+            normalized.startsWith("/storage/self/primary/") ->
+                normalized.removePrefix("/storage/self/primary/")
+            normalized.startsWith("/sdcard/") -> normalized.removePrefix("/sdcard/")
+            normalized.startsWith("/storage/") ->
+                normalized.removePrefix("/storage/").substringAfter('/', "")
+            // Any other absolute path can be an app-internal or private path, so it is never shown.
+            else -> ""
+        }
     }.trim()
     if (relative.isEmpty()) return null
-    return relative
+    val segments = relative.split('/').filter { it.isNotBlank() }
+    if (segments.isEmpty() || segments.any { it == "." || it == ".." }) return null
+    val name = segments.last()
+    val hasDirectory = segments.size > 1
+    val dot = name.lastIndexOf('.')
+    val hasExtension = dot > 0 && dot < name.lastIndex
+    if (!hasDirectory && !hasExtension) return null
+    return segments.joinToString("/")
 }
 
 /** Turns one stored row into the sheet model, skipping every missing or blank field (T-108). */
@@ -187,11 +214,13 @@ internal fun buildItemDetails(
     importsDirectory: File,
     locale: Locale = Locale.getDefault(),
     timeZone: TimeZone = TimeZone.getDefault(),
+    fallbackFileName: () -> String? = { null },
 ): ItemDetailsUi {
     val facts = buildList {
         formatDetailFormat(row.format)?.let { add(ItemDetailsFact.Text(DetailFactLabel.FORMAT, it)) }
         formatDetailSize(row.sizeBytes)?.let { add(ItemDetailsFact.Text(DetailFactLabel.SIZE, it)) }
-        resolveDetailLocation(row.location, importsDirectory)?.let { add(ItemDetailsFact.Location(it)) }
+        resolveDetailLocation(row.location, importsDirectory, fallbackFileName)
+            ?.let { add(ItemDetailsFact.Location(it)) }
         row.sourceName?.takeIf { it.isNotBlank() }?.let {
             add(ItemDetailsFact.Text(DetailFactLabel.SOURCE, it))
         }
