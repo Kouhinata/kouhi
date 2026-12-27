@@ -1,8 +1,8 @@
 # Status
 
-Phase: 1 — complete (T-101..T-112 and T-190 done); Phase 2 next.
+Phase: 2 — in progress (T-201 done; T-202 next).
 Task: none in progress.
-Last green commit: 504d821 (CI run 52065370791: rules, lock, build, device 26/34/35 green; `:core:database:connectedDebugAndroidTest` passed on 26/34/35).
-APK: CI debug 24,116,162 bytes, sha256 c52c6c9ce3ddd613a6f0d2f72e9249c6d3c6c1a2fb796455ee395fb1c45dc505 (T-109 backup and restore with audit fixes F-01..F-07, tested on Antigem virtual screen).
-Next: Phase 2 (waiting on owner to start).
+Last green commit: f0a3e81 (CI run 52073614920: rules, lock, build, device 26/34/35 green).
+APK: CI debug 24,156,937 bytes, sha256 00c2cb6027c6c9d52107082b718835e4450bc14f3c771ece6e8c11a81500890b (T-201 document model; proof by unit tests only).
+Next: T-202 (reading layout + TXT) after the T-201 second-AI audit.
 Open problems: FR-004 deferred actions (Open, Download, Pack, Send, Nearby) await later phases; owner must set `RULES_LOCK` per `docs/05-work/RULE-LOCK.md`.
