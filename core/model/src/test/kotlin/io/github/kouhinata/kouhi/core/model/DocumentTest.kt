@@ -68,8 +68,10 @@ class DocumentTest {
 
     @Test fun clampingRangesOrdersTheirEnds() {
         val doc = sample()
-        val clamped = doc.clamp(DocumentRange(DocumentPosition(9, 9), DocumentPosition(0, 2)))
-        assertEquals(DocumentRange(DocumentPosition(0, 2), DocumentPosition(4, 9)), clamped)
+        val pastEnd = DocumentRange(DocumentPosition(9, 9), DocumentPosition(10, 0))
+        assertEquals(DocumentRange(DocumentPosition(4, 0), DocumentPosition(4, 9)), doc.clamp(pastEnd))
+        val inside = DocumentRange(DocumentPosition(1, 2), DocumentPosition(2, 99))
+        assertEquals(DocumentRange(DocumentPosition(1, 2), DocumentPosition(2, 7)), doc.clamp(inside))
     }
 
     @Test fun progressIsZeroAtStartAndOneAtEnd() {
