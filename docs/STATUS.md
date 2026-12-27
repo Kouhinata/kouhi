@@ -1,15 +1,15 @@
 # Status
 
-Phase: 2 — in progress (T-201, T-202 done; T-203 next).
+Phase: 2 — in progress (T-201, T-202, T-203 done; T-204 next).
 Task: none in progress.
-Last green commit: c031f39 (CI run 52098292395: rules, lock, build, device 26/34/35 green).
-APK: CI debug 24,248,884 bytes, sha256 42ce13a8a24dc3daa6a2ec34212fa3beffe3a0863be5ed45ffd30d3b31aedb28 (T-202 audit fix, installed APK hash verified).
-Next: T-203 (EPUB).
-Open problems: FR-004 deferred actions (Download, Pack, Send, Nearby) await later phases; reader controls beyond back, paper toggle and the progress strip wait for T-210..T-219; owner must set `RULES_LOCK` per `docs/05-work/RULE-LOCK.md`. CI on d8c57a0 (owner CI change) failed in `build`: licence check found no POM files in the restored Gradle cache; `.github/` is locked, so the owner must fix the workflow.
+Last green commit: 46034f2 (CI run 52183045994: rules, lock, build, device 35 green).
+APK: CI debug 24,281,652 bytes, sha256 55e819cc778ed149c216f103b0d8c7d5def614f93f8912cd286e23f4944870fe (T-203 EPUB and ruby rendering, installed APK hash verified).
+Next: T-204 (CBZ, CBT and image folders as image blocks).
+Open problems: FR-004 deferred actions (Download, Pack, Send, Nearby) await later phases; reader controls beyond back, paper toggle and the progress strip wait for T-210..T-219.
 
-Task     : T-202 audit fix (failed reader screen names the title or provider file, PRD section 10)
-Commit   : c031f39
+Task     : T-203 EPUB
+Commit   : 46034f2
 Scenario : pass
-Images   : Antigem virtual screen 610x1356, dark and light: pasted text imported as "Broken After Import"; after replacing its stored file with binary bytes the failure panel lists "Broken After Import", "This TXT file contains binary data, not readable text." and Try again; Try again on the same broken file keeps the name; after restoring the stored text, Try again opens the reader (title "Broken After Import", TXT, 100%) with both paragraphs.
-Findings : No new defect found. App-copy failure uses the library title, never the random stored file name; the provider-name branch is covered by ReaderLoaderTest. Test files and app data removed; night mode restored.
-Not testable: content-URI provider failure on device (needs a picked file that later fails; covered by ReaderLoaderTest.failedContentUriNamesTheProviderFileThenTitleNeverTheOpaqueId).
+Images   : Antigem virtual screen 610x1356. Fresh empty library and Add files sheet; Original Text.epub imported as "The Moonlight Box" / "Lin" / EPUB and opened at "EPUB, 100%": heading "Chapter 1 — Café"; "Two  spaces, italics, bold, under, struck, H2O and x2, code()."; "Entities: “quoted” & <safe>  — 😀 and literal &nbsp;."; CDATA "<raw> &nbsp; text"; quote lines; bullet and nested numbered list; pre "line one" / "  line two"; ruby "Ruby 漢(かん) done." with "かん" shown smaller after unchanged base "漢"; "Chapter 2"; "The end of the original text remains unchanged." Paper tap hid and restored header, back and progress; back returned to library. Features.epub opened as "Features Book" / "Tester": "Rich Page", "Opening line with italics and chapter two link.", table "Name\tValue A & B\t1 C\t2", caption "Numbers", "Before picture.", fallback "A & B", "After picture and table.", "Second Page", "Linked chapter text.". Large Book.epub (60 chapters x 25 paragraphs) imported about 0.7 s and opened about 1-2 s; scrolled to "EPUB, 100%" through progress 0, 15, 28, 43, 53, 68, 82, 96, 100 with no crash. Broken Book.epub showed "Could not open this title", "Broken Book", "This EPUB file is damaged or cannot be read (OEBPS/text/missing.xhtml is missing)." and Try again repeated the same panel. Protected.epub showed "1 file could not be imported", "Protected.epub: This EPUB file is protected by DRM, so it cannot be imported." and Dismiss. Light, dark and font scale 2.0 kept ruby "かん" readable and unclipped. Source hashes unchanged (Original Text.epub sha256 10090b027d46d84ad7517c760c627443aad183c146a0c26edc397089922cb372). Unit tests: :core:documents:testDebugUnitTest 91 pass (EpubDocumentProviderTest 11/11); :feature:reader:testDebugUnitTest 17 pass (ReaderTextTest 11/11); tools/check-rules.sh pass.
+Findings : No blocking defect after ruby rendering; base text stays unchanged and the reading is appended as small parenthetical text. Test files removed from /sdcard/Download/KouhiT203 and /data/local/tmp; app data cleared; font_scale restored to 1.0 and night mode yes.
+Not testable: rotation on the fixed 610x1356 virtual display (rotation 0; orientation is T-219); loading indicator during open (loads finish in ~1-2 s before a screenshot can catch it); oversize/empty/low-storage device imports (covered by unit tests).
