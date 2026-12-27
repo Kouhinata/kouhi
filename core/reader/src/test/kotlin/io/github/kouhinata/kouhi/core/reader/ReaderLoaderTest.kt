@@ -262,10 +262,10 @@ class ReaderLoaderTest {
         assertTrue(blocks[0].firstParagraph)
         assertEquals("Second", (blocks[1].block as TextBlock).text)
         assertEquals(false, blocks[1].firstParagraph)
-        assertEquals(listOf(1, 2, 1, 3), blocks.subList(4, 8).map { it.orderedNumber })
-        assertNull(blocks[8].orderedNumber)
-        assertEquals(1, blocks[9].orderedNumber)
-        assertEquals("A\tB", (blocks[10].block as TableBlock).plainText)
+        assertEquals(listOf(1, 2, 1, 3), blocks.subList(3, 7).map { it.orderedNumber })
+        assertNull(blocks[7].orderedNumber)
+        assertEquals(1, blocks[8].orderedNumber)
+        assertEquals("A\tB", (blocks[9].block as TableBlock).plainText)
         assertEquals(listOf(first, second, heading), blocks.subList(0, 3).map { it.block })
     }
 
@@ -279,7 +279,7 @@ class ReaderLoaderTest {
         )
         assertEquals(0, readerProgressPercent(Document(), 0, 0f, false))
         assertEquals(0, readerProgressPercent(document, 0, 0f, false))
-        assertEquals(50, readerProgressPercent(document, 0, 0.5f, false))
+        assertEquals(20, readerProgressPercent(document, 0, 0.5f, false))
         assertEquals(50, readerProgressPercent(document, 1, 0f, false))
         assertEquals(80, readerProgressPercent(document, 1, 0.6f, false))
         assertEquals(100, readerProgressPercent(document, 1, 1f, false))

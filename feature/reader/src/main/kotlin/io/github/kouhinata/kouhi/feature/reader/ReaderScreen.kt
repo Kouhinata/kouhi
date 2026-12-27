@@ -213,7 +213,6 @@ private fun ReaderLoadedBody(
     val progressPercent: () -> Int = { progress.value }
     val toggleControls: () -> Unit = {
         controlsVisible = !controlsVisible
-        Unit
     }
     val toggleLabel = stringResource(
         if (controlsVisible) R.string.reader_toggle_controls_hide else R.string.reader_toggle_controls_show,
