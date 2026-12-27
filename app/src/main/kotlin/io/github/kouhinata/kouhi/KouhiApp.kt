@@ -14,9 +14,14 @@ import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.key
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.saveable.rememberSaveableStateHolder
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
@@ -49,6 +54,8 @@ import io.github.kouhinata.kouhi.feature.library.PasteTextSheet
 import io.github.kouhinata.kouhi.feature.library.SelectOrganiseSheet
 import io.github.kouhinata.kouhi.feature.library.SkippedFilesSheet
 import io.github.kouhinata.kouhi.feature.library.SortSheet
+import io.github.kouhinata.kouhi.feature.reader.ReaderScreen
+import io.github.kouhinata.kouhi.feature.reader.ReaderViewModel
 import io.github.kouhinata.kouhi.feature.settings.BackupSheetHost
 import io.github.kouhinata.kouhi.feature.settings.BackupViewModel
 import io.github.kouhinata.kouhi.feature.settings.SettingsScreen
@@ -67,7 +74,20 @@ fun KouhiApp(
     val libraryState by libraryViewModel.state.collectAsState()
     val detailsViewModel: ItemDetailsViewModel = hiltViewModel()
     val detailsState by detailsViewModel.state.collectAsState()
+    val readerViewModel: ReaderViewModel = hiltViewModel()
+    val readerState by readerViewModel.state.collectAsState()
     val backupViewModel: BackupViewModel = hiltViewModel()
+    val shellStateHolder = rememberSaveableStateHolder()
+    var openReaderId by rememberSaveable { mutableStateOf<Long?>(null) }
+    val openReader: (Long) -> Unit = { id ->
+        detailsViewModel.close()
+        readerViewModel.open(id)
+        openReaderId = id
+    }
+    LaunchedEffect(openReaderId) {
+        val id = openReaderId
+        if (id != null) readerViewModel.open(id)
+    }
     val selectingLibrary = selectedTab == KouhiTab.Library && libraryState.selectMode
     val shareSubject = stringResource(R.string.library_share_subject)
     val shareChooser = stringResource(R.string.library_share_chooser)
@@ -108,200 +128,216 @@ fun KouhiApp(
             libraryViewModel.startFolderImport(uri, accessKept)
         }
     }
-    Box(modifier = modifier.fillMaxSize()) {
-        Column(modifier = Modifier.fillMaxSize().background(colors.bg)) {
-            Column(
-                modifier = Modifier
-                    .weight(1f)
-                    .fillMaxWidth()
-                    .kouhiTopGround(colors)
-                    .statusBarsPadding(),
-            ) {
-                if (!selectingLibrary) {
-                    KouhiMasthead(
-                        actions = {
-                            if (selectedTab == KouhiTab.Library) {
-                                if (libraryState.items.isNotEmpty()) {
-                                    if (libraryState.visibleItems.isNotEmpty()) {
-                                        LibrarySelectButton(onClick = libraryViewModel::enterSelectMode)
+    if (openReaderId != null) {
+        ReaderScreen(
+            state = readerState,
+            onRetry = readerViewModel::retry,
+            onClose = {
+                openReaderId = null
+                readerViewModel.close()
+            },
+            modifier = modifier,
+        )
+        return
+    }
+    shellStateHolder.SaveableStateProvider(key = "library-shell") {
+        Box(modifier = modifier.fillMaxSize()) {
+            Column(modifier = Modifier.fillMaxSize().background(colors.bg)) {
+                Column(
+                    modifier = Modifier
+                        .weight(1f)
+                        .fillMaxWidth()
+                        .kouhiTopGround(colors)
+                        .statusBarsPadding(),
+                ) {
+                    if (!selectingLibrary) {
+                        KouhiMasthead(
+                            actions = {
+                                if (selectedTab == KouhiTab.Library) {
+                                    if (libraryState.items.isNotEmpty()) {
+                                        if (libraryState.visibleItems.isNotEmpty()) {
+                                            LibrarySelectButton(onClick = libraryViewModel::enterSelectMode)
+                                        }
+                                        LibrarySortButton(
+                                            active = libraryState.isCustomSort,
+                                            onClick = libraryViewModel::openSortSheet,
+                                        )
                                     }
-                                    LibrarySortButton(
-                                        active = libraryState.isCustomSort,
-                                        onClick = libraryViewModel::openSortSheet,
-                                    )
+                                    if (libraryState.canManageOrganisation) {
+                                        LibraryManageButton(onClick = libraryViewModel::openManage)
+                                    }
                                 }
-                                if (libraryState.canManageOrganisation) {
-                                    LibraryManageButton(onClick = libraryViewModel::openManage)
-                                }
-                            }
-                        },
-                    )
-                }
-                when (selectedTab) {
-                    KouhiTab.Library -> if (libraryState.selectMode) {
-                        LibrarySelectMode(
-                            state = libraryState,
-                            onExit = libraryViewModel::exitSelectMode,
-                            onToggle = libraryViewModel::toggleSelected,
-                            onSelectAll = libraryViewModel::selectAllVisible,
-                            onClear = libraryViewModel::clearSelection,
-                            onShowAll = libraryViewModel::showAllInSelect,
-                            onOpenDetails = detailsViewModel::open,
-                            onOrganise = libraryViewModel::openOrganise,
-                            onShare = shareTitles,
-                            onDelete = libraryViewModel::requestDelete,
-                            modifier = Modifier.weight(1f),
+                            },
                         )
-                    } else {
-                        LibraryScreen(
-                            state = libraryState,
-                            onAddClick = libraryViewModel::openAddSheet,
-                            onSelectGroup = libraryViewModel::selectGroup,
-                            onQueryChange = libraryViewModel::updateSearchQuery,
-                            onClearSearch = libraryViewModel::clearSearch,
-                            onOpenFilter = libraryViewModel::openFilterSheet,
-                            onClearFilters = libraryViewModel::clearFilters,
-                            onClearSearchAndFilters = libraryViewModel::clearSearchAndFilters,
-                            onDismissFailures = libraryViewModel::dismissFailures,
-                            onDismissUngrouped = libraryViewModel::dismissUngrouped,
-                            onOpenDetails = detailsViewModel::open,
+                    }
+                    when (selectedTab) {
+                        KouhiTab.Library -> if (libraryState.selectMode) {
+                            LibrarySelectMode(
+                                state = libraryState,
+                                onExit = libraryViewModel::exitSelectMode,
+                                onToggle = libraryViewModel::toggleSelected,
+                                onSelectAll = libraryViewModel::selectAllVisible,
+                                onClear = libraryViewModel::clearSelection,
+                                onShowAll = libraryViewModel::showAllInSelect,
+                                onOpen = openReader,
+                                onOpenDetails = detailsViewModel::open,
+                                onOrganise = libraryViewModel::openOrganise,
+                                onShare = shareTitles,
+                                onDelete = libraryViewModel::requestDelete,
+                                modifier = Modifier.weight(1f),
+                            )
+                        } else {
+                            LibraryScreen(
+                                state = libraryState,
+                                onAddClick = libraryViewModel::openAddSheet,
+                                onSelectGroup = libraryViewModel::selectGroup,
+                                onQueryChange = libraryViewModel::updateSearchQuery,
+                                onClearSearch = libraryViewModel::clearSearch,
+                                onOpenFilter = libraryViewModel::openFilterSheet,
+                                onClearFilters = libraryViewModel::clearFilters,
+                                onClearSearchAndFilters = libraryViewModel::clearSearchAndFilters,
+                                onDismissFailures = libraryViewModel::dismissFailures,
+                                onDismissUngrouped = libraryViewModel::dismissUngrouped,
+                                onOpen = openReader,
+                                modifier = Modifier.weight(1f),
+                            )
+                        }
+                        KouhiTab.Discover -> DiscoverScreen(modifier = Modifier.weight(1f))
+                        KouhiTab.History -> HistoryScreen(modifier = Modifier.weight(1f))
+                        KouhiTab.Settings -> SettingsScreen(
+                            versionName = versionName,
+                            onOpenBackup = backupViewModel::open,
                             modifier = Modifier.weight(1f),
                         )
                     }
-                    KouhiTab.Discover -> DiscoverScreen(modifier = Modifier.weight(1f))
-                    KouhiTab.History -> HistoryScreen(modifier = Modifier.weight(1f))
-                    KouhiTab.Settings -> SettingsScreen(
-                        versionName = versionName,
-                        onOpenBackup = backupViewModel::open,
-                        modifier = Modifier.weight(1f),
+                }
+                if (!selectingLibrary) {
+                    KouhiBottomNav(
+                        selected = selectedTab,
+                        onSelect = onSelectTab,
+                        onAddClick = libraryViewModel::openAddSheet,
                     )
                 }
             }
-            if (!selectingLibrary) {
-                KouhiBottomNav(
-                    selected = selectedTab,
-                    onSelect = onSelectTab,
-                    onAddClick = libraryViewModel::openAddSheet,
+            if (libraryState.showAddSheet) {
+                AddSheet(
+                    onPickFiles = {
+                        libraryViewModel.closeAddSheet()
+                        picker.launch(arrayOf("*/*"))
+                    },
+                    onPickFolder = libraryViewModel::openFolderOptions,
+                    onPasteText = libraryViewModel::openPasteSheet,
+                    onDismiss = libraryViewModel::closeAddSheet,
+                    backupRunning = libraryState.backupRunning,
                 )
             }
-        }
-        if (libraryState.showAddSheet) {
-            AddSheet(
-                onPickFiles = {
-                    libraryViewModel.closeAddSheet()
-                    picker.launch(arrayOf("*/*"))
-                },
-                onPickFolder = libraryViewModel::openFolderOptions,
-                onPasteText = libraryViewModel::openPasteSheet,
-                onDismiss = libraryViewModel::closeAddSheet,
-                backupRunning = libraryState.backupRunning,
-            )
-        }
-        if (libraryState.showPasteSheet) {
-            PasteTextSheet(
-                state = libraryState,
-                onTitleChange = libraryViewModel::updatePasteTitle,
-                onTextChange = libraryViewModel::updatePasteText,
-                onClipboardProblem = libraryViewModel::reportPasteClipboardProblem,
-                onImport = libraryViewModel::importPastedText,
-                onCancel = libraryViewModel::requestClosePasteSheet,
-                onKeepEditing = libraryViewModel::keepEditingPaste,
-                onDiscard = libraryViewModel::discardPaste,
-                onDismissFailures = libraryViewModel::dismissFailures,
-            )
-        }
-        if (libraryState.showFolderOptions) {
-            FolderOptionsSheet(
-                options = libraryState.folderOptions,
-                onToggleKind = libraryViewModel::toggleFolderKind,
-                onStepMinimum = libraryViewModel::stepFolderMinimum,
-                onToggleReadInPlace = libraryViewModel::toggleFolderReadInPlace,
-                onSetGroups = libraryViewModel::setFolderGroups,
-                onChooseFolder = { folderPicker.launch(null) },
-                onDismiss = libraryViewModel::closeFolderOptions,
-                backupRunning = libraryState.backupRunning,
-            )
-        }
-        if (libraryState.duplicates.isNotEmpty()) {
-            DuplicatePromptSheet(
-                duplicates = libraryState.duplicates,
-                onSkip = libraryViewModel::skipDuplicates,
-                onUpdate = libraryViewModel::updateDuplicates,
-            )
-        }
-        libraryState.folderProgress?.let { progress ->
-            FolderProgressSheet(
-                progress = progress,
-                onCancel = libraryViewModel::cancelFolderImport,
-            )
-        }
-        libraryState.skippedReport?.let { report ->
-            SkippedFilesSheet(
-                report = report,
-                onDismiss = libraryViewModel::dismissSkipped,
-            )
-        }
-        if (libraryState.showSortSheet) {
-            SortSheet(
-                sort = libraryState.sort,
-                onSelectSort = libraryViewModel::selectSort,
-                onDismiss = libraryViewModel::closeSortSheet,
-            )
-        }
-        if (libraryState.showFilterSheet) {
-            FilterSheet(
-                state = libraryState,
-                onSelectKind = libraryViewModel::selectFilterKind,
-                onSelectStatus = libraryViewModel::selectFilterStatus,
-                onSelectTag = libraryViewModel::selectFilterTag,
-                onClearFilters = libraryViewModel::clearFilters,
-                onDismiss = libraryViewModel::closeFilterSheet,
-            )
-        }
-        libraryState.organise?.let { sheet ->
-            key(sheet.kind, sheet.remove) {
-                SelectOrganiseSheet(
+            if (libraryState.showPasteSheet) {
+                PasteTextSheet(
                     state = libraryState,
-                    onQueryChange = libraryViewModel::updateOrganiseQuery,
-                    onSelectOption = libraryViewModel::selectOrganiseOption,
-                    onToggleRemove = libraryViewModel::setOrganiseRemove,
-                    onApply = libraryViewModel::applyOrganise,
-                    onDismiss = libraryViewModel::closeOrganise,
+                    onTitleChange = libraryViewModel::updatePasteTitle,
+                    onTextChange = libraryViewModel::updatePasteText,
+                    onClipboardProblem = libraryViewModel::reportPasteClipboardProblem,
+                    onImport = libraryViewModel::importPastedText,
+                    onCancel = libraryViewModel::requestClosePasteSheet,
+                    onKeepEditing = libraryViewModel::keepEditingPaste,
+                    onDiscard = libraryViewModel::discardPaste,
+                    onDismissFailures = libraryViewModel::dismissFailures,
                 )
             }
-        }
-        libraryState.deleteConfirm?.let { confirm ->
-            DeleteConfirmDialog(
-                confirm = confirm,
-                onCancel = libraryViewModel::cancelDelete,
-                onConfirm = libraryViewModel::confirmDelete,
+            if (libraryState.showFolderOptions) {
+                FolderOptionsSheet(
+                    options = libraryState.folderOptions,
+                    onToggleKind = libraryViewModel::toggleFolderKind,
+                    onStepMinimum = libraryViewModel::stepFolderMinimum,
+                    onToggleReadInPlace = libraryViewModel::toggleFolderReadInPlace,
+                    onSetGroups = libraryViewModel::setFolderGroups,
+                    onChooseFolder = { folderPicker.launch(null) },
+                    onDismiss = libraryViewModel::closeFolderOptions,
+                    backupRunning = libraryState.backupRunning,
+                )
+            }
+            if (libraryState.duplicates.isNotEmpty()) {
+                DuplicatePromptSheet(
+                    duplicates = libraryState.duplicates,
+                    onSkip = libraryViewModel::skipDuplicates,
+                    onUpdate = libraryViewModel::updateDuplicates,
+                )
+            }
+            libraryState.folderProgress?.let { progress ->
+                FolderProgressSheet(
+                    progress = progress,
+                    onCancel = libraryViewModel::cancelFolderImport,
+                )
+            }
+            libraryState.skippedReport?.let { report ->
+                SkippedFilesSheet(
+                    report = report,
+                    onDismiss = libraryViewModel::dismissSkipped,
+                )
+            }
+            if (libraryState.showSortSheet) {
+                SortSheet(
+                    sort = libraryState.sort,
+                    onSelectSort = libraryViewModel::selectSort,
+                    onDismiss = libraryViewModel::closeSortSheet,
+                )
+            }
+            if (libraryState.showFilterSheet) {
+                FilterSheet(
+                    state = libraryState,
+                    onSelectKind = libraryViewModel::selectFilterKind,
+                    onSelectStatus = libraryViewModel::selectFilterStatus,
+                    onSelectTag = libraryViewModel::selectFilterTag,
+                    onClearFilters = libraryViewModel::clearFilters,
+                    onDismiss = libraryViewModel::closeFilterSheet,
+                )
+            }
+            libraryState.organise?.let { sheet ->
+                key(sheet.kind, sheet.remove) {
+                    SelectOrganiseSheet(
+                        state = libraryState,
+                        onQueryChange = libraryViewModel::updateOrganiseQuery,
+                        onSelectOption = libraryViewModel::selectOrganiseOption,
+                        onToggleRemove = libraryViewModel::setOrganiseRemove,
+                        onApply = libraryViewModel::applyOrganise,
+                        onDismiss = libraryViewModel::closeOrganise,
+                    )
+                }
+            }
+            libraryState.deleteConfirm?.let { confirm ->
+                DeleteConfirmDialog(
+                    confirm = confirm,
+                    onCancel = libraryViewModel::cancelDelete,
+                    onConfirm = libraryViewModel::confirmDelete,
+                )
+            }
+            if (libraryState.manageOpen) {
+                ManageSheet(
+                    state = libraryState,
+                    onSelectTab = libraryViewModel::selectManageTab,
+                    onStartRename = libraryViewModel::startRename,
+                    onDraftChange = libraryViewModel::updateRenameDraft,
+                    onCancelRename = libraryViewModel::cancelRename,
+                    onApplyRename = libraryViewModel::applyRename,
+                    onRequestDelete = libraryViewModel::requestManageDelete,
+                    onDismiss = libraryViewModel::closeManage,
+                )
+            }
+            libraryState.manageDelete?.let { target ->
+                ManageDeleteDialog(
+                    target = target,
+                    onCancel = libraryViewModel::cancelManageDelete,
+                    onConfirm = libraryViewModel::confirmManageDelete,
+                )
+            }
+            ItemDetailsSheet(
+                state = detailsState,
+                onRetry = detailsViewModel::retry,
+                onDismiss = detailsViewModel::close,
+                onOpen = openReader,
             )
+            BackupSheetHost(viewModel = backupViewModel)
         }
-        if (libraryState.manageOpen) {
-            ManageSheet(
-                state = libraryState,
-                onSelectTab = libraryViewModel::selectManageTab,
-                onStartRename = libraryViewModel::startRename,
-                onDraftChange = libraryViewModel::updateRenameDraft,
-                onCancelRename = libraryViewModel::cancelRename,
-                onApplyRename = libraryViewModel::applyRename,
-                onRequestDelete = libraryViewModel::requestManageDelete,
-                onDismiss = libraryViewModel::closeManage,
-            )
-        }
-        libraryState.manageDelete?.let { target ->
-            ManageDeleteDialog(
-                target = target,
-                onCancel = libraryViewModel::cancelManageDelete,
-                onConfirm = libraryViewModel::confirmManageDelete,
-            )
-        }
-        ItemDetailsSheet(
-            state = detailsState,
-            onRetry = detailsViewModel::retry,
-            onDismiss = detailsViewModel::close,
-        )
-        BackupSheetHost(viewModel = backupViewModel)
     }
 }
 

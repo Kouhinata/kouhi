@@ -1,0 +1,21 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="reader_title">Reading</string>
+    <string name="reader_back">Back to library</string>
+    <string name="reader_subtitle_format">%1$s, %2$d%%</string>
+    <string name="reader_percent">%1$d%%</string>
+    <string name="reader_loading_title">Opening title</string>
+    <string name="reader_loading">Loading the text…</string>
+    <string name="reader_error_title">Could not open this title</string>
+    <string name="reader_error">The title could not be opened.</string>
+    <string name="reader_error_detail">The title could not be opened: %1$s</string>
+    <string name="reader_missing_title">Title not found</string>
+    <string name="reader_missing">This title is no longer in your library.</string>
+    <string name="reader_retry">Try again</string>
+    <string name="reader_empty_title">Nothing to read</string>
+    <string name="reader_empty_body">This file opened, but it has no readable text.</string>
+    <string name="reader_toggle_controls_show">Show reading controls</string>
+    <string name="reader_toggle_controls_hide">Hide reading controls</string>
+    <string name="reader_ordered_marker">%1$d.</string>
+    <string name="reader_bullet_marker">•</string>
+</resources>

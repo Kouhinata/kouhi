@@ -23,8 +23,10 @@ include(
     ":core:documents",
     ":core:model",
     ":core:player",
+    ":core:reader",
     ":core:repository",
     ":feature:library",
     ":feature:detail",
+    ":feature:reader",
     ":feature:settings",
 )
