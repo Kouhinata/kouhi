@@ -7,6 +7,7 @@ android {
 }
 
 dependencies {
+    api(project(":core:model"))
     api(libs.coroutines.android)
     implementation(libs.annotation)
     implementation(libs.pdfbox)

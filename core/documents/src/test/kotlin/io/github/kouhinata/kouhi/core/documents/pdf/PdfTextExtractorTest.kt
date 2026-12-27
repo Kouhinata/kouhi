@@ -1,5 +1,13 @@
 package io.github.kouhinata.kouhi.core.documents.pdf
 
+import io.github.kouhinata.kouhi.core.model.Document
+import io.github.kouhinata.kouhi.core.model.DocumentPosition
+import io.github.kouhinata.kouhi.core.model.DocumentRange
+import io.github.kouhinata.kouhi.core.model.DocumentSearch
+import io.github.kouhinata.kouhi.core.model.ImageBlock
+import io.github.kouhinata.kouhi.core.model.ImageSource
+import io.github.kouhinata.kouhi.core.model.PageRect
+import io.github.kouhinata.kouhi.core.model.TextBox
 import kotlinx.coroutines.flow.toList
 import kotlinx.coroutines.runBlocking
 import org.junit.Assert.assertEquals
@@ -73,11 +81,26 @@ class PdfTextExtractorTest {
     }
 
     @Test fun searchKeepsOriginalOffsets() {
-        val page = PageText(2, "Naïve CAFÉ, café.", listOf(TextBox(6, 10, PageRect(0f, 0f, 1f, 1f))))
-        val hits = TextSearch.find(listOf(page), "café").toList()
-        assertEquals(listOf(TextLocator(2, 6, 10), TextLocator(2, 12, 16)), hits)
-        assertEquals("CAFÉ", page.text.substring(hits[0].start, hits[0].end))
-        assertEquals(1, page.rectsFor(hits[0].start, hits[0].end).size)
-        assertEquals(0, TextSearch.find(listOf(page), "").count())
+        val box = TextBox(6, 10, PageRect(0f, 0f, 1f, 1f))
+        val page = PageText(2, "Naïve CAFÉ, café.", listOf(box))
+        val document = Document(
+            blocks = listOf(
+                ImageBlock(ImageSource.Page(0)),
+                ImageBlock(ImageSource.Page(1)),
+                ImageBlock(ImageSource.Page(2), textLayer = page.layer),
+            ),
+        )
+        val hits = DocumentSearch.find(document, "café").toList()
+        assertEquals(
+            listOf(
+                DocumentRange(DocumentPosition(2, 6), DocumentPosition(2, 10)),
+                DocumentRange(DocumentPosition(2, 12), DocumentPosition(2, 16)),
+            ),
+            hits,
+        )
+        assertEquals("CAFÉ", page.text.substring(hits[0].start.offset, hits[0].end.offset))
+        assertEquals(1, page.rectsFor(hits[0].start.offset, hits[0].end.offset).size)
+        assertEquals(mapOf(2 to listOf(PageRect(0f, 0f, 1f, 1f))), document.rectsFor(hits[0]))
+        assertEquals(0, DocumentSearch.find(document, "").count())
     }
 }

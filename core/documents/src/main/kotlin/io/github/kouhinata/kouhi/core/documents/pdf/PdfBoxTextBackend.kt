@@ -4,6 +4,8 @@ import android.content.Context
 import com.tom_roush.pdfbox.pdmodel.PDDocument
 import com.tom_roush.pdfbox.text.PDFTextStripper
 import com.tom_roush.pdfbox.text.TextPosition
+import io.github.kouhinata.kouhi.core.model.PageRect
+import io.github.kouhinata.kouhi.core.model.TextBox
 import java.io.File
 import java.io.StringWriter
 

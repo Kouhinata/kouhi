@@ -3,6 +3,7 @@ package io.github.kouhinata.kouhi.core.documents.pdf
 import android.graphics.pdf.PdfRenderer
 import android.graphics.pdf.models.selection.SelectionBoundary
 import androidx.annotation.RequiresApi
+import io.github.kouhinata.kouhi.core.model.PageRect
 import java.io.File
 
 /** Android 15 and newer: the system PDF engine reads the text and its line boxes. */
