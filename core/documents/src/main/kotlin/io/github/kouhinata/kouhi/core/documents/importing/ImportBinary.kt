@@ -116,11 +116,14 @@ internal object SafeXml {
      * Parses container metadata without loading external entities or DTDs.
      * A malformed document throws; callers turn that into a damaged-file failure.
      */
-    fun parse(bytes: ByteArray): Document = SafeXml.parse(bytes.inputStream())
+    fun parse(bytes: ByteArray): Document = parse(InputSource(bytes.inputStream()))
 
-    fun parse(file: File): Document = file.inputStream().buffered().use(::parse)
+    fun parse(file: File): Document = file.inputStream().buffered().use { parse(InputSource(it)) }
 
-    private fun parse(input: InputStream): Document {
+    /** Parses already-decoded XML text with the same entity and DTD guards. */
+    fun parseText(text: String): Document = parse(InputSource(StringReader(text)))
+
+    private fun parse(input: InputSource): Document {
         val factory = DocumentBuilderFactory.newInstance()
         factory.isNamespaceAware = true
         factory.isExpandEntityReferences = false
@@ -139,7 +142,7 @@ internal object SafeXml {
             override fun error(exception: SAXParseException) = throw exception
             override fun fatalError(exception: SAXParseException) = throw exception
         })
-        return input.use(builder::parse)
+        return builder.parse(input)
     }
 
     private fun feature(factory: DocumentBuilderFactory, name: String, value: Boolean) {

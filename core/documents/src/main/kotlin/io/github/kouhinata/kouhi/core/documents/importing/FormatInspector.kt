@@ -813,6 +813,49 @@ object FormatInspector {
         }
     }
 
+    private val XML_ENTITIES = setOf("amp", "lt", "gt", "quot", "apos")
+
+    /**
+     * Replaces HTML named entities that XML does not define before parsing XHTML (EPUB).
+     * CDATA stays untouched; XML's five entities and numeric references stay for the XML parser,
+     * so "&amp;nbsp;" decodes once to the literal text "&nbsp;" (K-04).
+     */
+    internal fun replaceHtmlNamedEntitiesForXml(text: String): String {
+        val out = StringBuilder(text.length)
+        var index = 0
+        while (index < text.length) {
+            if (text.regionMatches(index, "<![CDATA[", 0, 9)) {
+                val end = text.indexOf("]]>", index + 9)
+                if (end < 0) {
+                    out.append(text, index, text.length)
+                    break
+                }
+                out.append(text, index, end + 3)
+                index = end + 3
+                continue
+            }
+            val ch = text[index]
+            if (ch == '&') {
+                var end = index + 1
+                while (end < text.length && end - index <= 32 && text[end].isLetterOrDigit()) end++
+                if (end > index + 1 && end < text.length && text[end] == ';') {
+                    val name = text.substring(index + 1, end)
+                    if (name !in XML_ENTITIES) {
+                        val value = if (name == "nbsp") "\u00A0" else HTML_NAMED_ENTITIES[name]
+                        if (value != null) {
+                            out.append(value)
+                            index = end + 1
+                            continue
+                        }
+                    }
+                }
+            }
+            out.append(ch)
+            index++
+        }
+        return out.toString()
+    }
+
     // ---- DOCX and ODT -----------------------------------------------------------------------
 
     private fun readDocx(file: File): ImportMetadata {
