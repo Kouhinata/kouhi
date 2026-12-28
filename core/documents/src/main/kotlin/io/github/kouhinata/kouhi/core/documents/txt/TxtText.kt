@@ -5,9 +5,12 @@ import io.github.kouhinata.kouhi.core.model.TextBlock
 /** Decodes TXT bytes without changing any character, then groups lines into paragraph blocks. */
 internal object TxtText {
     private const val MAX_BLOCK_CHARS = 4_000
+    private const val MAX_LINE_CHARS = 32_000
     private val SENTENCE_ENDS = setOf('.', '!', '?', '。', '！', '？')
 
     fun decode(bytes: ByteArray): String = TxtEncoding.decode(bytes)
+
+    fun decodeChecked(bytes: ByteArray): DecodedText = TxtEncoding.decodeChecked(bytes)
 
     /** True when [text] holds control characters that plain text never uses (NUL, ESC and the like). */
     fun hasBinaryControls(text: String): Boolean = text.any { ch ->
@@ -52,6 +55,7 @@ internal object TxtText {
         var from = start
         while (end - from > MAX_BLOCK_CHARS) {
             val split = splitPoint(text, from, end)
+            if (split >= end) break
             blocks += TextBlock(text.substring(from, split))
             from = split
         }
@@ -59,13 +63,15 @@ internal object TxtText {
     }
 
     private fun splitPoint(text: String, start: Int, end: Int): Int {
-        val cap = start + MAX_BLOCK_CHARS
-        for (index in cap downTo start + 1) {
-            if (!validSplit(text, index, start, end)) continue
-            val previous = text[index - 1]
-            if (previous == '\n') return index
-            if (previous == '\r' && (index >= end || text[index] != '\n')) return index
+        for (index in start + MAX_BLOCK_CHARS downTo start + 1) {
+            if (isLineEnd(text, index, start, end)) return index
         }
+        // A block boundary shows as a new line, so a long line stays whole up to a larger limit.
+        val cap = start + MAX_LINE_CHARS
+        for (index in start + MAX_BLOCK_CHARS + 1..minOf(cap, end)) {
+            if (isLineEnd(text, index, start, end)) return index
+        }
+        if (end <= cap) return end
         for (index in cap downTo start + 1) {
             if (text[index - 1] !in SENTENCE_ENDS) continue
             if (!validSplit(text, index, start, end)) continue
@@ -81,6 +87,11 @@ internal object TxtText {
         var split = cap
         while (split > start + 1 && !validSplit(text, split, start, end)) split--
         return split
+    }
+
+    private fun isLineEnd(text: String, index: Int, start: Int, end: Int): Boolean {
+        if (!validSplit(text, index, start, end)) return false
+        return text[index - 1] == '\n' || text[index - 1] == '\r'
     }
 
     private fun validSplit(text: String, index: Int, start: Int, end: Int): Boolean {

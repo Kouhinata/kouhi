@@ -25,10 +25,11 @@ class TxtDocumentProvider(private val maxBytes: Long = MAX_BYTES) : DocumentProv
             val bytes = source.open().use { it.readAtMost(maxBytes) }
                 ?: throw DocumentProblemException(DocumentFailure.TooLarge(format))
             if (bytes.isEmpty()) throw DocumentProblemException(DocumentFailure.EmptyFile(format))
-            val text = TxtText.decode(bytes)
+            val decoded = TxtText.decodeChecked(bytes)
+            val text = decoded.text
             if (TxtText.hasBinaryControls(text)) throw DocumentProblemException(DocumentFailure.NotText(format))
             if (text.isEmpty()) throw DocumentProblemException(DocumentFailure.EmptyFile(format))
-            return Document(blocks = TxtText.blocks(text))
+            return Document(blocks = TxtText.blocks(text), damagedText = decoded.damaged)
         } catch (error: DocumentProblemException) {
             throw error
         } catch (error: SecurityException) {

@@ -156,15 +156,12 @@ class EpubDocumentProvider(private val maxBytes: Long = MAX_BYTES) : DocumentPro
             manifestById[idref] ?: epubDamaged("$opfPath refers to missing manifest item \"$idref\"")
         }
 
-        val resourceExists: (String) -> Boolean = { path ->
-            findZipEntry(zip, path)?.let { !it.isDirectory } == true
-        }
         val chapters = ArrayList<LoadedChapter>()
         var totalBlocks = 0
         var totalChars = 0L
         for (item in spineItems) {
             val bytes = readRequired(zip, item.path, MAX_CONTENT_BYTES)
-            val chapter = parseEpubXhtml(bytes, item.path, mediaTypes, resourceExists)
+            val chapter = parseEpubXhtml(bytes, item.path, mediaTypes)
             chapters += LoadedChapter(item.path, chapter, totalBlocks)
             totalBlocks += chapter.blocks.size
             for (parsed in chapter.blocks) {
@@ -515,7 +512,7 @@ private class EpubZipContent(private val source: DocumentSource) : DocumentConte
             }
             try {
                 val entry = findZipEntry(zip, path)?.takeIf { !it.isDirectory }
-                    ?: throw IOException("EPUB resource not found: $path")
+                    ?: throw FileNotFoundException("EPUB resource not found: $path")
                 val stream = zip.getInputStream(entry)
                 return object : FilterInputStream(stream) {
                     override fun close() {
@@ -557,7 +554,7 @@ private class EpubZipContent(private val source: DocumentSource) : DocumentConte
             zip.close()
         } catch (_: IOException) {
         }
-        throw IOException("EPUB resource not found: $path")
+        throw FileNotFoundException("EPUB resource not found: $path")
     }
 
     private fun matchesZipPath(entryName: String, wanted: String): Boolean {

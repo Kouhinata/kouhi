@@ -51,6 +51,7 @@ import io.github.kouhinata.kouhi.core.design.KouhiTheme
 import io.github.kouhinata.kouhi.core.design.KouhiType
 import io.github.kouhinata.kouhi.core.design.R as DesignR
 import io.github.kouhinata.kouhi.core.documents.importing.message
+import io.github.kouhinata.kouhi.core.documents.provider.DocumentProviders
 
 /**
  * Library list with group browsing, covers, status, tags and progress (FR-001, FR-002, US-02, T-105),
@@ -256,9 +257,12 @@ fun LibraryScreen(
                     Box(
                         modifier = Modifier
                             .fillMaxWidth()
-                            .clickable(
-                                role = Role.Button,
-                                onClick = { onOpen(item.id) },
+                            .then(
+                                if (DocumentProviders.canOpen(item.format)) {
+                                    Modifier.clickable(role = Role.Button, onClick = { onOpen(item.id) })
+                                } else {
+                                    Modifier
+                                },
                             ),
                     ) {
                         KouhiLibraryRow(

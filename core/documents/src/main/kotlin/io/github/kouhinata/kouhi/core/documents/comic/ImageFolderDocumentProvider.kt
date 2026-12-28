@@ -14,6 +14,7 @@ import io.github.kouhinata.kouhi.core.model.DocumentResource
 import io.github.kouhinata.kouhi.core.model.ImageBlock
 import io.github.kouhinata.kouhi.core.model.ImageSource
 import java.io.ByteArrayInputStream
+import java.io.FileNotFoundException
 import java.io.IOException
 import java.io.InputStream
 
@@ -38,7 +39,7 @@ class ImageFolderDocumentProvider : DocumentProvider {
 
 private class FolderContent(private val pages: Map<String, FolderFile>) : DocumentContent {
     override fun openResource(id: String): InputStream {
-        val page = pages[id] ?: throw IOException("Page not found: $id")
+        val page = pages[id] ?: throw FileNotFoundException("Page not found: $id")
         val bytes = try {
             page.open().use { it.readBounded(MAX_PAGE_BYTES) }
         } catch (error: SecurityException) {

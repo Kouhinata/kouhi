@@ -6,6 +6,7 @@ import io.github.kouhinata.kouhi.core.documents.provider.FileDocumentSource
 import io.github.kouhinata.kouhi.core.model.ImageBlock
 import io.github.kouhinata.kouhi.core.model.ImageSource
 import java.io.File
+import java.io.FileNotFoundException
 import org.junit.Assert.assertArrayEquals
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertThrows
@@ -27,6 +28,9 @@ class ImageFolderDocumentProviderTest {
             document.blocks.map { ((it as ImageBlock).source as ImageSource.Resource).resource.id },
         )
         document.content.openResource("2.jpg").use { assertArrayEquals("2.jpg".toByteArray(), it.readBytes()) }
+        assertThrows(FileNotFoundException::class.java) {
+            document.content.openResource("gone.jpg")
+        }
     }
 
     @Test fun emptyOrMissingFoldersSayWhy() {

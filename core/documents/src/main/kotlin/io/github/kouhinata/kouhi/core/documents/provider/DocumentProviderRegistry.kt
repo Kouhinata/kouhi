@@ -80,6 +80,10 @@ object DocumentProviders {
         password: String? = null,
     ): Document = registry.open(context, location, displayName, format, password)
 
+    /** False only for a stored format that has no provider yet, so no Open is offered for it (K-08). */
+    fun canOpen(format: String?): Boolean =
+        format.isNullOrBlank() || registry.providerFor("", format) != null
+
     fun open(source: DocumentSource, format: String? = null, password: String? = null): Document =
         registry.open(source, format, password)
 }

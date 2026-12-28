@@ -166,10 +166,14 @@ private const val MINIMUM_FOLDER_PAGES = 2
 
 private fun isPagePicture(entry: FolderEntry): Boolean = isComicImagePath(entry.displayName)
 
+/** Thumbnail and system folders (dot-folders, macOS `__MACOSX`) are not user folders. */
+internal fun isIgnoredFolderName(name: String): Boolean =
+    name.startsWith(".") || name.equals("__MACOSX", ignoreCase = true)
+
 /** A last-level folder with pictures and nothing Kouhi opens on its own is one comic (FORMATS.md). */
 private fun isImageFolder(files: List<FolderEntry>): Boolean {
     val folder = files.first().folder ?: return false
-    if (folder.hasSubfolders || folder.name.startsWith(".")) return false
+    if (folder.hasSubfolders || isIgnoredFolderName(folder.name)) return false
     if (files.any { FormatDetector.detect(it.displayName, it.mimeType) is DetectedFormat.Supported }) return false
     return files.count(::isPagePicture) >= MINIMUM_FOLDER_PAGES
 }

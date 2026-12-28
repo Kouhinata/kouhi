@@ -96,6 +96,7 @@ import io.github.kouhinata.kouhi.core.reader.readerProgressPercent
 /* Reading paper stays cream and green-ink on both themes (TOKENS.md, reading paper). */
 private val PaperInk = Color(0xFF12291F)
 private val PaperRule = Color(0xFF55584A)
+private val PaperNoticeRule = Color(0xFFC89B4A)
 private val PaperProse = KouhiType.prose.copy(color = PaperInk, letterSpacing = 0.0318.sp)
 private val RunHeadStyle = KouhiType.caption.copy(
     fontWeight = FontWeight.SemiBold,
@@ -559,6 +560,11 @@ private fun ReaderPaperList(
         item(key = "runhead") {
             ReaderRunHead(title = content.title)
         }
+        if (content.document.damagedText) {
+            item(key = "damaged") {
+                ReaderDamagedNotice()
+            }
+        }
         if (blocks.isEmpty()) {
             item(key = "empty") {
                 ReaderEmptyPaper()
@@ -580,6 +586,25 @@ private fun ReaderRunHead(title: String) {
         modifier = Modifier.fillMaxWidth().padding(end = 22.dp, bottom = 9.dp),
         maxLines = 1,
         overflow = TextOverflow.Ellipsis,
+    )
+}
+
+@Composable
+private fun ReaderDamagedNotice() {
+    KouhiText(
+        text = stringResource(R.string.reader_text_damaged),
+        style = KouhiType.captionItalic,
+        color = PaperRule,
+        modifier = Modifier
+            .fillMaxWidth()
+            .padding(bottom = 10.dp)
+            .drawBehind {
+                val stroke = 1.dp.toPx()
+                for (y in listOf(stroke / 2f, size.height - stroke / 2f)) {
+                    drawLine(PaperNoticeRule, Offset(0f, y), Offset(size.width, y), stroke)
+                }
+            }
+            .padding(vertical = 6.dp),
     )
 }
 

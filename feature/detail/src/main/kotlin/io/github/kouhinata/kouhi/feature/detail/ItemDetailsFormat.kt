@@ -3,6 +3,7 @@ package io.github.kouhinata.kouhi.feature.detail
 import io.github.kouhinata.kouhi.core.database.ItemDetailRow
 import io.github.kouhinata.kouhi.core.documents.importing.ownedKouhiFile
 import io.github.kouhinata.kouhi.core.documents.importing.percentDecode
+import io.github.kouhinata.kouhi.core.documents.provider.DocumentProviders
 import java.io.File
 import java.text.DateFormat
 import java.util.Date
@@ -53,6 +54,7 @@ data class ItemDetailsUi(
     val title: String,
     val author: String?,
     val facts: List<ItemDetailsFact>,
+    val canOpen: Boolean = true,
 )
 
 /** Uppercases the stored format code; a missing or blank format is left out (T-108). */
@@ -237,5 +239,6 @@ internal fun buildItemDetails(
         title = row.title,
         author = row.author?.takeIf { it.isNotBlank() },
         facts = facts,
+        canOpen = DocumentProviders.canOpen(row.format),
     )
 }

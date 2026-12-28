@@ -33,7 +33,7 @@ import io.github.kouhinata.kouhi.core.design.KouhiType
 
 /** The title the details footer can open; null unless details for a title are loaded (T-202). */
 internal fun detailsOpenId(state: ItemDetailsUiState): Long? =
-    (state as? ItemDetailsUiState.Loaded)?.details?.id
+    (state as? ItemDetailsUiState.Loaded)?.details?.takeIf { it.canOpen }?.id
 
 /**
  * Title details sheet over Library or Select mode (FR-006, T-108): title, optional byline

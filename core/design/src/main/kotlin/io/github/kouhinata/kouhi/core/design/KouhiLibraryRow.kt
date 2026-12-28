@@ -34,6 +34,7 @@ import androidx.compose.ui.graphics.ColorFilter
 import androidx.compose.ui.graphics.ImageBitmap
 import androidx.compose.ui.graphics.luminance
 import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
@@ -78,6 +79,8 @@ fun KouhiLibraryRow(
     val colors = KouhiTheme.colors
     val coverShape = RoundedCornerShape(2.dp)
     val rowTags = libraryRowTags(tags)
+    // At large font the 64dp right column cuts "Comic" and "FOLDER", so its text moves under the title.
+    val largeFont = LocalDensity.current.fontScale >= 1.5f
     Row(
         modifier = modifier
             .fillMaxWidth()
@@ -130,6 +133,9 @@ fun KouhiLibraryRow(
                 maxLines = 1,
                 overflow = TextOverflow.Ellipsis,
             )
+            if (largeFont) {
+                LibraryRowKindLine(kind = kind, format = format, progressPercent = progressPercent)
+            }
             if (!author.isNullOrBlank()) {
                 Spacer(Modifier.height(2.dp))
                 KouhiText(
@@ -191,59 +197,84 @@ fun KouhiLibraryRow(
                 }
             }
         }
-        Column(
-            modifier = Modifier.width(64.dp),
-            horizontalAlignment = Alignment.End,
-            verticalArrangement = Arrangement.spacedBy(4.dp),
-        ) {
-            KouhiText(
-                text = kind,
-                style = KouhiType.captionItalic.copy(lineHeight = 12.65.sp),
-                color = colors.muted,
-                maxLines = 1,
-                overflow = TextOverflow.Ellipsis,
-            )
-            if (progressPercent != null) {
-                val percent = progressPercent.coerceIn(0, 100)
+        if (!largeFont) {
+            Column(
+                modifier = Modifier.width(64.dp),
+                horizontalAlignment = Alignment.End,
+                verticalArrangement = Arrangement.spacedBy(4.dp),
+            ) {
                 KouhiText(
-                    text = stringResource(R.string.library_row_percent, percent),
-                    style = KouhiType.ui.copy(
-                        fontSize = 13.5.sp,
-                        lineHeight = 13.5.sp,
-                        fontWeight = FontWeight.Bold,
-                        letterSpacing = 0.sp,
-                        fontFeatureSettings = "tnum",
-                    ),
-                    color = colors.goldHi,
-                    maxLines = 1,
-                )
-                Box(
-                    modifier = Modifier
-                        .width(56.dp)
-                        .height(2.5.dp)
-                        .clip(RoundedCornerShape(2.dp))
-                        .background(colors.barTrack),
-                ) {
-                    Box(
-                        modifier = Modifier
-                            .fillMaxHeight()
-                            .fillMaxWidth(percent / 100f)
-                            .background(colors.verm),
-                    )
-                }
-            } else if (format.isNotBlank()) {
-                KouhiText(
-                    text = format,
-                    style = KouhiType.caption.copy(
-                        fontWeight = FontWeight.Bold,
-                        lineHeight = 13.8.sp,
-                        letterSpacing = 0.23.sp,
-                    ),
-                    color = colors.goldHi,
+                    text = kind,
+                    style = KouhiType.captionItalic.copy(lineHeight = 12.65.sp),
+                    color = colors.muted,
                     maxLines = 1,
                     overflow = TextOverflow.Ellipsis,
                 )
+                if (progressPercent != null) {
+                    val percent = progressPercent.coerceIn(0, 100)
+                    KouhiText(
+                        text = stringResource(R.string.library_row_percent, percent),
+                        style = KouhiType.ui.copy(
+                            fontSize = 13.5.sp,
+                            lineHeight = 13.5.sp,
+                            fontWeight = FontWeight.Bold,
+                            letterSpacing = 0.sp,
+                            fontFeatureSettings = "tnum",
+                        ),
+                        color = colors.goldHi,
+                        maxLines = 1,
+                    )
+                    Box(
+                        modifier = Modifier
+                            .width(56.dp)
+                            .height(2.5.dp)
+                            .clip(RoundedCornerShape(2.dp))
+                            .background(colors.barTrack),
+                    ) {
+                        Box(
+                            modifier = Modifier
+                                .fillMaxHeight()
+                                .fillMaxWidth(percent / 100f)
+                                .background(colors.verm),
+                        )
+                    }
+                } else if (format.isNotBlank()) {
+                    KouhiText(
+                        text = format,
+                        style = KouhiType.caption.copy(
+                            fontWeight = FontWeight.Bold,
+                            lineHeight = 13.8.sp,
+                            letterSpacing = 0.23.sp,
+                        ),
+                        color = colors.goldHi,
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis,
+                    )
+                }
             }
+        }
+    }
+}
+
+/** Kind with format or progress as one wrapping line, used instead of the right column at large font. */
+@OptIn(ExperimentalLayoutApi::class)
+@Composable
+private fun LibraryRowKindLine(kind: String, format: String, progressPercent: Int?) {
+    val colors = KouhiTheme.colors
+    val detail = if (progressPercent != null) {
+        stringResource(R.string.library_row_percent, progressPercent.coerceIn(0, 100))
+    } else {
+        format
+    }
+    FlowRow(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+        KouhiText(text = kind, style = KouhiType.captionItalic, color = colors.muted)
+        if (detail.isNotBlank()) {
+            KouhiText(text = "·", style = KouhiType.caption, color = colors.muted)
+            KouhiText(
+                text = detail,
+                style = KouhiType.caption.copy(fontWeight = FontWeight.Bold),
+                color = colors.goldHi,
+            )
         }
     }
 }

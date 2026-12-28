@@ -30,9 +30,11 @@ import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.ColorFilter
 import androidx.compose.ui.graphics.drawscope.Stroke
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 
@@ -173,7 +175,7 @@ private fun KouhiNavItem(
             Spacer(Modifier.height(3.dp))
             KouhiText(
                 text = stringResource(tab.labelRes),
-                style = KouhiType.navLabel,
+                style = KouhiType.navLabel.cappedAt(LocalDensity.current.fontScale),
                 color = labelColor,
                 maxLines = 1,
                 overflow = TextOverflow.Ellipsis,
@@ -191,3 +193,12 @@ private fun KouhiNavItem(
         }
     }
 }
+
+/** Five slots are too narrow for labels at 2.0, so nav labels stop growing at 1.3 times. */
+private fun TextStyle.cappedAt(fontScale: Float): TextStyle {
+    if (fontScale <= MAX_NAV_FONT_SCALE) return this
+    val shrink = MAX_NAV_FONT_SCALE / fontScale
+    return copy(fontSize = fontSize * shrink, lineHeight = lineHeight * shrink, letterSpacing = letterSpacing * shrink)
+}
+
+private const val MAX_NAV_FONT_SCALE = 1.3f

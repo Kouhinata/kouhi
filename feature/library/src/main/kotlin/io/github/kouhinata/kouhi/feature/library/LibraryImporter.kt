@@ -189,7 +189,12 @@ class LibraryImporter @Inject constructor(
                             null
                         }
                         if (mime == DocumentsContract.Document.MIME_TYPE_DIR) {
-                            withSubfolders.add(DocumentsContract.buildDocumentUriUsingTree(treeUri, parentId).toString())
+                            // Thumbnail and system folders are not user folders and do not stop a folder
+                            // of pictures from being one comic, so they are neither counted nor read.
+                            if (isIgnoredFolderName(listedName)) continue
+                            withSubfolders.add(
+                                DocumentsContract.buildDocumentUriUsingTree(treeUri, parentId).toString(),
+                            )
                             if (visited.add(docId)) {
                                 depths[docId] = (depths[parentId] ?: 0) + 1
                                 val childFirst = firstLevelFolder ?: listedName.takeIf { it.isNotEmpty() }
@@ -244,13 +249,12 @@ class LibraryImporter @Inject constructor(
     /** Finds planned folder files whose bytes match items already in the library (FR-001, FR-002). */
     suspend fun findFolderDuplicates(
         planned: List<FolderPlannedFile>,
-        readInPlace: Boolean,
     ): List<DuplicateImportItem> =
         withContext(Dispatchers.IO) {
             if (planned.isEmpty()) return@withContext emptyList()
             val existingItems = itemDao.getAll()
             if (existingItems.isEmpty()) return@withContext emptyList()
-            // A folder kept in place has no bytes of its own to hash, so it is matched by its location.
+            // A folder kept in place is matched by its location, and by content as the CBZ it would become.
             val sameFolders = planned.mapIndexedNotNull { index, file ->
                 if (file.pages.isEmpty()) return@mapIndexedNotNull null
                 val match = existingItems.firstOrNull { it.location == file.entry.location }
@@ -259,11 +263,10 @@ class LibraryImporter @Inject constructor(
             }
             val candidates = planned.mapIndexedNotNull { index, file ->
                 val isFolder = file.pages.isNotEmpty()
-                if (isFolder && readInPlace) return@mapIndexedNotNull null
                 DuplicateCandidate(
                     pickedIndex = index,
                     fileName = file.entry.displayName,
-                    // A copied folder is compared as the CBZ it would become.
+                    // A folder is compared as the CBZ it would become.
                     knownSize = if (isFolder) null else file.entry.sizeBytes,
                     readFingerprint = {
                         if (isFolder) fingerprintPacked(file.pages) else fingerprintUri(Uri.parse(file.entry.location))
@@ -371,7 +374,14 @@ class LibraryImporter @Inject constructor(
         repeats: RepeatTracker,
     ): FolderFileImportResult = withContext(Dispatchers.IO) {
         val entry = file.entry
-        if (file.pages.isNotEmpty()) return@withContext importImageFolder(file, updateId, options)
+        if (file.pages.isNotEmpty()) {
+            val folderPrint = repeats.fingerprint(entry.sizeBytes) { fingerprintPacked(file.pages) }
+            repeats.earlierName(folderPrint)?.let {
+                throw ImportProblemException(ImportFailure.SameAsPicked(it))
+            }
+            return@withContext importImageFolder(file, updateId, options)
+                .also { repeats.record(folderPrint, entry.displayName) }
+        }
         val uri = Uri.parse(entry.location)
         val fingerprint = repeats.fingerprint(entry.sizeBytes) { fingerprintUri(uri) }
         repeats.earlierName(fingerprint)?.let {

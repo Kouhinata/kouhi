@@ -1,5 +1,6 @@
 package io.github.kouhinata.kouhi.feature.library
 
+import io.github.kouhinata.kouhi.core.documents.provider.DocumentProviders
 import java.util.Locale
 
 /** The working actions Select mode offers; the rest of FR-004 waits for their features (K-08, T-107). */
@@ -130,7 +131,11 @@ internal fun selectDetailsId(state: LibraryUiState): Long? =
 
 /** The single selected title that can open in the reader; null at 0 or 2+ selected (FR-004, FR-010, T-202). */
 internal fun selectOpenId(state: LibraryUiState): Long? =
-    if (state.selectMode && state.selectedCount == 1) state.selectedItems.singleOrNull()?.id else null
+    if (state.selectMode && state.selectedCount == 1) {
+        state.selectedItems.singleOrNull()?.takeIf { DocumentProviders.canOpen(it.format) }?.id
+    } else {
+        null
+    }
 
 /** Keeps a failure detail only when the system supplied one (T-110, T-111). */
 internal fun errorDetailOf(message: String?): String? =

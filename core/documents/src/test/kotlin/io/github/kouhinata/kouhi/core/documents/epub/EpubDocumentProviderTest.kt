@@ -881,7 +881,7 @@ class EpubDocumentProviderTest {
     // ---- resources and registry -------------------------------------------------------------
 
     @Test
-    fun resourcesOpenFromFilesAndStreamsAndMissingImagesAreSkipped() {
+    fun resourcesOpenFromFilesAndStreamsAndMissingImagesStayVisible() {
         val png = pngBytes(9)
         val body = "<p><img src=\"images/p%20x.png\" alt=\"A &amp; B\"/></p>" +
             "<p>After</p>" +
@@ -894,7 +894,8 @@ class EpubDocumentProviderTest {
         )
 
         val fromBytes = provider.open(BytesSource("pics.epub", zipBytes(entries)))
-        assertEquals(2, fromBytes.blocks.size)
+        assertEquals(3, fromBytes.blocks.size)
+        assertEquals("gone", (fromBytes.blocks[2] as ImageBlock).altText)
         val image = fromBytes.blocks[0] as ImageBlock
         assertEquals(ImageSource.Resource(DocumentResource("OEBPS/images/p x.png", "image/png")), image.source)
         assertEquals("A & B", image.altText)
@@ -904,7 +905,7 @@ class EpubDocumentProviderTest {
                 assertArrayEquals(png, stream.readBytes())
             }
         }
-        assertThrows(IOException::class.java) {
+        assertThrows(FileNotFoundException::class.java) {
             fromBytes.content.openResource("OEBPS/images/none.png")
         }
         fromBytes.content.openResource("OEBPS/images/p x.png").use { stream ->
@@ -918,7 +919,7 @@ class EpubDocumentProviderTest {
         fromFile.content.openResource("OEBPS/images/p x.png").use { stream ->
             assertArrayEquals(png, stream.readBytes())
         }
-        assertThrows(IOException::class.java) {
+        assertThrows(FileNotFoundException::class.java) {
             fromFile.content.openResource("OEBPS/images/none.png")
         }
         fromFile.content.openResource("OEBPS/images/p x.png").use { stream ->
@@ -928,12 +929,66 @@ class EpubDocumentProviderTest {
     }
 
     @Test
+    fun picturesInsideParagraphSvgAndTableCellsAreKept() {
+        val body = "<p><svg xmlns=\"http://www.w3.org/2000/svg\"><image href=\"a.png\"/></svg></p>" +
+            "<table><tr><td>Text</td><td><img src=\"b.png\"/></td></tr></table>" +
+            "<table><tr><td><img src=\"c.png\"/></td></tr></table>"
+        val doc = provider.open(BytesSource("pics.epub", zipBytes(minimalEntries(body = body))))
+        val pictures = doc.blocks.filterIsInstance<ImageBlock>()
+            .map { (it.source as ImageSource.Resource).resource.id.substringAfterLast('/') }
+        assertEquals(listOf("a.png", "b.png", "c.png"), pictures)
+        assertEquals(4, doc.blocks.size)
+    }
+
+    @Test
+    fun coverSvgChapterIsOpenedThroughItsXlinkImage() {
+        val cover = """<?xml version="1.0" encoding="UTF-8"?>""" +
+            """<svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink">""" +
+            """<image xlink:href="images/cover.png"/></svg>"""
+        val png = pngBytes(3)
+        val entries = minimalEntries(
+            manifestExtra = """<item id="cover" href="images/cover.png" media-type="image/png"/>""",
+            extraFiles = mapOf(
+                "OEBPS/ch.xhtml" to utf8(cover),
+                "OEBPS/images/cover.png" to png,
+            ),
+        )
+
+        val doc = provider.open(BytesSource("cover.epub", zipBytes(entries)))
+        assertEquals(1, doc.blocks.size)
+        val image = doc.blocks.single() as ImageBlock
+        assertEquals(
+            ImageSource.Resource(DocumentResource("OEBPS/images/cover.png", "image/png")),
+            image.source,
+        )
+        doc.content.openResource("OEBPS/images/cover.png").use { stream ->
+            assertArrayEquals(png, stream.readBytes())
+        }
+    }
+
+    @Test
+    fun svgPictureInsideListItemIsKept() {
+        val body = "<ul><li><svg xmlns=\"http://www.w3.org/2000/svg\"><image href=\"d.png\"/></svg></li></ul>"
+        val doc = provider.open(BytesSource("list.epub", zipBytes(minimalEntries(body = body))))
+        assertEquals(1, doc.blocks.size)
+        val image = doc.blocks.single() as ImageBlock
+        assertEquals(
+            ImageSource.Resource(DocumentResource("OEBPS/d.png", null)),
+            image.source,
+        )
+    }
+
+    @Test
     fun defaultRegistryOpensEpubAndKeepsTxt() {
         val bytes = zipBytes(minimalEntries(body = "<p>From registry</p>"))
         assertEquals("EPUB", DocumentProviders.registry.providerFor("story.epub")?.format)
         assertEquals("EPUB", DocumentProviders.registry.providerFor("Story", "EPUB")?.format)
         assertEquals("TXT", DocumentProviders.registry.providerFor("Story", "txt")?.format)
         assertNull(DocumentProviders.registry.providerFor("archive.zip"))
+        assertTrue(DocumentProviders.canOpen("CBZ"))
+        assertTrue(DocumentProviders.canOpen("FOLDER"))
+        assertTrue(!DocumentProviders.canOpen("PDF"))
+        assertTrue(!DocumentProviders.canOpen("MP4"))
 
         val doc = DocumentProviders.open(BytesSource("story.epub", bytes))
         assertEquals(listOf("From registry"), textOf(doc))

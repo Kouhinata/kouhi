@@ -23,6 +23,8 @@ data class Document(
     val blocks: List<DocumentBlock> = emptyList(),
     val contents: List<ContentsEntry> = emptyList(),
     val content: DocumentContent = DocumentContent.None,
+    /** True when damaged bytes in the file show as U+FFFD, so the reader can say so (K-09). */
+    val damagedText: Boolean = false,
 ) {
     /** True when at least one block has text to search, select or read aloud. */
     val hasText: Boolean

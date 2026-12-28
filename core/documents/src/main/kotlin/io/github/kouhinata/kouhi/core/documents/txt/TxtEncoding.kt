@@ -7,6 +7,8 @@ import java.nio.charset.CharacterCodingException
 import java.nio.charset.Charset
 import java.nio.charset.CodingErrorAction
 
+internal class DecodedText(val text: String, val damaged: Boolean)
+
 /** Decodes TXT bytes, detecting UTF-8 and common legacy Western, Japanese, Chinese and Korean encodings. */
 internal object TxtEncoding {
     private const val FORMAT = "TXT"
@@ -18,7 +20,16 @@ internal object TxtEncoding {
 
     private class LegacyMatch(val text: String, val unique: Boolean)
 
-    fun decode(bytes: ByteArray): String {
+    fun decode(bytes: ByteArray): String = decodeChecked(bytes).text
+
+    /** Same decoding, also telling whether damaged bytes had to be replaced with U+FFFD. */
+    fun decodeChecked(bytes: ByteArray): DecodedText {
+        var damaged = false
+        val text = decodeText(bytes) { damaged = true }
+        return DecodedText(text, damaged)
+    }
+
+    private fun decodeText(bytes: ByteArray, onDamaged: () -> Unit): String {
         if (startsWith(bytes, 0x00, 0x00, 0xFE, 0xFF) || startsWith(bytes, 0xFF, 0xFE, 0x00, 0x00)) {
             throw DocumentProblemException(DocumentFailure.UnsupportedEncoding(FORMAT, "UTF-32"))
         }
@@ -38,14 +49,20 @@ internal object TxtEncoding {
             stats.invalidBytes <= 2 ||
                 (stats.invalidBytes * 100 <= total * 5 && stats.validBytes * 100 >= total * 95)
             )
-        if (almostValidUtf8) return decodeLenient(bytes, Charsets.UTF_8)
+        if (almostValidUtf8) {
+            onDamaged()
+            return decodeLenient(bytes, Charsets.UTF_8)
+        }
         val legacy = detectLegacy(bytes)
         if (legacy != null) {
             if (legacy.unique) return legacy.text
             throw unrecognized()
         }
         val fallbackUtf8 = stats.invalidBytes in 1..4 && stats.invalidBytes * 10 <= total
-        if (fallbackUtf8) return decodeLenient(bytes, Charsets.UTF_8)
+        if (fallbackUtf8) {
+            onDamaged()
+            return decodeLenient(bytes, Charsets.UTF_8)
+        }
         throw unrecognized()
     }
 

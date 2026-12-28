@@ -63,6 +63,17 @@ class SelectDetailsTest {
     }
 
     @Test
+    fun openTargetSkipsASelectedTitleWhoseFormatCannotOpen() {
+        val base = LibraryUiState().withItems(item(1), item(2).copy(format = "PDF")).enterSelectMode()
+        val picked = base.toggleSelected(2L)
+        assertEquals(2L, selectDetailsId(picked))
+        assertNull(selectOpenId(picked))
+
+        val withOpenable = picked.toggleSelected(1L)
+        assertEquals(1L, selectOpenId(withOpenable.toggleSelected(2L)))
+    }
+
+    @Test
     fun openTargetExistsOnlyWithExactlyOneSelectedTitle() {
         val base = LibraryUiState().withItems(item(1), item(2), item(3)).enterSelectMode()
         assertNull(selectOpenId(base))

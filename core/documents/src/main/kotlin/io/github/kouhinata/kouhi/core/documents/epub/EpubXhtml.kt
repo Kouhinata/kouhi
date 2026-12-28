@@ -56,7 +56,6 @@ internal fun parseEpubXhtml(
     bytes: ByteArray,
     path: String,
     mediaTypes: Map<String, String?>,
-    resourceExists: (String) -> Boolean = { true },
 ): EpubChapter {
     val document = parseEpubXml(bytes, path)
     val root = document.documentElement ?: epubDamaged("$path is not valid XHTML")
@@ -65,8 +64,12 @@ internal fun parseEpubXhtml(
         epubDamaged("$path is not an XHTML document")
     }
     val body = if (rootName == "body") root else root.firstByLocalName("body") ?: root
-    val walker = XhtmlWalker(path.substringBeforeLast('/', ""), mediaTypes, resourceExists)
-    walker.walkContainer(body, forcedKind = null)
+    val walker = XhtmlWalker(path.substringBeforeLast('/', ""), mediaTypes)
+    if (body.localName().equals("svg", ignoreCase = true)) {
+        walker.emitSvgImages(body)
+    } else {
+        walker.walkContainer(body, forcedKind = null)
+    }
     return EpubChapter(path, walker.blocks, walker.anchors, walker.resources)
 }
 
@@ -266,7 +269,6 @@ internal fun resolveEpubPath(baseDir: String, href: String): String? {
 private class XhtmlWalker(
     private val baseDir: String,
     private val mediaTypes: Map<String, String?>,
-    private val resourceExists: (String) -> Boolean,
 ) {
     val blocks = ArrayList<EpubParsedBlock>()
     val anchors = LinkedHashMap<String, EpubAnchor>()
@@ -368,6 +370,12 @@ private class XhtmlWalker(
             "img" -> {
                 flush(run)
                 emitImage(element)
+            }
+            "svg" -> if (hasSvgImage(element)) {
+                flush(run)
+                emitSvgImages(element)
+            } else {
+                appendChildren(element, run, style)
             }
             "ruby" -> appendRuby(element, run, style)
             "a" -> appendLink(element, run, style)
@@ -556,6 +564,11 @@ private class XhtmlWalker(
                 flush(run)
                 emitTable(element)
             }
+            tag == "svg" && hasSvgImage(element) -> {
+                recordRunAnchor(element, run)
+                flush(run)
+                emitSvgImages(element)
+            }
             tag == "br" -> {
                 startBlock(run, style)
                 recordRunAnchor(element, run)
@@ -602,7 +615,6 @@ private class XhtmlWalker(
             .orEmpty()
         if (src.isEmpty()) return
         val path = resolveEpubPath(baseDir, src) ?: return
-        if (!resourceExists(path)) return
         val alt = element.attributeByLocalName("alt")?.takeIf { it.isNotEmpty() }
         recordAnchor(element, blocks.size, 0)
         blocks += EpubParsedBlock(
@@ -614,9 +626,25 @@ private class XhtmlWalker(
         resources += path
     }
 
-    private fun emitSvgImages(svg: Element) {
+    fun emitSvgImages(svg: Element) {
         for (image in svg.descendantsByLocalName("image")) {
             emitImage(image)
+        }
+    }
+
+    private fun hasSvgImage(svg: Element): Boolean = svg.descendantsByLocalName("image").isNotEmpty()
+
+    /** Table cells hold text only, so their pictures follow the table, in document order. */
+    private fun emitNestedImages(element: Element) {
+        var child = element.firstChild
+        while (child != null) {
+            if (child is Element) {
+                when (child.localName().lowercase(Locale.ROOT)) {
+                    "img", "image" -> emitImage(child)
+                    else -> emitNestedImages(child)
+                }
+            }
+            child = child.nextSibling
         }
     }
 
@@ -626,7 +654,11 @@ private class XhtmlWalker(
         if (rows.isEmpty()) return
         val caption = table.descendantsByLocalName("caption").firstOrNull()?.let { plainText(it) }
         recordAnchor(table, blocks.size, 0)
-        blocks += EpubParsedBlock(TableBlock(rows = rows, caption = caption))
+        // A table that only lays out pictures has no text worth an empty block.
+        if (!caption.isNullOrEmpty() || rows.any { row -> row.any { it.text.isNotEmpty() } }) {
+            blocks += EpubParsedBlock(TableBlock(rows = rows, caption = caption))
+        }
+        emitNestedImages(table)
     }
 
     private fun collectTableRows(element: Element, rows: MutableList<List<TableCell>>) {

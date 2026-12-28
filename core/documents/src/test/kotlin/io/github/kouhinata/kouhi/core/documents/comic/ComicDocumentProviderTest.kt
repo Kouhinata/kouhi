@@ -8,6 +8,7 @@ import io.github.kouhinata.kouhi.core.model.Document
 import io.github.kouhinata.kouhi.core.model.ImageBlock
 import io.github.kouhinata.kouhi.core.model.ImageSource
 import java.io.File
+import java.io.FileNotFoundException
 import java.io.InputStream
 import java.util.zip.ZipEntry
 import java.util.zip.ZipOutputStream
@@ -62,6 +63,9 @@ class ComicDocumentProviderTest {
         assertEquals("T", document.metadata.title)
         assertEquals("W", document.metadata.author)
         document.content.openResource("ch1/page10.png").use { assertArrayEquals(byteArrayOf(10), it.readBytes()) }
+        assertThrows(FileNotFoundException::class.java) {
+            document.content.openResource("ch1/gone.jpg")
+        }
     }
 
     @Test fun cbzPagesOpenInNaturalOrderWithoutHiddenOrOtherFiles() {

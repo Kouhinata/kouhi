@@ -38,6 +38,16 @@ class FolderImportTest {
     }
 
     @Test
+    fun thumbnailAndSystemFolderNamesAreIgnored() {
+        assertTrue(isIgnoredFolderName(".thumbnails"))
+        assertTrue(isIgnoredFolderName(".git"))
+        assertTrue(isIgnoredFolderName("__MACOSX"))
+        assertTrue(isIgnoredFolderName("__macosx"))
+        assertFalse(isIgnoredFolderName("Chapters"))
+        assertFalse(isIgnoredFolderName("Manga"))
+    }
+
+    @Test
     fun formatKindsAreTickedPerFormat() {
         val booksOnly = FolderImportOptions(kinds = setOf(LibraryKind.BOOK))
         val plan = planFolderImport(

@@ -881,7 +881,7 @@ class LibraryViewModel @Inject constructor(
                         skipped = plan.skipped
                         if (plan.files.isNotEmpty()) {
                             val duplicates = try {
-                                importer.findFolderDuplicates(plan.files, options.readInPlace)
+                                importer.findFolderDuplicates(plan.files)
                             } catch (error: CancellationException) {
                                 throw error
                             } catch (_: Exception) {

@@ -2,6 +2,8 @@ package io.github.kouhinata.kouhi.feature.reader
 
 import android.graphics.Bitmap
 import android.graphics.BitmapFactory
+import android.util.Log
+import androidx.annotation.StringRes
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -27,6 +29,7 @@ import androidx.compose.ui.unit.dp
 import io.github.kouhinata.kouhi.core.design.KouhiText
 import io.github.kouhinata.kouhi.core.design.KouhiType
 import io.github.kouhinata.kouhi.core.model.DocumentContent
+import java.io.FileNotFoundException
 import java.io.IOException
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
@@ -34,7 +37,7 @@ import kotlinx.coroutines.withContext
 private sealed interface PageImage {
     data object Loading : PageImage
     data class Ready(val slices: List<ImageBitmap>) : PageImage
-    data class Failed(val detail: String?) : PageImage
+    data class Failed(@StringRes val reason: Int) : PageImage
 }
 
 /**
@@ -82,7 +85,7 @@ internal fun ReaderPageImage(
                 text = stringResource(
                     R.string.reader_image_failed,
                     label,
-                    current.detail ?: stringResource(R.string.reader_image_unsupported),
+                    stringResource(current.reason),
                 ),
                 style = KouhiType.captionItalic,
                 color = color,
@@ -93,7 +96,7 @@ internal fun ReaderPageImage(
     }
 }
 
-/** Blocking read and decode; a null failure detail means the bytes are not a picture Android can draw. */
+/** Blocking read and decode; the technical detail goes to the log, the screen gets a plain reason. */
 private fun loadPage(content: DocumentContent, resourceId: String, targetWidth: Int): PageImage = try {
     val bytes = content.openResource(resourceId).use { it.readBytes() }
     val bounds = BitmapFactory.Options().apply { inJustDecodeBounds = true }
@@ -103,7 +106,7 @@ private fun loadPage(content: DocumentContent, resourceId: String, targetWidth: 
     }
     val bitmap = BitmapFactory.decodeByteArray(bytes, 0, bytes.size, options)
     if (bitmap == null) {
-        PageImage.Failed(null)
+        PageImage.Failed(R.string.reader_image_unsupported)
     } else {
         PageImage.Ready(
             pageSlices(bitmap.height).map { (top, height) ->
@@ -111,8 +114,18 @@ private fun loadPage(content: DocumentContent, resourceId: String, targetWidth: 
             },
         )
     }
+} catch (error: SecurityException) {
+    Log.w("KouhiReader", "No permission to read page $resourceId", error)
+    PageImage.Failed(R.string.reader_image_no_permission)
 } catch (error: IOException) {
-    PageImage.Failed(error.message)
+    Log.w("KouhiReader", "Could not read page $resourceId", error)
+    PageImage.Failed(
+        when {
+            error.cause is SecurityException -> R.string.reader_image_no_permission
+            error is FileNotFoundException -> R.string.reader_image_missing
+            else -> R.string.reader_image_unreadable
+        },
+    )
 } catch (_: OutOfMemoryError) {
-    PageImage.Failed("not enough memory")
+    PageImage.Failed(R.string.reader_image_memory)
 }

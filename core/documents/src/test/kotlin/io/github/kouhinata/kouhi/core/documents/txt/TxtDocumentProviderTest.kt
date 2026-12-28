@@ -94,34 +94,51 @@ class TxtDocumentProviderTest {
 
     @Test fun longLineSplitsAtSentenceEndsOrSpacesWithoutBreakingSurrogates() {
         val sentences = buildString {
-            for (number in 1..300) append("Sentence $number ends here. ")
+            for (number in 1..3_000) append("Sentence $number ends here. ")
         }
         val sentenceDoc = provider.open(BytesSource("sentences.txt", sentences.toByteArray(Charsets.UTF_8)))
         val sentenceBlocks = sentenceDoc.blocks.map { (it as TextBlock).text }
         assertTrue(sentenceBlocks.size > 1)
-        assertTrue(sentenceBlocks.all { it.length <= 4_000 })
+        assertTrue(sentenceBlocks.all { it.length <= 32_000 })
         assertEquals(sentences, sentenceBlocks.joinToString(""))
         assertTrue(sentenceBlocks.dropLast(1).all { it.trimEnd().endsWith(".") })
 
-        val words = "word ".repeat(2_000)
+        val words = "word ".repeat(20_000)
         val wordDoc = provider.open(BytesSource("words.txt", words.toByteArray(Charsets.UTF_8)))
         val wordBlocks = wordDoc.blocks.map { (it as TextBlock).text }
         assertTrue(wordBlocks.size > 1)
-        assertTrue(wordBlocks.all { it.length <= 4_000 })
+        assertTrue(wordBlocks.all { it.length <= 32_000 })
         assertEquals(words, wordBlocks.joinToString(""))
         assertTrue(wordBlocks.dropLast(1).all { it.endsWith(" ") })
 
-        val emoji = "a" + "😀".repeat(3_000)
+        val emoji = "a" + "😀".repeat(20_000)
         val emojiDoc = provider.open(BytesSource("emoji.txt", emoji.toByteArray(Charsets.UTF_8)))
         val emojiBlocks = emojiDoc.blocks.map { (it as TextBlock).text }
         assertTrue(emojiBlocks.size > 1)
-        assertTrue(emojiBlocks.all { it.length <= 4_000 })
+        assertTrue(emojiBlocks.all { it.length <= 32_000 })
         assertEquals(emoji, emojiBlocks.joinToString(""))
         assertTrue(
             emojiBlocks.all { block ->
                 !block.first().isLowSurrogate() && !block.last().isHighSurrogate()
             },
         )
+    }
+
+    @Test fun lineLongerThanTheBlockCapStaysInOneBlock() {
+        val line = "word ".repeat(2_000)
+        val doc = provider.open(BytesSource("one-line.txt", line.toByteArray(Charsets.UTF_8)))
+        assertEquals(listOf(line), doc.blocks.map { (it as TextBlock).text })
+    }
+
+    @Test fun damagedBytesAreFlaggedAndCleanTextIsNot() {
+        val damaged = "A long enough plain line with caf\u00e9 inside it. ".toByteArray(Charsets.UTF_8) +
+            byteArrayOf(0xFF.toByte()) + " end".toByteArray(Charsets.UTF_8)
+        val doc = provider.open(BytesSource("damaged.txt", damaged))
+        assertTrue(doc.damagedText)
+        assertTrue((doc.blocks.first() as TextBlock).text.contains('\uFFFD'))
+
+        val clean = provider.open(BytesSource("clean.txt", "caf\u00e9".toByteArray(Charsets.UTF_8)))
+        assertTrue(!clean.damagedText)
     }
 
     @Test fun utf8BomIsDroppedAndTextStaysExact() {

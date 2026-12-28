@@ -112,7 +112,7 @@ private class ZipComicArchive(private val file: File) : ComicArchive {
     }
 
     override fun read(name: String, limit: Int): ByteArray = openZipOrDamaged(file, "CBZ").use { zip ->
-        val entry = zip.getEntry(name) ?: throw IOException("Page not found: $name")
+        val entry = zip.getEntry(name) ?: throw FileNotFoundException("Page not found: $name")
         zip.getInputStream(entry).use { it.readBounded(limit) } ?: throw IOException("Page is too large: $name")
     }
 }
@@ -124,7 +124,7 @@ private class TarComicArchive(private val file: File) : ComicArchive {
     override val names: List<String> = entries.keys.toList()
 
     override fun read(name: String, limit: Int): ByteArray {
-        val entry = entries[name] ?: throw IOException("Page not found: $name")
+        val entry = entries[name] ?: throw FileNotFoundException("Page not found: $name")
         if (entry.size > limit) throw IOException("Page is too large: $name")
         return RandomAccessFile(file, "r").use { it.readFullyAt(entry.offset, entry.size.toInt()) }
     }
