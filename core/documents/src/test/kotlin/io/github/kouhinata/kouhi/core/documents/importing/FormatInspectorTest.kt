@@ -600,6 +600,11 @@ class FormatInspectorTest {
             "<html><head><title>Tom &amp; Jerry &#39;s Day</title></head><body>x</body></html>",
         )
         assertEquals("Tom & Jerry 's Day", FormatInspector.inspect(html, "page.html").title)
+        val spaced = textFile(
+            "spaced.html",
+            "<html><head><title>  The   Moon\nPage </title></head><body>x</body></html>",
+        )
+        assertEquals("The Moon Page", FormatInspector.inspect(spaced, "spaced.html").title)
         val noTitle = textFile("notitle.htm", "<html><body>Hi</body></html>")
         assertNull(FormatInspector.inspect(noTitle, "notitle.htm").title)
     }

@@ -582,6 +582,7 @@ object FormatInspector {
     private val MIME_HEADER = Regex("(?im)^(mime-version|content-type|from|subject):")
     private val HTML_TITLE = Regex("(?is)<title[^>]*>(.*?)</title>")
     private val HTML_TAG = Regex("<[^>]*>")
+    private val HTML_SPACE = Regex("[ \\t\\r\\n\\f]+")
     private val MHTML_HTML_TYPE = Regex("(?im)^content-type:[ \t]*text/html")
     private val BLANK_LINE = Regex("\r?\n\r?\n")
     private val TRANSFER_ENCODING = Regex("(?im)^content-transfer-encoding:[ \t]*([A-Za-z0-9-]+)")
@@ -599,7 +600,7 @@ object FormatInspector {
         }
         val match = HTML_TITLE.find(String(bytes, charset)) ?: return null
         val text = HTML_TAG.replace(match.groupValues[1], "")
-        return unwrapLines(decodeHtmlEntities(text))
+        return HTML_SPACE.replace(decodeHtmlEntities(text), " ").trim().takeIf { it.isNotEmpty() }
     }
 
     private val HTML_ENTITY = Regex("&(#(?:[xX][0-9a-fA-F]{1,6}|[0-9]{1,7})|[A-Za-z][A-Za-z0-9]+);")
