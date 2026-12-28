@@ -47,7 +47,7 @@ private fun linePieces(words: List<PdfWord>): List<List<PdfWord>> {
     val pieces = mutableListOf<MutableList<PdfWord>>()
     words.forEach { word ->
         val last = pieces.lastOrNull()?.last()
-        val sameLine = last != null && '\n' !in word.before &&
+        val sameLine = last != null && '\n' !in word.before && '\r' !in word.before &&
             word.rect.left - last.rect.right < MIN_GUTTER &&
             word.rect.left > last.rect.left - MIN_GUTTER
         if (sameLine) pieces.last() += word else pieces += mutableListOf(word)

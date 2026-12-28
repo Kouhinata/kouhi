@@ -37,3 +37,41 @@ internal fun lineTextLayer(text: String, rects: List<PageRect>): TextLayer {
     }
     return orderedTextLayer(words, text.substring(previousEnd))
 }
+
+/**
+ * Builds a text layer for an engine that returns the whole page as one string and can only box
+ * a range on request (Android 15). [rectOf] receives each word's code-point range and text;
+ * returning null gives up so the caller can fall back to line boxes.
+ */
+internal fun wordTextLayer(
+    text: String,
+    rectOf: (startCp: Int, stopCp: Int, word: String) -> PageRect?,
+): TextLayer? {
+    val words = ArrayList<PdfWord>()
+    val before = StringBuilder()
+    var position = 0
+    var index = 0
+    while (position < text.length) {
+        val codePoint = text.codePointAt(position)
+        if (Character.isWhitespace(codePoint)) {
+            before.appendCodePoint(codePoint)
+            position += Character.charCount(codePoint)
+            index++
+            continue
+        }
+        val startAt = position
+        val start = index
+        while (position < text.length) {
+            val next = text.codePointAt(position)
+            if (Character.isWhitespace(next)) break
+            position += Character.charCount(next)
+            index++
+        }
+        val word = text.substring(startAt, position)
+        val rect = rectOf(start, index, word) ?: return null
+        words += PdfWord(word, rect, before.toString())
+        before.setLength(0)
+    }
+    if (words.isEmpty()) return TextLayer(text)
+    return orderedTextLayer(words, before.toString())
+}
