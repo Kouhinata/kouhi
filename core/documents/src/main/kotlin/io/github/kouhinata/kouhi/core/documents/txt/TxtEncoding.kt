@@ -7,7 +7,7 @@ import java.nio.charset.CharacterCodingException
 import java.nio.charset.Charset
 import java.nio.charset.CodingErrorAction
 
-internal class DecodedText(val text: String, val damaged: Boolean)
+internal class DecodedText(val text: String, val damaged: Boolean, val charset: Charset = Charsets.UTF_8)
 
 /** Decodes TXT bytes, detecting UTF-8 and common legacy Western, Japanese, Chinese and Korean encodings. */
 internal object TxtEncoding {
@@ -18,28 +18,38 @@ internal object TxtEncoding {
 
     private class Utf8Stats(val validBytes: Int, val invalidBytes: Int, val nonAsciiSequences: Int)
 
-    private class LegacyMatch(val text: String, val unique: Boolean)
+    private class LegacyMatch(val text: String, val charset: Charset, val unique: Boolean)
+
+    private class Resolved(val text: String, val charset: Charset, val damaged: Boolean)
 
     fun decode(bytes: ByteArray): String = decodeChecked(bytes).text
 
     /** Same decoding, also telling whether damaged bytes had to be replaced with U+FFFD. */
     fun decodeChecked(bytes: ByteArray, format: String = FORMAT): DecodedText {
-        var damaged = false
-        val text = decodeText(bytes, format) { damaged = true }
-        return DecodedText(text, damaged)
+        val decoded = resolve(bytes, format)
+        return DecodedText(decoded.text, decoded.damaged, decoded.charset)
     }
 
-    private fun decodeText(bytes: ByteArray, format: String, onDamaged: () -> Unit): String {
+    /** The charset [decodeChecked] picks for bytes without a declared encoding. */
+    fun detectCharset(bytes: ByteArray, format: String = FORMAT): Charset = resolve(bytes, format).charset
+
+    private fun resolve(bytes: ByteArray, format: String): Resolved {
         if (startsWith(bytes, 0x00, 0x00, 0xFE, 0xFF) || startsWith(bytes, 0xFF, 0xFE, 0x00, 0x00)) {
             throw DocumentProblemException(DocumentFailure.UnsupportedEncoding(format, "UTF-32"))
         }
-        if (startsWith(bytes, 0xFF, 0xFE)) return decodeWith(bytes, 2, Charsets.UTF_16LE, "UTF-16LE", format)
-        if (startsWith(bytes, 0xFE, 0xFF)) return decodeWith(bytes, 2, Charsets.UTF_16BE, "UTF-16BE", format)
-        if (startsWith(bytes, 0xEF, 0xBB, 0xBF)) return decodeWith(bytes, 3, Charsets.UTF_8, "UTF-8", format)
+        if (startsWith(bytes, 0xFF, 0xFE)) {
+            return Resolved(decodeWith(bytes, 2, Charsets.UTF_16LE, "UTF-16LE", format), Charsets.UTF_16LE, false)
+        }
+        if (startsWith(bytes, 0xFE, 0xFF)) {
+            return Resolved(decodeWith(bytes, 2, Charsets.UTF_16BE, "UTF-16BE", format), Charsets.UTF_16BE, false)
+        }
+        if (startsWith(bytes, 0xEF, 0xBB, 0xBF)) {
+            return Resolved(decodeWith(bytes, 3, Charsets.UTF_8, "UTF-8", format), Charsets.UTF_8, false)
+        }
         if (bytes.any { it == 0.toByte() }) throw DocumentProblemException(DocumentFailure.NotText(format))
         if (bytes.any { it.isBinaryControl() }) throw DocumentProblemException(DocumentFailure.NotText(format))
         try {
-            return decodeStrict(bytes, 0, Charsets.UTF_8)
+            return Resolved(decodeStrict(bytes, 0, Charsets.UTF_8), Charsets.UTF_8, false)
         } catch (_: CharacterCodingException) {
             // Not strict UTF-8: check whether it is almost valid or a supported legacy encoding.
         }
@@ -50,18 +60,16 @@ internal object TxtEncoding {
                 (stats.invalidBytes * 100 <= total * 5 && stats.validBytes * 100 >= total * 95)
             )
         if (almostValidUtf8) {
-            onDamaged()
-            return decodeLenient(bytes, Charsets.UTF_8)
+            return Resolved(decodeLenient(bytes, Charsets.UTF_8), Charsets.UTF_8, true)
         }
         val legacy = detectLegacy(bytes)
         if (legacy != null) {
-            if (legacy.unique) return legacy.text
+            if (legacy.unique) return Resolved(legacy.text, legacy.charset, false)
             throw unrecognized(format)
         }
         val fallbackUtf8 = stats.invalidBytes in 1..4 && stats.invalidBytes * 10 <= total
         if (fallbackUtf8) {
-            onDamaged()
-            return decodeLenient(bytes, Charsets.UTF_8)
+            return Resolved(decodeLenient(bytes, Charsets.UTF_8), Charsets.UTF_8, true)
         }
         throw unrecognized(format)
     }
@@ -71,6 +79,7 @@ internal object TxtEncoding {
 
     private fun detectLegacy(bytes: ByteArray): LegacyMatch? {
         var bestText: String? = null
+        var bestCharset: Charset? = null
         var bestScore = Double.NEGATIVE_INFINITY
         var secondScore = Double.NEGATIVE_INFINITY
         var plausible = 0
@@ -96,12 +105,13 @@ internal object TxtEncoding {
                 secondScore = bestScore
                 bestScore = score
                 bestText = text
+                bestCharset = charset
             } else if (score > secondScore) {
                 secondScore = score
             }
         }
-        if (plausible == 0 || bestText == null) return null
-        return LegacyMatch(bestText, plausible == 1 || bestScore - secondScore >= 0.15)
+        if (plausible == 0 || bestText == null || bestCharset == null) return null
+        return LegacyMatch(bestText, bestCharset, plausible == 1 || bestScore - secondScore >= 0.15)
     }
 
     private fun shiftJisScore(text: String): Double? {

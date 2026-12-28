@@ -9,6 +9,7 @@ import io.github.kouhinata.kouhi.core.documents.importing.decodePercent
 import io.github.kouhinata.kouhi.core.documents.importing.unwrapLines
 import io.github.kouhinata.kouhi.core.documents.provider.DocumentFailure
 import io.github.kouhinata.kouhi.core.documents.provider.DocumentProblemException
+import io.github.kouhinata.kouhi.core.documents.txt.TxtEncoding
 import io.github.kouhinata.kouhi.core.model.Document
 import io.github.kouhinata.kouhi.core.model.DocumentContent
 import io.github.kouhinata.kouhi.core.model.DocumentMetadata
@@ -56,10 +57,64 @@ internal fun parseJsoupHtml(bytes: ByteArray, format: String, charsetName: Strin
         }
     }
     return try {
-        Jsoup.parse(ByteArrayInputStream(bytes), charset, "")
+        when {
+            charset != null -> Jsoup.parse(ByteArrayInputStream(bytes), charset, "")
+            hasHtmlCharsetDeclaration(bytes) -> Jsoup.parse(ByteArrayInputStream(bytes), null, "")
+            else -> {
+                val detected = TxtEncoding.detectCharset(maskHtmlTags(bytes), format)
+                Jsoup.parse(decodeHtmlBytes(bytes, detected), "")
+            }
+        }
+    } catch (error: DocumentProblemException) {
+        throw error
     } catch (_: Exception) {
         htmlDamaged(format, "the file cannot be read")
     }
+}
+
+private val META_TAG = Regex("(?i)<meta\\b[^>]*>")
+private val CHARSET_PARAMETER = Regex("(?i)\\bcharset\\s*=")
+
+/** True when the first bytes carry a meta charset declaration; jsoup itself detects meta encodings. */
+private fun hasHtmlCharsetDeclaration(bytes: ByteArray): Boolean {
+    val prefix = String(bytes, 0, minOf(bytes.size, 4096), Charsets.ISO_8859_1)
+    return META_TAG.findAll(prefix).any { CHARSET_PARAMETER.containsMatchIn(it.value) }
+}
+
+/** Replaces tag bytes with spaces so encoding detection scores only the page's text, not markup punctuation. */
+private fun maskHtmlTags(bytes: ByteArray): ByteArray {
+    val masked = bytes.copyOf()
+    var inTag = false
+    for (index in masked.indices) {
+        val value = masked[index].toInt() and 0xFF
+        if (inTag) {
+            masked[index] = ' '.code.toByte()
+            if (value == '>'.code) inTag = false
+        } else if (value == '<'.code && index + 1 < masked.size && isTagStart(masked[index + 1].toInt() and 0xFF)) {
+            masked[index] = ' '.code.toByte()
+            inTag = true
+        }
+    }
+    return masked
+}
+
+private fun isTagStart(value: Int): Boolean =
+    value == '/'.code || value == '!'.code || value == '?'.code ||
+        value in 'A'.code..'Z'.code || value in 'a'.code..'z'.code
+
+private fun decodeHtmlBytes(bytes: ByteArray, charset: Charset): String {
+    val skip = when {
+        charset == Charsets.UTF_8 && startsWith(bytes, 0xEF, 0xBB, 0xBF) -> 3
+        charset == Charsets.UTF_16LE && startsWith(bytes, 0xFF, 0xFE) -> 2
+        charset == Charsets.UTF_16BE && startsWith(bytes, 0xFE, 0xFF) -> 2
+        else -> 0
+    }
+    return String(bytes, skip, bytes.size - skip, charset)
+}
+
+private fun startsWith(bytes: ByteArray, vararg prefix: Int): Boolean {
+    if (bytes.size < prefix.size) return false
+    return prefix.indices.all { (bytes[it].toInt() and 0xFF) == prefix[it] }
 }
 
 /** Reads the page metadata from a parsed HTML tree; every field stays null when absent. */
