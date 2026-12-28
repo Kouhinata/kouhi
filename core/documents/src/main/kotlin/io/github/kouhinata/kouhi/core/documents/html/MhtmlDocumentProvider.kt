@@ -224,13 +224,7 @@ private class MhtmlImageResolver(
                 if (matched) return part
             }
         }
-        val srcName = basename(decodePercent(src.substringBefore('#').substringBefore('?')))
-        if (srcName.isEmpty()) return null
-        return parts.firstOrNull { part ->
-            val location = part.location ?: return@firstOrNull false
-            val name = basename(decodePercent(location.substringBefore('#').substringBefore('?')))
-            name.isNotEmpty() && name.equals(srcName, ignoreCase = true)
-        }
+        return null
     }
 }
 
