@@ -64,7 +64,7 @@ class SelectDetailsTest {
 
     @Test
     fun openTargetSkipsASelectedTitleWhoseFormatCannotOpen() {
-        val base = LibraryUiState().withItems(item(1), item(2).copy(format = "PDF")).enterSelectMode()
+        val base = LibraryUiState().withItems(item(1), item(2).copy(format = "MOBI")).enterSelectMode()
         val picked = base.toggleSelected(2L)
         assertEquals(2L, selectDetailsId(picked))
         assertNull(selectOpenId(picked))
