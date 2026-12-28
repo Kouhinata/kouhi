@@ -558,27 +558,6 @@ object FormatInspector {
         return extractHtmlTitle(bytes, CHARSET.find(headers)?.groupValues?.get(1))
     }
 
-    private fun decodeQuotedPrintable(text: String): ByteArray {
-        val joined = SOFT_BREAK.replace(text, "")
-        val out = java.io.ByteArrayOutputStream(joined.length)
-        var index = 0
-        while (index < joined.length) {
-            val hex = if (joined[index] == '=' && index + 2 < joined.length) {
-                joined.substring(index + 1, index + 3).toIntOrNull(16)
-            } else {
-                null
-            }
-            if (hex != null) {
-                out.write(hex)
-                index += 3
-            } else {
-                out.write(joined[index].code)
-                index++
-            }
-        }
-        return out.toByteArray()
-    }
-
     private fun charsetNamed(name: String?): Charset? = try {
         name?.let { Charset.forName(it) }
     } catch (_: Exception) {
@@ -607,7 +586,6 @@ object FormatInspector {
     private val BLANK_LINE = Regex("\r?\n\r?\n")
     private val TRANSFER_ENCODING = Regex("(?im)^content-transfer-encoding:[ \t]*([A-Za-z0-9-]+)")
     private val CHARSET = Regex("(?i)charset\\s*=\\s*[\"']?([A-Za-z0-9_.:-]+)")
-    private val SOFT_BREAK = Regex("=\r?\n")
 
     private fun extractHtmlTitle(bytes: ByteArray, declared: String?): String? {
         val first = bytes.getOrNull(0)?.toInt()?.and(0xFF)

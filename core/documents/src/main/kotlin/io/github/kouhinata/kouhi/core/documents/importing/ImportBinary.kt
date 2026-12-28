@@ -81,6 +81,30 @@ internal fun decodeBase64(text: String): ByteArray? = try {
     null
 }
 
+private val QUOTED_PRINTABLE_SOFT_BREAK = Regex("=\r?\n")
+
+/** Decodes MIME quoted-printable text into the bytes it represents. */
+internal fun decodeQuotedPrintable(text: String): ByteArray {
+    val joined = QUOTED_PRINTABLE_SOFT_BREAK.replace(text, "")
+    val out = ByteArrayOutputStream(joined.length)
+    var index = 0
+    while (index < joined.length) {
+        val hex = if (joined[index] == '=' && index + 2 < joined.length) {
+            joined.substring(index + 1, index + 3).toIntOrNull(16)
+        } else {
+            null
+        }
+        if (hex != null) {
+            out.write(hex)
+            index += 3
+        } else {
+            out.write(joined[index].code)
+            index++
+        }
+    }
+    return out.toByteArray()
+}
+
 /** Joins wrapped lines and trims the ends; spacing inside a line stays as written (K-04). */
 internal fun unwrapLines(text: String?): String? =
     text?.replace(Regex("[ \\t]*[\\r\\n]+[ \\t]*"), " ")?.trim()?.takeIf { it.isNotEmpty() }
@@ -123,9 +147,15 @@ internal object SafeXml {
     /** Parses already-decoded XML text with the same entity and DTD guards. */
     fun parseText(text: String): Document = parse(InputSource(StringReader(text)))
 
-    private fun parse(input: InputSource): Document {
+    /**
+     * Parses XML generated from real-world HTML without namespace checking, so harmless legacy
+     * prefixes such as `o:p` or `v:shape` do not reject the document (T-206).
+     */
+    fun parseHtmlText(text: String): Document = parse(InputSource(StringReader(text)), namespaceAware = false)
+
+    private fun parse(input: InputSource, namespaceAware: Boolean = true): Document {
         val factory = DocumentBuilderFactory.newInstance()
-        factory.isNamespaceAware = true
+        factory.isNamespaceAware = namespaceAware
         factory.isExpandEntityReferences = false
         feature(factory, "http://xml.org/sax/features/external-general-entities", false)
         feature(factory, "http://xml.org/sax/features/external-parameter-entities", false)

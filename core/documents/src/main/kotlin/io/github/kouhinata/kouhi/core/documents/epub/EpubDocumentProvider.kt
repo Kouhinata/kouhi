@@ -174,17 +174,17 @@ class EpubDocumentProvider(private val maxBytes: Long = MAX_BYTES) : DocumentPro
         if (totalBlocks == 0) epubDamaged("the book has no readable content")
 
         val chapterStarts = LinkedHashMap<String, Int>()
-        val anchorsByPath = HashMap<String, MutableMap<String, EpubAnchor>>()
+        val anchorsByPath = HashMap<String, MutableMap<String, XhtmlAnchor>>()
         for (loaded in chapters) {
             chapterStarts.putIfAbsent(loaded.path, loaded.start)
             val anchors = anchorsByPath.getOrPut(loaded.path) { HashMap() }
             for ((id, anchor) in loaded.chapter.anchors) {
-                anchors.putIfAbsent(id, EpubAnchor(loaded.start + anchor.blockIndex, anchor.offset))
+                anchors.putIfAbsent(id, XhtmlAnchor(loaded.start + anchor.blockIndex, anchor.offset))
             }
         }
         val resolver = EpubResolver(chapterStarts, anchorsByPath)
 
-        val pendingByBlock = HashMap<Int, List<EpubPendingLink>>()
+        val pendingByBlock = HashMap<Int, List<XhtmlPendingLink>>()
         val rawBlocks = ArrayList<DocumentBlock>(totalBlocks)
         for (loaded in chapters) {
             loaded.chapter.blocks.forEachIndexed { localIndex, parsed ->
@@ -413,7 +413,7 @@ class EpubDocumentProvider(private val maxBytes: Long = MAX_BYTES) : DocumentPro
         }
     }
 
-    private data class LoadedChapter(val path: String, val chapter: EpubChapter, val start: Int)
+    private data class LoadedChapter(val path: String, val chapter: XhtmlChapter, val start: Int)
 
     private data class EpubManifestItem(
         val path: String,
@@ -458,7 +458,7 @@ private sealed interface EpubLinkTarget {
 
 private class EpubResolver(
     private val chapterStarts: Map<String, Int>,
-    private val anchorsByPath: Map<String, Map<String, EpubAnchor>>,
+    private val anchorsByPath: Map<String, Map<String, XhtmlAnchor>>,
 ) {
     fun linkTarget(basePath: String, href: String): EpubLinkTarget? {
         val raw = href.trim()

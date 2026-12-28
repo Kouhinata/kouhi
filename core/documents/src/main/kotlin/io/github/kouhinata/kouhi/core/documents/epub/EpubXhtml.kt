@@ -4,6 +4,12 @@ import io.github.kouhinata.kouhi.core.documents.importing.FormatInspector
 import io.github.kouhinata.kouhi.core.documents.importing.SafeXml
 import io.github.kouhinata.kouhi.core.documents.provider.DocumentFailure
 import io.github.kouhinata.kouhi.core.documents.provider.DocumentProblemException
+import io.github.kouhinata.kouhi.core.documents.text.HARD_BREAK
+import io.github.kouhinata.kouhi.core.documents.text.PRESERVE_END
+import io.github.kouhinata.kouhi.core.documents.text.PRESERVE_START
+import io.github.kouhinata.kouhi.core.documents.text.collapseWhitespace
+import io.github.kouhinata.kouhi.core.documents.text.isCollapsibleWhitespace
+import io.github.kouhinata.kouhi.core.documents.text.mapCollapsedSpan
 import io.github.kouhinata.kouhi.core.documents.importing.attributeByLocalName
 import io.github.kouhinata.kouhi.core.documents.importing.descendantsByLocalName
 import io.github.kouhinata.kouhi.core.documents.importing.firstByLocalName
@@ -35,20 +41,19 @@ internal const val EPUB_FORMAT = "EPUB"
 internal fun epubDamaged(detail: String): Nothing =
     throw DocumentProblemException(DocumentFailure.Damaged(EPUB_FORMAT, detail))
 
-internal data class EpubPendingLink(val start: Int, val end: Int, val href: String, val role: LinkRole)
+internal data class XhtmlPendingLink(val start: Int, val end: Int, val href: String, val role: LinkRole)
 
-internal data class EpubParsedBlock(
+internal data class XhtmlParsedBlock(
     val block: DocumentBlock,
-    val pendingLinks: List<EpubPendingLink> = emptyList(),
+    val pendingLinks: List<XhtmlPendingLink> = emptyList(),
 )
 
-internal data class EpubAnchor(val blockIndex: Int, val offset: Int)
+internal data class XhtmlAnchor(val blockIndex: Int, val offset: Int)
 
-internal data class EpubChapter(
+internal data class XhtmlChapter(
     val path: String,
-    val blocks: List<EpubParsedBlock>,
-    val anchors: Map<String, EpubAnchor>,
-    val resources: Set<String>,
+    val blocks: List<XhtmlParsedBlock>,
+    val anchors: Map<String, XhtmlAnchor>,
 )
 
 /** Turns one EPUB content document into shared blocks while keeping every text character (K-04, T-203). */
@@ -56,21 +61,32 @@ internal fun parseEpubXhtml(
     bytes: ByteArray,
     path: String,
     mediaTypes: Map<String, String?>,
-): EpubChapter {
-    val document = parseEpubXml(bytes, path)
+): XhtmlChapter {
+    val baseDir = path.substringBeforeLast('/', "")
+    return parseXhtmlDocument(parseEpubXml(bytes, path), path) { src ->
+        resolveEpubPath(baseDir, src)?.let { resolved -> DocumentResource(resolved, mediaTypes[resolved]) }
+    }
+}
+
+/** Turns a parsed XHTML document into shared blocks, also used by HTML and MHTML (T-206). */
+internal fun parseXhtmlDocument(
+    document: Document,
+    path: String,
+    resolveImage: (String) -> DocumentResource?,
+): XhtmlChapter {
     val root = document.documentElement ?: epubDamaged("$path is not valid XHTML")
     val rootName = root.localName().lowercase(Locale.ROOT)
     if (rootName != "html" && rootName != "body" && rootName != "svg") {
         epubDamaged("$path is not an XHTML document")
     }
     val body = if (rootName == "body") root else root.firstByLocalName("body") ?: root
-    val walker = XhtmlWalker(path.substringBeforeLast('/', ""), mediaTypes)
+    val walker = XhtmlWalker(resolveImage)
     if (body.localName().equals("svg", ignoreCase = true)) {
         walker.emitSvgImages(body)
     } else {
         walker.walkContainer(body, forcedKind = null)
     }
-    return EpubChapter(path, walker.blocks, walker.anchors, walker.resources)
+    return XhtmlChapter(path, walker.blocks, walker.anchors)
 }
 
 /** Parses one EPUB XML/XHTML file, decoding its declared text encoding first. */
@@ -136,7 +152,7 @@ private class InlineRun(var kind: TextBlockKind) {
     val text = StringBuilder()
     val spans = ArrayList<TextSpan>()
     val rubies = ArrayList<RubySpan>()
-    val links = ArrayList<EpubPendingLink>()
+    val links = ArrayList<XhtmlPendingLink>()
     val anchors = ArrayList<Pair<String, Int>>()
     var pendingBlockBoundary = false
 
@@ -172,91 +188,6 @@ private class InlineRun(var kind: TextBlockKind) {
 
 private val EPUB_SCHEME = Regex("^[A-Za-z][A-Za-z0-9+.-]*:")
 
-private const val HARD_BREAK = '\u000B'
-private const val PRESERVE_START = '\u000E'
-private const val PRESERVE_END = '\u000F'
-
-private fun isCollapsibleWhitespace(ch: Char): Boolean =
-    ch == ' ' || ch == '\t' || ch == '\n' || ch == '\r' || ch == '\u000C'
-
-private fun isCjkCodePoint(cp: Int): Boolean =
-    cp in 0x3001..0x303F ||
-        cp in 0x3040..0x30FF ||
-        cp in 0x3400..0x4DBF ||
-        cp in 0x4E00..0x9FFF ||
-        cp in 0xF900..0xFAFF ||
-        cp in 0xFF01..0xFF60 ||
-        cp in 0xFF66..0xFF9F ||
-        cp in 0x20000..0x2FA1F ||
-        cp in 0x30000..0x323AF
-
-private data class CollapsedEpubText(val text: String, val map: IntArray) {
-    fun offset(rawOffset: Int): Int = map[rawOffset.coerceIn(0, map.lastIndex)]
-}
-
-/**
- * Collapses browser-style whitespace outside preserved regions (owner decision 2026-12-28).
- * The returned [CollapsedEpubText.map] gives the collapsed UTF-16 offset for every raw offset.
- */
-private fun collapseEpubWhitespace(raw: CharSequence): CollapsedEpubText {
-    val out = StringBuilder(raw.length)
-    val map = IntArray(raw.length + 1)
-    var preserved = false
-    var index = 0
-    while (index < raw.length) {
-        map[index] = out.length
-        val ch = raw[index]
-        if (preserved) {
-            when (ch) {
-                PRESERVE_END -> preserved = false
-                HARD_BREAK -> out.append('\n')
-                else -> out.append(ch)
-            }
-            index++
-            continue
-        }
-        when {
-            ch == PRESERVE_START -> {
-                preserved = true
-                index++
-            }
-            ch == HARD_BREAK -> {
-                out.append('\n')
-                index++
-            }
-            isCollapsibleWhitespace(ch) -> {
-                var end = index + 1
-                var hasLineBreak = ch == '\n' || ch == '\r'
-                while (end < raw.length && isCollapsibleWhitespace(raw[end])) {
-                    if (raw[end] == '\n' || raw[end] == '\r') hasLineBreak = true
-                    end++
-                }
-                val before = out.length
-                val nextChar = if (end < raw.length) raw[end] else null
-                val drop = when {
-                    before == 0 || out[before - 1] == '\n' -> true
-                    nextChar == null || nextChar == HARD_BREAK ||
-                        nextChar == PRESERVE_START || nextChar == PRESERVE_END -> true
-                    hasLineBreak &&
-                        isCjkCodePoint(Character.codePointBefore(out, before)) &&
-                        isCjkCodePoint(Character.codePointAt(raw, end)) -> true
-                    else -> false
-                }
-                if (!drop) out.append(' ')
-                val after = out.length
-                for (rawIndex in index + 1..end) map[rawIndex] = after
-                index = end
-            }
-            else -> {
-                out.append(ch)
-                index++
-            }
-        }
-    }
-    map[raw.length] = out.length
-    return CollapsedEpubText(out.toString(), map)
-}
-
 /** Resolves a stored EPUB resource path, rejecting links outside the archive. */
 internal fun resolveEpubPath(baseDir: String, href: String): String? {
     val raw = href.trim()
@@ -267,12 +198,10 @@ internal fun resolveEpubPath(baseDir: String, href: String): String? {
 }
 
 private class XhtmlWalker(
-    private val baseDir: String,
-    private val mediaTypes: Map<String, String?>,
+    private val resolveImage: (String) -> DocumentResource?,
 ) {
-    val blocks = ArrayList<EpubParsedBlock>()
-    val anchors = LinkedHashMap<String, EpubAnchor>()
-    val resources = LinkedHashSet<String>()
+    val blocks = ArrayList<XhtmlParsedBlock>()
+    val anchors = LinkedHashMap<String, XhtmlAnchor>()
 
     fun walkContainer(element: Element, forcedKind: TextBlockKind?) {
         recordAnchor(element, blocks.size, 0)
@@ -421,7 +350,7 @@ private class XhtmlWalker(
         appendKids(element, run, style)
         val end = run.text.length
         if (end > start) {
-            run.links += EpubPendingLink(start, end, href, role)
+            run.links += XhtmlPendingLink(start, end, href, role)
         }
     }
 
@@ -452,7 +381,7 @@ private class XhtmlWalker(
         }
         val baseEnd = run.text.length
         if (baseEnd > baseStart) {
-            val reading = collapseEpubWhitespace(readings.joinToString("")).text
+            val reading = collapseWhitespace(readings.joinToString("")).text
             if (reading.isNotEmpty()) run.rubies += RubySpan(baseStart, baseEnd, reading)
         }
     }
@@ -614,16 +543,15 @@ private class XhtmlWalker(
             ?.trim()
             .orEmpty()
         if (src.isEmpty()) return
-        val path = resolveEpubPath(baseDir, src) ?: return
+        val resource = resolveImage(src) ?: return
         val alt = element.attributeByLocalName("alt")?.takeIf { it.isNotEmpty() }
         recordAnchor(element, blocks.size, 0)
-        blocks += EpubParsedBlock(
+        blocks += XhtmlParsedBlock(
             ImageBlock(
-                source = ImageSource.Resource(DocumentResource(path, mediaTypes[path])),
+                source = ImageSource.Resource(resource),
                 altText = alt,
             ),
         )
-        resources += path
     }
 
     fun emitSvgImages(svg: Element) {
@@ -656,7 +584,7 @@ private class XhtmlWalker(
         recordAnchor(table, blocks.size, 0)
         // A table that only lays out pictures has no text worth an empty block.
         if (!caption.isNullOrEmpty() || rows.any { row -> row.any { it.text.isNotEmpty() } }) {
-            blocks += EpubParsedBlock(TableBlock(rows = rows, caption = caption))
+            blocks += XhtmlParsedBlock(TableBlock(rows = rows, caption = caption))
         }
         emitNestedImages(table)
     }
@@ -778,7 +706,7 @@ private class XhtmlWalker(
             appendNode(child)
             child = child.nextSibling
         }
-        return collapseEpubWhitespace(raw).text
+        return collapseWhitespace(raw).text
     }
 
     private fun flush(run: InlineRun) {
@@ -787,29 +715,18 @@ private class XhtmlWalker(
             run.clear()
             return
         }
-        val collapsed = collapseEpubWhitespace(run.text)
+        val collapsed = collapseWhitespace(run.text)
         val blockIndex = blocks.size
         if (collapsed.text.isEmpty()) {
             recordRunAnchors(run, blockIndex, 0)
             run.clear()
             return
         }
-        val collapsedText = collapsed.text
-        fun mappedStart(rawOffset: Int): Int {
-            var offset = collapsed.offset(rawOffset)
-            while (offset < collapsedText.length && collapsedText[offset] == ' ') offset++
-            return offset
-        }
-        fun mappedEnd(rawOffset: Int, start: Int): Int {
-            var offset = collapsed.offset(rawOffset)
-            while (offset > start && collapsedText[offset - 1] == ' ') offset--
-            return offset
-        }
         val mappedSpans = ArrayList<TextSpan>()
         for (span in run.spans) {
-            val start = mappedStart(span.start)
-            val end = mappedEnd(span.end, start)
-            if (start >= end) continue
+            val range = mapCollapsedSpan(collapsed, span.start, span.end) ?: continue
+            val start = range.first
+            val end = range.last + 1
             val last = mappedSpans.lastOrNull()
             if (last != null && last.end == start && last.style == span.style) {
                 mappedSpans[mappedSpans.lastIndex] = last.copy(end = end)
@@ -817,20 +734,18 @@ private class XhtmlWalker(
                 mappedSpans += TextSpan(start, end, span.style)
             }
         }
-        val mappedLinks = ArrayList<EpubPendingLink>()
+        val mappedLinks = ArrayList<XhtmlPendingLink>()
         for (link in run.links) {
-            val start = mappedStart(link.start)
-            val end = mappedEnd(link.end, start)
-            if (end > start) mappedLinks += link.copy(start = start, end = end)
+            val range = mapCollapsedSpan(collapsed, link.start, link.end) ?: continue
+            mappedLinks += link.copy(start = range.first, end = range.last + 1)
         }
         val mappedRubies = ArrayList<RubySpan>()
         for (ruby in run.rubies) {
-            val start = mappedStart(ruby.start)
-            val end = mappedEnd(ruby.end, start)
-            if (end > start) mappedRubies += ruby.copy(start = start, end = end)
+            val range = mapCollapsedSpan(collapsed, ruby.start, ruby.end) ?: continue
+            mappedRubies += ruby.copy(start = range.first, end = range.last + 1)
         }
         for ((id, rawOffset) in run.anchors) {
-            anchors.putIfAbsent(id, EpubAnchor(blockIndex, collapsed.offset(rawOffset)))
+            anchors.putIfAbsent(id, XhtmlAnchor(blockIndex, collapsed.offset(rawOffset)))
         }
         val block = TextBlock(
             text = collapsed.text,
@@ -839,12 +754,12 @@ private class XhtmlWalker(
             links = emptyList(),
             ruby = mappedRubies,
         )
-        blocks += EpubParsedBlock(block, mappedLinks)
+        blocks += XhtmlParsedBlock(block, mappedLinks)
         run.clear()
     }
 
     private fun recordRunAnchors(run: InlineRun, blockIndex: Int, offset: Int) {
-        for ((id, _) in run.anchors) anchors.putIfAbsent(id, EpubAnchor(blockIndex, offset))
+        for ((id, _) in run.anchors) anchors.putIfAbsent(id, XhtmlAnchor(blockIndex, offset))
     }
 
     private fun anchorIds(element: Element): List<String> {
@@ -859,7 +774,7 @@ private class XhtmlWalker(
     }
 
     private fun recordAnchor(element: Element, blockIndex: Int, offset: Int) {
-        for (id in anchorIds(element)) anchors.putIfAbsent(id, EpubAnchor(blockIndex, offset))
+        for (id in anchorIds(element)) anchors.putIfAbsent(id, XhtmlAnchor(blockIndex, offset))
     }
 
     private fun recordRunAnchor(element: Element, run: InlineRun) {
