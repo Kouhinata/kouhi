@@ -146,6 +146,51 @@ class TxtDocumentProviderTest {
         assertEquals(text, textOf(doc))
     }
 
+    @Test fun almostValidUtf8DecodesWithReplacementForBadBytesOnly() {
+        val before = "Valid UTF-8: 日本語 😀\n"
+        val after = "tail with é"
+        val bytes = before.toByteArray(Charsets.UTF_8) +
+            byteArrayOf(0xFF.toByte()) +
+            after.toByteArray(Charsets.UTF_8)
+        val doc = provider.open(BytesSource("almost-utf8.txt", bytes))
+        assertEquals("$before\uFFFD$after", textOf(doc))
+    }
+
+    @Test fun legacyEncodingsAreDetectedAndDecodedExactly() {
+        val cases = listOf(
+            "Shift_JIS" to "吾輩は猫である。名前はまだ無い。どこで生れたかとんと見当がつかぬ。" +
+                "何でも薄暗いじめじめした所でニャーニャー泣いていた事だけは記憶している。",
+            "GB18030" to "中华人民共和国是世界上历史最悠久的国家之一，有着光辉灿烂的文化和光荣的革命传统。",
+            "Big5" to "中華人民共和國是世界上歷史最悠久的國家之一，有著光輝燦爛的文化和光榮的革命傳統。",
+            "EUC-KR" to "안녕하세요. 대한민국은 아시아의 동쪽에 위치한 나라입니다. 오늘 날씨가 정말 좋네요.",
+        )
+        for ((encoding, original) in cases) {
+            val bytes = original.toByteArray(Charset.forName(encoding))
+            val doc = provider.open(BytesSource("$encoding.txt", bytes))
+            assertEquals(encoding, original, textOf(doc))
+        }
+    }
+
+    @Test fun shortChineseEncodingsAreNotConfusedWithHalfWidthKatakana() {
+        val simplified = "中文"
+        assertEquals(
+            simplified,
+            textOf(provider.open(BytesSource("short-gb.txt", simplified.toByteArray(Charset.forName("GB18030"))))),
+        )
+        val traditional = "你好世界"
+        assertEquals(
+            traditional,
+            textOf(provider.open(BytesSource("short-big5.txt", traditional.toByteArray(Charset.forName("Big5"))))),
+        )
+    }
+
+    @Test fun unknownEncodingFailsInsteadOfGarblingText() {
+        assertEquals(
+            DocumentFailure.UnsupportedEncoding("TXT", "unrecognized"),
+            failure(BytesSource("unknown.txt", byteArrayOf(0x81.toByte()))),
+        )
+    }
+
     @Test fun malformedBomTextIsDamagedWithTheReason() {
         val utf8 = byteArrayOf(0xEF.toByte(), 0xBB.toByte(), 0xBF.toByte(), 0xFF.toByte())
         assertEquals(DocumentFailure.Damaged("TXT", "invalid UTF-8 text"), failure(BytesSource("bad.txt", utf8)))
