@@ -1,11 +1,18 @@
 # Status
 
-Phase: 2 — in progress (T-201, T-202, T-203, T-204, T-205 done; T-206 next).
+Phase: 2 — in progress (T-201, T-202, T-203, T-204, T-205, T-206 done; T-207 next).
 Task: none in progress.
-Last green commit: 1fcd87b (CI run 52273783847: rules, lock, build, device 35 green).
-APK: CI debug 24,367,484 bytes, sha256 6c82f0449ae1deaf5c9a6cf8ad385c2d8174c8b2ac00a5c68ebff8ddfa71cc97 (installed APK hash verified on the Antigem virtual screen).
-Next: T-206 (MD, HTML, MHTML).
+Last green commit: 1e95619 (CI run 52311974113: rules, lock, build, device 35 green).
+APK: CI debug 24,663,177 bytes, sha256 302298a95eeb4f70a71639b119773e944187581090019df8cee779dacf54683d (installed APK hash verified on the Antigem virtual screen).
+Next: T-207 (MOBI, AZW, AZW3, PRC, FB2).
 Open problems: FR-004 deferred actions (Download, Pack, Send, Nearby) await later phases; reader controls beyond back, paper toggle and the progress strip wait for T-210..T-219.
+
+Task     : T-206 MD, HTML, MHTML
+Commit   : 1e95619 (CI green on 1e95619, run 52311974113)
+Scenario : pass
+Images   : Antigem virtual screen 610x1356. Fresh install. Multi-file import saved 12 titles and the notice listed "Binary.html: This HTML file contains binary data, not readable text." and "Broken.mhtml: This MHTML file is damaged or not in the right format."; BadPart.mhtml was imported on its own to check the readable failure. Normal.md opened in the reading layout as "MD, 0%" through "MD, 100%" with the paper, header, back button and 0% to 100% dock; headings, bold/italic/bold+italic/strike/code, literal a_b_c and 2 * 3 * 4, soft-break and CJK joining, hard breaks, entities, link labels, quotes, nested bullet and ordered lists, fenced and indented code spacing, table cells, setext heading and the Red picture matched the sample, and the missing picture was left out. Broken.md opened at MD, 100% showing the unclosed markers literally and the unclosed fence as code. Blank.md showed "Could not open this title", "Blank", "This MD file is damaged or cannot be read (the file has no readable content)." and Try again. Large.md opened at MD, 0% and scrolled 45 pages to MD, 100%. Normal.html ("The   Moon Page") opened at HTML, 0% to HTML, 100% with styles including underline/sub/sup/code, entities, NBSP and full-width spaces, CJK joining, legacy o:p text, quote, nested list, pre spacing, table cells and caption, the Red picture, ruby "Ruby 漢(かん) done.", link labels, hidden script/template/noscript/iframe absent and the missing picture left out. Latin.html showed "café — “quoted” 5€" at HTML, 100%; Broken.html showed "Unclosed bold" and "Text with break" at HTML, 100%; Blank.html ("Empty") showed the HTML damaged reason; Large.html scrolled 40 pages to HTML, 100%. Normal.mhtml ("Saved   Page") opened at MHTML, 0% to MHTML, 100% with QP-decoded styles, entities and CJK, pictures for absolute, relative, Content-ID and inline data-URI parts, the missing picture left out, list, pre spacing and links. Tolerable.mht opened at MHTML, 100%; Large.mhtml scrolled 22 pages to MHTML, 100%; BadPart.mhtml showed "This MHTML file is damaged or cannot be read (the file has no MIME content type)." with Try again. Light and dark themes were checked on the library, readers and failure cards; at font scale 2.0 library rows showed "Book · MHTML" whole, reader title, subtitle and dock stayed whole, code wrapped inside its box and the long failure reason wrapped with Try again visible; 1.0 was restored.
+Findings : No blocking defect. A title-whitespace change in FormatInspector was reverted because ImportRegressionTest.titleSpacingInsideALineIsKept requires original spacing inside a title line (K-04); title runs stay as in the file (commit 1e95619). 118 local tests pass including Markdown, HTML, MHTML and ImportRegressionTest; tools/check-rules.sh passes. Test fixture folder /sdcard/Download/KouhiT206 removed; app data cleared; font_scale restored to 1.0 and night mode to yes.
+Not testable: rotation on the fixed 610x1356 virtual display (orientation is T-219); loading indicator during open (open finished before screenshots); link taps in the reader (link labels render and link targets are covered by unit tests; link opening is T-220); full table grid layout in the reader (cells render through the shared text layout and TableBlock cell/span data is covered by unit tests).
 
 Task     : T-205 PDF
 Commit   : 1fcd87b (CI green on 1fcd87b, run 52273783847)
