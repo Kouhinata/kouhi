@@ -25,5 +25,6 @@
     <string name="reader_image_unreadable">The picture could not be read from the file.</string>
     <string name="reader_image_no_permission">Kouhi no longer has permission to read it.</string>
     <string name="reader_image_memory">There is not enough memory to show it.</string>
+    <string name="reader_page_label">Page %1$d</string>
     <string name="reader_text_damaged">Some characters in this file are damaged and show as \uFFFD.</string>
 </resources>

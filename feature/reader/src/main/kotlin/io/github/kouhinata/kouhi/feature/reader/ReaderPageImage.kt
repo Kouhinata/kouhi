@@ -29,6 +29,7 @@ import androidx.compose.ui.unit.dp
 import io.github.kouhinata.kouhi.core.design.KouhiText
 import io.github.kouhinata.kouhi.core.design.KouhiType
 import io.github.kouhinata.kouhi.core.model.DocumentContent
+import io.github.kouhinata.kouhi.core.model.ImageSource
 import java.io.FileNotFoundException
 import java.io.IOException
 import kotlinx.coroutines.Dispatchers
@@ -40,23 +41,47 @@ private sealed interface PageImage {
     data class Failed(@StringRes val reason: Int) : PageImage
 }
 
-/**
- * One stored picture at the full width of the reading paper (FR-010, K-05, T-204).
- * A page-shaped space is held while it loads, so pages further down are not read early.
- */
+/** One stored picture or PDF page. */
 @Composable
 internal fun ReaderPageImage(
     content: DocumentContent,
-    resourceId: String,
+    source: ImageSource,
     altText: String?,
     color: Color,
 ) {
+    when (source) {
+        is ImageSource.Resource -> ReaderPicture(
+            content = content,
+            key = source.resource.id,
+            label = altText?.takeIf { it.isNotBlank() } ?: source.resource.id.substringAfterLast('/'),
+            color = color,
+        ) { openResource(source.resource.id).use { it.readBytes() } }
+        is ImageSource.Page -> ReaderPicture(
+            content = content,
+            key = source.index,
+            label = altText?.takeIf { it.isNotBlank() } ?: stringResource(R.string.reader_page_label, source.index + 1),
+            color = color,
+        ) { width -> renderPage(source.index, width) }
+    }
+}
+
+/**
+ * One picture at the full width of the reading paper (FR-010, K-05, T-204).
+ * A page-shaped space is held while it loads, so pages further down are not read early.
+ */
+@Composable
+private fun ReaderPicture(
+    content: DocumentContent,
+    key: Any,
+    label: String,
+    color: Color,
+    bytes: DocumentContent.(width: Int) -> ByteArray,
+) {
     BoxWithConstraints(modifier = Modifier.fillMaxWidth().padding(vertical = 4.dp)) {
         val targetWidth = constraints.maxWidth
-        val page by produceState<PageImage>(PageImage.Loading, content, resourceId, targetWidth) {
-            value = withContext(Dispatchers.IO) { loadPage(content, resourceId, targetWidth) }
+        val page by produceState<PageImage>(PageImage.Loading, content, key, targetWidth) {
+            value = withContext(Dispatchers.IO) { loadPage(key, targetWidth) { content.bytes(targetWidth) } }
         }
-        val label = altText?.takeIf { it.isNotBlank() } ?: resourceId.substringAfterLast('/')
         when (val current = page) {
             PageImage.Loading -> Box(
                 modifier = Modifier.fillMaxWidth().aspectRatio(2f / 3f),
@@ -97,8 +122,8 @@ internal fun ReaderPageImage(
 }
 
 /** Blocking read and decode; the technical detail goes to the log, the screen gets a plain reason. */
-private fun loadPage(content: DocumentContent, resourceId: String, targetWidth: Int): PageImage = try {
-    val bytes = content.openResource(resourceId).use { it.readBytes() }
+private fun loadPage(key: Any, targetWidth: Int, read: () -> ByteArray): PageImage = try {
+    val bytes = read()
     val bounds = BitmapFactory.Options().apply { inJustDecodeBounds = true }
     BitmapFactory.decodeByteArray(bytes, 0, bytes.size, bounds)
     val options = BitmapFactory.Options().apply {
@@ -115,10 +140,10 @@ private fun loadPage(content: DocumentContent, resourceId: String, targetWidth: 
         )
     }
 } catch (error: SecurityException) {
-    Log.w("KouhiReader", "No permission to read page $resourceId", error)
+    Log.w("KouhiReader", "No permission to read page $key", error)
     PageImage.Failed(R.string.reader_image_no_permission)
 } catch (error: IOException) {
-    Log.w("KouhiReader", "Could not read page $resourceId", error)
+    Log.w("KouhiReader", "Could not read page $key", error)
     PageImage.Failed(
         when {
             error.cause is SecurityException -> R.string.reader_image_no_permission

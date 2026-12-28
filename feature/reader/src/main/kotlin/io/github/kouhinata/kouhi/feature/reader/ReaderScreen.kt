@@ -35,6 +35,7 @@ import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.produceState
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.saveable.rememberSaveable
@@ -79,11 +80,14 @@ import io.github.kouhinata.kouhi.core.design.KouhiQuietButton
 import io.github.kouhinata.kouhi.core.design.KouhiText
 import io.github.kouhinata.kouhi.core.design.KouhiTheme
 import io.github.kouhinata.kouhi.core.design.KouhiType
+import io.github.kouhinata.kouhi.core.documents.pdf.PdfDocumentContent
+import io.github.kouhinata.kouhi.core.documents.pdf.PdfTextEvent
+import io.github.kouhinata.kouhi.core.documents.pdf.message
 import io.github.kouhinata.kouhi.core.documents.provider.DocumentFailure
 import io.github.kouhinata.kouhi.core.documents.provider.message
 import io.github.kouhinata.kouhi.core.model.Document
+import io.github.kouhinata.kouhi.core.model.DocumentContent
 import io.github.kouhinata.kouhi.core.model.ImageBlock
-import io.github.kouhinata.kouhi.core.model.ImageSource
 import io.github.kouhinata.kouhi.core.model.MediaBlock
 import io.github.kouhinata.kouhi.core.model.TableBlock
 import io.github.kouhinata.kouhi.core.model.TextBlock
@@ -542,6 +546,7 @@ private fun ReaderPaperList(
     onToggleControls: () -> Unit,
 ) {
     val currentToggle by rememberUpdatedState(onToggleControls)
+    val textNotice = pdfTextNotice(content.document.content)
     LazyColumn(
         state = listState,
         modifier = Modifier
@@ -557,12 +562,14 @@ private fun ReaderPaperList(
             },
         contentPadding = PaddingValues(start = 24.dp, end = 24.dp, top = 10.dp, bottom = 132.dp),
     ) {
+        // Notices share the first item, so item index minus one stays the block index for progress.
         item(key = "runhead") {
-            ReaderRunHead(title = content.title)
-        }
-        if (content.document.damagedText) {
-            item(key = "damaged") {
-                ReaderDamagedNotice()
+            Column(modifier = Modifier.fillMaxWidth()) {
+                ReaderRunHead(title = content.title)
+                if (content.document.damagedText) {
+                    ReaderNotice(stringResource(R.string.reader_text_damaged))
+                }
+                textNotice?.let { ReaderNotice(it) }
             }
         }
         if (blocks.isEmpty()) {
@@ -589,10 +596,24 @@ private fun ReaderRunHead(title: String) {
     )
 }
 
+/** Says why a PDF cannot be searched, such as pages that are only pictures (K-09). */
 @Composable
-private fun ReaderDamagedNotice() {
+private fun pdfTextNotice(content: DocumentContent): String? {
+    val problem by produceState<PdfTextEvent?>(null, content) {
+        value = (content as? PdfDocumentContent)?.textProblem()
+    }
+    val resources = LocalResources.current
+    return when (val current = problem) {
+        is PdfTextEvent.Finished -> current.status.message(resources)
+        is PdfTextEvent.Failed -> current.problem.message(resources, current.page)
+        else -> null
+    }
+}
+
+@Composable
+private fun ReaderNotice(text: String) {
     KouhiText(
-        text = stringResource(R.string.reader_text_damaged),
+        text = text,
         style = KouhiType.captionItalic,
         color = PaperRule,
         modifier = Modifier
@@ -634,15 +655,12 @@ private fun ReaderEmptyPaper() {
 private fun ReaderBlockView(entry: ReaderBlock, document: Document) {
     when (val block = entry.block) {
         is TextBlock -> ReaderTextBlock(entry = entry, block = block)
-        is ImageBlock -> when (val source = block.source) {
-            is ImageSource.Resource -> ReaderPageImage(
-                content = document.content,
-                resourceId = source.resource.id,
-                altText = block.altText,
-                color = PaperRule,
-            )
-            is ImageSource.Page -> ReaderImageFallback(block = block)
-        }
+        is ImageBlock -> ReaderPageImage(
+            content = document.content,
+            source = block.source,
+            altText = block.altText,
+            color = PaperRule,
+        )
         is TableBlock -> ReaderTableFallback(block = block)
         is MediaBlock -> ReaderMediaFallback(block = block)
     }
@@ -729,18 +747,6 @@ private fun ReaderTextBlock(entry: ReaderBlock, block: TextBlock) {
             )
         }
     }
-}
-
-@Composable
-private fun ReaderImageFallback(block: ImageBlock) {
-    val text = block.textLayer?.text?.takeIf { it.isNotBlank() }
-        ?: block.altText?.takeIf { it.isNotBlank() }
-        ?: return
-    BasicText(
-        text = AnnotatedString(text),
-        modifier = Modifier.fillMaxWidth().padding(vertical = 4.dp),
-        style = PaperProse,
-    )
 }
 
 @Composable
