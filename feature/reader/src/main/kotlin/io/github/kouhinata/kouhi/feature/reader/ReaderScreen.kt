@@ -83,6 +83,7 @@ import io.github.kouhinata.kouhi.core.documents.provider.DocumentFailure
 import io.github.kouhinata.kouhi.core.documents.provider.message
 import io.github.kouhinata.kouhi.core.model.Document
 import io.github.kouhinata.kouhi.core.model.ImageBlock
+import io.github.kouhinata.kouhi.core.model.ImageSource
 import io.github.kouhinata.kouhi.core.model.MediaBlock
 import io.github.kouhinata.kouhi.core.model.TableBlock
 import io.github.kouhinata.kouhi.core.model.TextBlock
@@ -564,7 +565,7 @@ private fun ReaderPaperList(
             }
         } else {
             items(blocks, key = { entry -> entry.index }) { entry ->
-                ReaderBlockView(entry = entry)
+                ReaderBlockView(entry = entry, document = content.document)
             }
         }
     }
@@ -605,10 +606,18 @@ private fun ReaderEmptyPaper() {
 }
 
 @Composable
-private fun ReaderBlockView(entry: ReaderBlock) {
+private fun ReaderBlockView(entry: ReaderBlock, document: Document) {
     when (val block = entry.block) {
         is TextBlock -> ReaderTextBlock(entry = entry, block = block)
-        is ImageBlock -> ReaderImageFallback(block = block)
+        is ImageBlock -> when (val source = block.source) {
+            is ImageSource.Resource -> ReaderPageImage(
+                content = document.content,
+                resourceId = source.resource.id,
+                altText = block.altText,
+                color = PaperRule,
+            )
+            is ImageSource.Page -> ReaderImageFallback(block = block)
+        }
         is TableBlock -> ReaderTableFallback(block = block)
         is MediaBlock -> ReaderMediaFallback(block = block)
     }
