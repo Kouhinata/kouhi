@@ -1,11 +1,18 @@
 # Status
 
-Phase: 2 — in progress (T-201, T-202, T-203 done; T-204 next).
+Phase: 2 — in progress (T-201, T-202, T-203, T-204 done; T-205 next).
 Task: none in progress.
-Last green commit: a8f8e2a (CI run 52198402572: rules, lock, build, device 35 green).
-APK: CI debug 24,314,420 bytes, sha256 89eb7fb9dbbc3c1d782abfbe1ec01e68ae22dfaa07a32ded329a6e0bf00991e9 (installed APK hash verified on the Antigem virtual screen).
-Next: T-204 (CBZ, CBT and image folders as image blocks).
-Open problems: FR-004 deferred actions (Download, Pack, Send, Nearby) await later phases; reader controls beyond back, paper toggle and the progress strip wait for T-210..T-219; bottom navigation labels truncate at system font scale 2.0 (pre-existing, outside the T-201..T-203 folders).
+Last green commit: 56af665 (CI run 52250752400: rules, lock, build, device 35 green).
+APK: CI debug 24,348,476 bytes, sha256 1cc45062241c3ce27304d504c364940bfbd3ea0f9095981533a0d1c0dd490e77 (installed APK hash verified on the Antigem virtual screen).
+Next: T-205 (PDF).
+Open problems: FR-004 deferred actions (Download, Pack, Send, Nearby) await later phases; reader controls beyond back, paper toggle and the progress strip wait for T-210..T-219; bottom navigation labels truncate at system font scale 2.0 (pre-existing, outside the T-201..T-204 folders); library row metadata labels truncate at system font scale 2.0 (for example Comic and FOLDER) in shared core/design KouhiLibraryRow, outside the T-204 folders.
+
+Task     : T-204 CBZ, CBT and image folders
+Commit   : 56af665 (CI green on 56af665, run 52250752400)
+Scenario : pass
+Images   : Antigem virtual screen 610x1356. Fresh install. SideBySide.cbz (Comic/CBZ), SideBySide.cbt (Comic/CBT) and the read-in-place Same Pages image folder (Comic/FOLDER) each rendered SAME PAGE 1, SAME PAGE 2, SAME PAGE 10 in order in the same reading layout, with page names page1/page2/page10 and 0% to 100% progress. Same Pages imported read in place left files/imports untouched and details showed Format FOLDER, Size 72.1 KB, Location Download/KouhiT204/ImageFolders/Same Pages; unchecking Read in place packed Cafe Comic into Kouhi's own storage as CBZ and details showed Format CBZ, Location Inside Kouhi. SeriesDrop read in place produced seven titles with group chip Series A 2, chapter 2 and chapter 1 labelled Series A, and Solo Comic ungrouped. Re-importing Same Pages opened the duplicate sheet with Skip and Update; Skip kept the library and Update completed. Deleting copied Cafe Comic removed the title and its saved copy only. Illustrated.epub showed the Illustrated Chapter heading, the embedded Red lantern image and the text after it. Broken Comic.cbz showed 1.png, the fallback "Could not show 2.png: Android cannot draw this picture." and 3.png; Broken Archive.cbz left the library unchanged and showed the "1 file could not be imported" notice. Tall Comic.cbz drew its 600x6000 middle page as seamless slices (BAND 6 at y=3000 through BAND 7 at y=3500 across the 2048 and 4096 seams); Large CBZ.cbz opened and scrolled all 80 pages from page1.jpg to page80.jpg at 0% to 100%. Temporarily renaming the read-in-place folder showed "Could not open this title" with "This file could not be found" and Try again recovered after the folder was restored. Light and dark themes were checked on the library, reader, Add sheet and Import folder sheet. At font scale 2.0 the Import folder footer clipped "Choose folder" to "Choose"; after the fix it stacks full width with both labels whole and Choose folder opens the picker, while font scale 1.0 stays side by side.
+Findings : No blocking defect. Fixed the Import folder footer clipping at font scale 2.0 in FolderSheets.kt by stacking Cancel and Choose folder full width from 1.5x (commit 56af665), then re-tested on the CI APK at 2.0 and 1.0. Shared KouhiLibraryRow metadata truncation at 2.0 remains outside the task folders (noted in open problems). tools/check-rules.sh passes. Test fixture folder /sdcard/Download/KouhiT204 removed; app data cleared; font_scale restored to 1.0 and night mode to yes.
+Not testable: rotation on the fixed 610x1356 virtual display (orientation is T-219); loading indicator during open (open finished before screenshots); CBR and CB7 (deferred to T-209).
 
 Task     : T-203 EPUB
 Commit   : 09563fe (CI green on a8f8e2a)
