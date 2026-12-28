@@ -135,13 +135,14 @@ class HtmlDocumentProviderTest {
                 "Nested A",
                 "Nested B",
                 "line one\n  line two",
+                "Gone",
                 "Ruby 漢 done.",
                 "Top and web",
                 "Jump there; out js none",
             ),
             textOf(doc),
         )
-        assertEquals(17, doc.blocks.size)
+        assertEquals(18, doc.blocks.size)
         assertEquals(
             listOf(
                 TextBlockKind.Heading(1),
@@ -156,6 +157,7 @@ class HtmlDocumentProviderTest {
                 TextBlockKind.ListItem(ordered = true, level = 1),
                 TextBlockKind.ListItem(ordered = true, level = 1),
                 TextBlockKind.Code,
+                TextBlockKind.Paragraph,
                 TextBlockKind.Paragraph,
                 TextBlockKind.Paragraph,
                 TextBlockKind.Paragraph,
@@ -200,7 +202,7 @@ class HtmlDocumentProviderTest {
             assertArrayEquals(png, stream.readBytes())
         }
 
-        val ruby = doc.blocks[14] as TextBlock
+        val ruby = doc.blocks[15] as TextBlock
         assertEquals(listOf(RubySpan(5, 6, "かん")), ruby.ruby)
 
         assertEquals(
@@ -208,11 +210,11 @@ class HtmlDocumentProviderTest {
                 TextLink(0, 3, LinkTarget.Position(DocumentPosition(0, 0))),
                 TextLink(8, 11, LinkTarget.Url("https://example.com/a?b=1#c")),
             ),
-            (doc.blocks[15] as TextBlock).links,
+            (doc.blocks[16] as TextBlock).links,
         )
         assertEquals(
             listOf(TextLink(5, 10, LinkTarget.Position(DocumentPosition(2, 0)))),
-            (doc.blocks[16] as TextBlock).links,
+            (doc.blocks[17] as TextBlock).links,
         )
         assertTrue(doc.hasText)
         assertEquals(1f, doc.percent(DocumentPosition(doc.blocks.lastIndex, doc.textLength(doc.blocks.last()))), 0f)

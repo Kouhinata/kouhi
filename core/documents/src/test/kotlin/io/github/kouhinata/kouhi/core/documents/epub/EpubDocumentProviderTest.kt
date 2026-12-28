@@ -894,8 +894,9 @@ class EpubDocumentProviderTest {
         )
 
         val fromBytes = provider.open(BytesSource("pics.epub", zipBytes(entries)))
-        assertEquals(3, fromBytes.blocks.size)
+        assertEquals(4, fromBytes.blocks.size)
         assertEquals("gone", (fromBytes.blocks[2] as ImageBlock).altText)
+        assertEquals("web", (fromBytes.blocks[3] as TextBlock).text)
         val image = fromBytes.blocks[0] as ImageBlock
         assertEquals(ImageSource.Resource(DocumentResource("OEBPS/images/p x.png", "image/png")), image.source)
         assertEquals("A & B", image.altText)

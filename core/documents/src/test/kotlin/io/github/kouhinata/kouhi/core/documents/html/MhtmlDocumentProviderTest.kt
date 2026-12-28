@@ -164,7 +164,7 @@ class MhtmlDocumentProviderTest {
                 "Relative",
                 "Cid",
                 "Inline",
-                "Missing",
+                "Missing Gone",
                 "First item",
                 "Second item",
                 "kept   spacing\n  second line",

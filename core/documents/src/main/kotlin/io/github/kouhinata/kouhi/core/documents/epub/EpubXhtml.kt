@@ -255,8 +255,15 @@ private class XhtmlWalker(
                 emitTable(element)
             }
             tag == "img" -> {
-                flush(run)
-                emitImage(element)
+                val src = imageSource(element)
+                val resource = if (src.isEmpty()) null else resolveImage(src)
+                if (resource != null) {
+                    flush(run)
+                    emitImageBlock(element, resource, imageAlt(element))
+                } else {
+                    val alt = imageAlt(element)
+                    if (!alt.isNullOrEmpty()) run.append(alt, InlineStyle())
+                }
             }
             tag == "svg" -> {
                 flush(run)
@@ -307,8 +314,15 @@ private class XhtmlWalker(
         when {
             tag == "br" -> run.append(HARD_BREAK.toString(), style)
             tag == "img" -> {
-                flush(run)
-                emitImage(element)
+                val src = imageSource(element)
+                val resource = if (src.isEmpty()) null else resolveImage(src)
+                if (resource != null) {
+                    flush(run)
+                    emitImageBlock(element, resource, imageAlt(element))
+                } else {
+                    val alt = imageAlt(element)
+                    if (!alt.isNullOrEmpty()) run.append(alt, style)
+                }
             }
             tag == "svg" -> if (hasSvgImage(element)) {
                 flush(run)
@@ -507,8 +521,15 @@ private class XhtmlWalker(
             }
             tag == "img" -> {
                 recordRunAnchor(element, run)
-                flush(run)
-                emitImage(element)
+                val src = imageSource(element)
+                val resource = if (src.isEmpty()) null else resolveImage(src)
+                if (resource != null) {
+                    flush(run)
+                    emitImageBlock(element, resource, imageAlt(element))
+                } else {
+                    val alt = imageAlt(element)
+                    if (!alt.isNullOrEmpty()) appendListText(run, alt, style)
+                }
             }
             tag == "table" -> {
                 recordRunAnchor(element, run)
@@ -560,13 +581,15 @@ private class XhtmlWalker(
         }
     }
 
-    private fun emitImage(element: Element) {
-        val src = (element.attributeByLocalName("src") ?: element.attributeByLocalName("href"))
+    private fun imageSource(element: Element): String =
+        (element.attributeByLocalName("src") ?: element.attributeByLocalName("href"))
             ?.trim()
             .orEmpty()
-        if (src.isEmpty()) return
-        val resource = resolveImage(src) ?: return
-        val alt = element.attributeByLocalName("alt")?.takeIf { it.isNotEmpty() }
+
+    private fun imageAlt(element: Element): String? =
+        element.attributeByLocalName("alt")?.takeIf { it.isNotEmpty() }
+
+    private fun emitImageBlock(element: Element, resource: DocumentResource, alt: String?) {
         recordAnchor(element, blocks.size, 0)
         blocks += XhtmlParsedBlock(
             ImageBlock(
@@ -574,6 +597,18 @@ private class XhtmlWalker(
                 altText = alt,
             ),
         )
+    }
+
+    private fun emitImage(element: Element, fallbackKind: TextBlockKind = TextBlockKind.Paragraph) {
+        val src = imageSource(element)
+        val resource = if (src.isEmpty()) null else resolveImage(src)
+        val alt = imageAlt(element)
+        if (resource != null) {
+            emitImageBlock(element, resource, alt)
+        } else if (!alt.isNullOrEmpty()) {
+            recordAnchor(element, blocks.size, 0)
+            blocks += XhtmlParsedBlock(TextBlock(text = alt, kind = fallbackKind))
+        }
     }
 
     fun emitSvgImages(svg: Element) {

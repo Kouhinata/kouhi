@@ -164,6 +164,7 @@ class MarkdownDocumentProviderTest {
                 "val x = 1  // **not bold**\n  indented",
                 "indented code\n  keeps spaces",
                 "Setext title",
+                "Gone",
             ),
             textOf(doc),
         )
@@ -187,6 +188,7 @@ class MarkdownDocumentProviderTest {
                 TextBlockKind.Code,
                 TextBlockKind.Code,
                 TextBlockKind.Heading(1),
+                TextBlockKind.Paragraph,
             ),
             doc.blocks.filterIsInstance<TextBlock>().map { it.kind },
         )
@@ -332,7 +334,7 @@ class MarkdownDocumentProviderTest {
         val image = doc.blocks[1] as ImageBlock
         assertEquals("A", image.altText)
         assertEquals(ImageSource.Resource(DocumentResource("data-image-0", "image/png")), image.source)
-        assertEquals("after end.", (doc.blocks[2] as TextBlock).text)
+        assertEquals("after None end.", (doc.blocks[2] as TextBlock).text)
     }
 
     // ---- encodings, broken Markdown and sizes ------------------------------------------------
@@ -434,6 +436,7 @@ class MarkdownDocumentProviderTest {
         val images = doc.blocks.filterIsInstance<ImageBlock>()
         assertEquals(1, images.size)
         assertEquals("One", images.single().altText)
+        assertEquals(listOf("Two", "Three", "Four"), textOf(doc))
         doc.content.openResource((images.single().source as ImageSource.Resource).resource.id).use { stream ->
             assertArrayEquals(png, stream.readBytes())
         }

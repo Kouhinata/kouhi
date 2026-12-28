@@ -300,13 +300,15 @@ private class MdInlineScanner(
             output.appendLiteral("!", style)
             return index + 1
         }
+        val alt = markdownPlainText(text.substring(labelOpen + 1, labelClose)).takeIf { it.isNotEmpty() }
         if (!inLink) {
             val resource = resolveImage(parts.dest)
             if (resource != null) {
-                val alt = markdownPlainText(text.substring(labelOpen + 1, labelClose)).takeIf { it.isNotEmpty() }
                 output.emitImage(resource, alt)
+                return parts.afterClose
             }
         }
+        if (alt != null) output.appendLiteral(alt, style)
         return parts.afterClose
     }
 
