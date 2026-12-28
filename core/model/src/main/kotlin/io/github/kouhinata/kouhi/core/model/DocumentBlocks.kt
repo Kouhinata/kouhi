@@ -20,7 +20,7 @@ sealed interface TextBlockKind {
     data object Paragraph : TextBlockKind
     data class Heading(val level: Int) : TextBlockKind
     data object Quote : TextBlockKind
-    data class ListItem(val ordered: Boolean, val level: Int = 0) : TextBlockKind
+    data class ListItem(val ordered: Boolean, val level: Int = 0, val start: Int = 1) : TextBlockKind
     data object Code : TextBlockKind
 }
 

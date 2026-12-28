@@ -51,7 +51,7 @@ fun readerBlocks(document: Document, format: String? = null): List<ReaderBlock> 
                         if (kind.ordered) {
                             val level = kind.level
                             orderedCounters.keys.filter { it > level }.forEach { orderedCounters.remove(it) }
-                            val next = (orderedCounters[level] ?: 0) + 1
+                            val next = orderedCounters[level]?.plus(1) ?: kind.start
                             orderedCounters[level] = next
                             result += ReaderBlock(index = index, block = block, orderedNumber = next)
                         } else {

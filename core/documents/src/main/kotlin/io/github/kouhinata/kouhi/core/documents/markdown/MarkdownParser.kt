@@ -36,6 +36,7 @@ private data class MdListLevel(val indent: Int)
 private data class MdListMatch(
     val indent: Int,
     val ordered: Boolean,
+    val start: Int,
     val text: String,
 )
 
@@ -217,7 +218,7 @@ private class MdBlockParser(
         }
         addInlineBlocks(
             itemLines,
-            TextBlockKind.ListItem(ordered = first.ordered, level = level),
+            TextBlockKind.ListItem(ordered = first.ordered, level = level, start = first.start),
         )
         return index
     }
@@ -251,7 +252,7 @@ private class MdBlockParser(
         if (THEMATIC_BREAK.matches(line)) return true
         if (ATX_HEADING.matches(line)) return true
         val list = matchList(line)
-        if (list != null && list.indent < 4) return true
+        if (list != null && list.indent < 4 && (!list.ordered || list.start == 1)) return true
         return false
     }
 
@@ -394,10 +395,12 @@ private class MdBlockParser(
 
     private fun matchList(line: String): MdListMatch? {
         val match = LIST_MARKER.matchEntire(line) ?: return null
-        val ordered = match.groupValues[2][0].isDigit()
+        val marker = match.groupValues[2]
+        val ordered = marker[0].isDigit()
         return MdListMatch(
             indent = match.groupValues[1].length,
             ordered = ordered,
+            start = if (ordered) marker.dropLast(1).toInt() else 1,
             text = match.groupValues[4],
         )
     }

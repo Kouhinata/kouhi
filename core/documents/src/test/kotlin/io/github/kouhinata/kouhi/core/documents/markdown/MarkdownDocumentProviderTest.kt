@@ -182,7 +182,7 @@ class MarkdownDocumentProviderTest {
                 TextBlockKind.ListItem(ordered = false, level = 1),
                 TextBlockKind.ListItem(ordered = false, level = 1),
                 TextBlockKind.ListItem(ordered = true, level = 0),
-                TextBlockKind.ListItem(ordered = true, level = 0),
+                TextBlockKind.ListItem(ordered = true, level = 0, start = 2),
                 TextBlockKind.ListItem(ordered = true, level = 1),
                 TextBlockKind.Code,
                 TextBlockKind.Code,
