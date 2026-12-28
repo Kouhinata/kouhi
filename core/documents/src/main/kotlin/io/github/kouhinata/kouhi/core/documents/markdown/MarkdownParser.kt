@@ -52,6 +52,17 @@ private class MdBlockParser(
 
     fun parseLines(): List<MdBlock> {
         var index = 0
+        if (quoteDepth == 0 && index < lines.size && FRONT_MATTER_OPEN.matches(lines[index])) {
+            var close = index + 1
+            while (close < lines.size && !FRONT_MATTER_CLOSE.matches(lines[close])) close++
+            if (close < lines.size) {
+                val body = lines.subList(index + 1, close).joinToString("\n")
+                if (body.isNotEmpty()) {
+                    blocks += MdBlock(TextBlock(text = body, kind = TextBlockKind.Paragraph))
+                }
+                index = close + 1
+            }
+        }
         while (index < lines.size) {
             val line = lines[index]
             if (line.isBlank()) {
@@ -448,6 +459,8 @@ private class MdBlockParser(
 
     private companion object {
         const val MAX_QUOTE_DEPTH = 100
+        val FRONT_MATTER_OPEN = Regex("^---[ \\t]*$")
+        val FRONT_MATTER_CLOSE = Regex("^(?:---|\\.\\.\\.)[ \\t]*$")
         val QUOTE_LINE = Regex("^ {0,3}> ?(.*)$")
         val FENCE_OPEN = Regex("^( {0,3})(`{3,}|~{3,})(.*)$")
         val ATX_HEADING = Regex("^ {0,3}(#{1,6})(?:[ \\t]+(.*?))?[ \\t]*$")
