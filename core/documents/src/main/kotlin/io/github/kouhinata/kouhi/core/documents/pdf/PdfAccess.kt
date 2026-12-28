@@ -26,9 +26,9 @@ fun PdfProblem.message(resources: Resources, page: Int? = null): String {
 }
 
 /** Null when the text is complete and nothing needs saying. */
-fun TextStatus.message(context: Context): String? = when (this) {
+fun TextStatus.message(resources: Resources): String? = when (this) {
     TextStatus.COMPLETE -> null
-    TextStatus.NO_SEARCHABLE_TEXT -> context.getString(R.string.pdf_no_text)
-    TextStatus.FILE_TOO_LARGE -> context.getString(R.string.pdf_too_large)
-    TextStatus.TIME_LIMIT -> context.getString(R.string.pdf_time_limit)
+    TextStatus.NO_SEARCHABLE_TEXT -> resources.getString(R.string.pdf_no_text)
+    TextStatus.FILE_TOO_LARGE -> resources.getString(R.string.pdf_too_large)
+    TextStatus.TIME_LIMIT -> resources.getString(R.string.pdf_time_limit)
 }

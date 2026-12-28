@@ -12,17 +12,17 @@ class PdfTextTest {
 
     @Test fun lineBoxesUseOffsetsInTheOriginalText() {
         val text = "Kouhi reads\r\nmany books"
-        val boxes = lineTextBoxes(text, listOf(line1, line2))
+        val boxes = lineTextLayer(text, listOf(line1, line2)).boxes
         assertEquals(TextBox(0, 11, line1), boxes[0])
         assertEquals(TextBox(13, 23, line2), boxes[1])
         assertEquals(listOf(line2), PageText(0, text, boxes).rectsFor(14, 18))
     }
 
     @Test fun unexpectedLineCountStillCoversThePage() {
-        val boxes = lineTextBoxes("one line", listOf(line1, line2))
+        val boxes = lineTextLayer("one line", listOf(line1, line2)).boxes
         assertEquals(listOf(TextBox(0, 8, line1), TextBox(0, 8, line2)), boxes)
-        assertEquals(emptyList<TextBox>(), lineTextBoxes("", listOf(line1)))
-        assertEquals(emptyList<TextBox>(), lineTextBoxes("one", emptyList()))
+        assertEquals(emptyList<TextBox>(), lineTextLayer("", listOf(line1)).boxes)
+        assertEquals(emptyList<TextBox>(), lineTextLayer("one", emptyList()).boxes)
     }
 
     @Test fun pageTextIsTheSharedTextLayer() {

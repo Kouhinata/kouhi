@@ -23,7 +23,7 @@ class PlatformPdfTextBackend(private val file: File) : PdfTextBackend {
                 val rects = bounds.map {
                     PageRect(it.left / width, it.top / height, it.right / width, it.bottom / height)
                 }
-                PageText(index, text, lineTextBoxes(text, rects))
+                PageText(index, lineTextLayer(text, rects))
             }
 
             override fun close() = renderer.close()

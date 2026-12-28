@@ -1,5 +1,6 @@
 package io.github.kouhinata.kouhi.core.documents.pdf
 
+import android.graphics.BitmapFactory
 import android.graphics.Paint
 import android.graphics.pdf.PdfDocument
 import android.os.Build
@@ -9,6 +10,7 @@ import com.tom_roush.pdfbox.android.PDFBoxResourceLoader
 import com.tom_roush.pdfbox.pdmodel.PDDocument
 import com.tom_roush.pdfbox.pdmodel.encryption.AccessPermission
 import com.tom_roush.pdfbox.pdmodel.encryption.StandardProtectionPolicy
+import io.github.kouhinata.kouhi.core.documents.provider.DocumentProviders
 import java.io.File
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertThrows
@@ -59,6 +61,35 @@ class PdfBackendsTest {
                 assertTrue(rect.top in 0.05f..0.2f)
             }
         }
+    }
+
+    /** Stored row by row, so only the reading order keeps each column together. */
+    @Test fun columnsAreReadOneAfterTheOther() {
+        val file = File(context.cacheDir, "columns.pdf")
+        val document = PdfDocument()
+        val page = document.startPage(PdfDocument.PageInfo.Builder(300, 400, 1).create())
+        val paint = Paint().apply { textSize = 9f }
+        for (row in 0..5) {
+            page.canvas.drawText("left column line $row text", 20f, 60f + row * 18, paint)
+            page.canvas.drawText("right column line $row text", 165f, 60f + row * 18, paint)
+        }
+        document.finishPage(page)
+        file.outputStream().use(document::writeTo)
+        document.close()
+        for (backend in backends(file)) {
+            backend.open(null).use {
+                val text = it.readPage(0).text
+                assertTrue(text, text.indexOf("left column line 5") < text.indexOf("right column line 0"))
+            }
+        }
+    }
+
+    @Test fun providerOpensPagesAsImageBlocks() {
+        val opened = DocumentProviders.open(context, pdf("open.pdf", "Kouhi reads").absolutePath)
+        assertEquals(1, opened.blocks.size)
+        val png = opened.content.renderPage(0, 300)
+        val picture = BitmapFactory.decodeByteArray(png, 0, png.size)
+        assertEquals(300 to 400, picture.width to picture.height)
     }
 
     @Test fun passwordWorksOnEveryPath() {

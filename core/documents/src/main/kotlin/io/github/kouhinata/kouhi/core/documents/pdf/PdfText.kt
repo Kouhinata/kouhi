@@ -15,21 +15,25 @@ data class PageText(val page: Int, val layer: TextLayer) {
     fun rectsFor(start: Int, end: Int): List<PageRect> = layer.rectsFor(start, end)
 }
 
-/** Turns line boxes from a PDF engine into character ranges of [text]. */
-internal fun lineTextBoxes(text: String, rects: List<PageRect>): List<TextBox> {
-    if (text.isEmpty() || rects.isEmpty()) return emptyList()
-    val lines = mutableListOf<Pair<Int, Int>>()
+/**
+ * Joins the text of a PDF engine with its line boxes. When every line has one box the columns are
+ * put in reading order; otherwise the text stays as it came and each box covers all of it.
+ */
+internal fun lineTextLayer(text: String, rects: List<PageRect>): TextLayer {
+    if (text.isEmpty() || rects.isEmpty()) return TextLayer(text)
+    val lines = mutableListOf<IntRange>()
     var start = 0
     while (start <= text.length) {
         val breakAt = text.indexOf('\n', start).let { if (it < 0) text.length else it }
         val end = if (breakAt > start && text[breakAt - 1] == '\r') breakAt - 1 else breakAt
-        if (end > start) lines += start to end
+        if (end > start) lines += start until end
         if (breakAt == text.length) break
         start = breakAt + 1
     }
-    return if (lines.size == rects.size) {
-        lines.zip(rects) { (lineStart, lineEnd), rect -> TextBox(lineStart, lineEnd, rect) }
-    } else {
-        rects.map { TextBox(0, text.length, it) }
+    if (lines.size != rects.size) return TextLayer(text, rects.map { TextBox(0, text.length, it) })
+    var previousEnd = 0
+    val words = lines.zip(rects) { line, rect ->
+        PdfWord(text.substring(line), rect, text.substring(previousEnd, line.first)).also { previousEnd = line.last + 1 }
     }
+    return orderedTextLayer(words, text.substring(previousEnd))
 }

@@ -72,13 +72,13 @@ class DocumentProviderRegistryTest {
         }
         assertEquals(DocumentFailure.UnsupportedFormat("zip"), zip.failure)
         val hinted = assertThrows(DocumentProblemException::class.java) {
-            DocumentProviders.open(BytesSource("Book", ByteArray(1)), format = "pdf")
+            DocumentProviders.open(BytesSource("Book", ByteArray(1)), format = "mobi")
         }
-        assertEquals(DocumentFailure.UnsupportedFormat("pdf"), hinted.failure)
+        assertEquals(DocumentFailure.UnsupportedFormat("mobi"), hinted.failure)
         val mismatched = assertThrows(DocumentProblemException::class.java) {
-            DocumentProviders.open(BytesSource("book.txt", ByteArray(1)), format = "pdf")
+            DocumentProviders.open(BytesSource("book.txt", ByteArray(1)), format = "fb2")
         }
-        assertEquals(DocumentFailure.UnsupportedFormat("pdf"), mismatched.failure)
+        assertEquals(DocumentFailure.UnsupportedFormat("fb2"), mismatched.failure)
     }
 
     @Test fun providerFailuresAndUnexpectedErrorsBecomePlainReasons() {

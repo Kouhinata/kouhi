@@ -5,6 +5,8 @@ import io.github.kouhinata.kouhi.core.documents.comic.ComicDocumentProvider
 import io.github.kouhinata.kouhi.core.documents.comic.ImageFolderDocumentProvider
 import io.github.kouhinata.kouhi.core.documents.epub.EpubDocumentProvider
 import io.github.kouhinata.kouhi.core.documents.importing.FormatDetector
+import io.github.kouhinata.kouhi.core.documents.pdf.AndroidPdfEngine
+import io.github.kouhinata.kouhi.core.documents.pdf.PdfDocumentProvider
 import io.github.kouhinata.kouhi.core.documents.txt.TxtDocumentProvider
 import io.github.kouhinata.kouhi.core.model.Document
 import java.io.FileNotFoundException
@@ -62,10 +64,14 @@ class DocumentProviderRegistry(val providers: List<DocumentProvider>) {
 
 /** The single way screens and repositories open a library item (T-202 uses this). */
 object DocumentProviders {
-    val registry: DocumentProviderRegistry = DocumentProviderRegistry(
+    /** Format matching only needs no Android; opening a PDF does, so [open] passes the context. */
+    val registry: DocumentProviderRegistry = registry { error("Opening a PDF needs a Context") }
+
+    private fun registry(context: () -> Context): DocumentProviderRegistry = DocumentProviderRegistry(
         listOf(
             EpubDocumentProvider(),
             TxtDocumentProvider(),
+            PdfDocumentProvider(AndroidPdfEngine(context)),
             ComicDocumentProvider.cbz(),
             ComicDocumentProvider.cbt(),
             ImageFolderDocumentProvider(),
@@ -78,7 +84,10 @@ object DocumentProviders {
         displayName: String? = null,
         format: String? = null,
         password: String? = null,
-    ): Document = registry.open(context, location, displayName, format, password)
+    ): Document {
+        val application = context.applicationContext ?: context
+        return registry { application }.open(context, location, displayName, format, password)
+    }
 
     /** False only for a stored format that has no provider yet, so no Open is offered for it (K-08). */
     fun canOpen(format: String?): Boolean =

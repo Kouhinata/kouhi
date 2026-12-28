@@ -16,6 +16,7 @@ import io.github.kouhinata.kouhi.core.documents.provider.DocumentFailure
 import io.github.kouhinata.kouhi.core.documents.provider.DocumentProblemException
 import io.github.kouhinata.kouhi.core.documents.provider.DocumentProvider
 import io.github.kouhinata.kouhi.core.documents.provider.DocumentSource
+import io.github.kouhinata.kouhi.core.documents.provider.SeekableCopies
 import io.github.kouhinata.kouhi.core.model.Document
 import io.github.kouhinata.kouhi.core.model.DocumentContent
 import io.github.kouhinata.kouhi.core.model.DocumentMetadata
@@ -40,7 +41,7 @@ class ComicDocumentProvider private constructor(
     override fun open(source: DocumentSource, password: String?): Document {
         try {
             if (source.sizeBytes() == 0L) fail(DocumentFailure.EmptyFile(format))
-            val file = ComicFiles.fileFor(source, format)
+            val file = SeekableCopies.fileFor(source, format)
             if (!file.isFile) fail(DocumentFailure.MissingFile)
             if (file.length() == 0L) fail(DocumentFailure.EmptyFile(format))
             val archive = openArchive(file)
@@ -140,7 +141,7 @@ private class ComicContent(
 
     @Synchronized
     override fun openResource(id: String): InputStream = try {
-        val file = ComicFiles.fileFor(source, format)
+        val file = SeekableCopies.fileFor(source, format)
         val archive = cached?.takeIf { it.first == file }?.second
             ?: openArchive(file).also { cached = file to it }
         ByteArrayInputStream(archive.read(id, MAX_PAGE_BYTES))
@@ -148,37 +149,5 @@ private class ComicContent(
         throw IOException("Cannot read the $format archive", error)
     } catch (error: SecurityException) {
         throw IOException("Permission to read the $format file was lost", error)
-    }
-}
-
-/**
- * Archives need random access. A local file is used directly; a read-in-place location (FR-002) is
- * copied to one temporary file, and only the comic used last keeps its copy.
- */
-internal object ComicFiles {
-    private const val PREFIX = "kouhi-comic-"
-    private var owner: DocumentSource? = null
-    private var copy: File? = null
-
-    @Synchronized
-    fun fileFor(source: DocumentSource, format: String): File {
-        source.fileOrNull?.let { return it }
-        copy?.takeIf { owner === source && it.isFile }?.let { return it }
-        val target = File.createTempFile(PREFIX, ".${format.lowercase(Locale.ROOT)}")
-        // Also removes copies left behind by an earlier run of the app.
-        target.parentFile?.listFiles()
-            ?.filter { it.name.startsWith(PREFIX) && it != target }
-            ?.forEach { it.delete() }
-        owner = null
-        copy = null
-        try {
-            source.open().use { input -> target.outputStream().use { input.copyTo(it) } }
-        } catch (error: Throwable) {
-            target.delete()
-            throw error
-        }
-        owner = source
-        copy = target
-        return target
     }
 }

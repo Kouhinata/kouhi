@@ -987,7 +987,8 @@ class EpubDocumentProviderTest {
         assertNull(DocumentProviders.registry.providerFor("archive.zip"))
         assertTrue(DocumentProviders.canOpen("CBZ"))
         assertTrue(DocumentProviders.canOpen("FOLDER"))
-        assertTrue(!DocumentProviders.canOpen("PDF"))
+        assertTrue(DocumentProviders.canOpen("PDF"))
+        assertTrue(!DocumentProviders.canOpen("MOBI"))
         assertTrue(!DocumentProviders.canOpen("MP4"))
 
         val doc = DocumentProviders.open(BytesSource("story.epub", bytes))
