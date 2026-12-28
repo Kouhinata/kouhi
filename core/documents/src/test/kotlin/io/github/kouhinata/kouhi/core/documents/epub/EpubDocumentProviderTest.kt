@@ -425,6 +425,20 @@ class EpubDocumentProviderTest {
     }
 
     @Test
+    fun fullWidthCjkPunctuationCollapsesAcrossLineBreaksButKoreanSpacesStay() {
+        val body = "<p>他来了，\n  我们走吧！\n  好。</p>" +
+            "<p>대한민국은\n  아시아의\n  나라입니다.</p>"
+        val doc = provider.open(BytesSource("cjk-punct.epub", zipBytes(minimalEntries(body = body))))
+        assertEquals(
+            listOf(
+                "他来了，我们走吧！好。",
+                "대한민국은 아시아의 나라입니다.",
+            ),
+            textOf(doc),
+        )
+    }
+
+    @Test
     fun collapsedOffsetsFollowSpansLinksRubiesAndAnchors() {
         val body = "<p>  First   <em>brave</em>   <span id=\"anchor\">second</span>  </p>" +
             "<p>  See   <a href=\"#anchor\">  the   link  </a>  and " +
