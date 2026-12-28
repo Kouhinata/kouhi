@@ -419,7 +419,7 @@ private class MdInlineScanner(
 
     private fun parseAngle(index: Int, end: Int, style: InlineStyle): Int {
         val close = text.indexOf('>', index + 1)
-        if (close >= end) {
+        if (close < 0 || close >= end) {
             output.appendLiteral("<", style)
             return index + 1
         }
