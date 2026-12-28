@@ -182,9 +182,14 @@ internal object TxtEncoding {
                 else -> other++
             }
         }
-        if (count == 0 || hangul == 0 || hangulHits * 2 < hangul) return null
+        if (count == 0 || hangul == 0) return null
+        // Ordinary Korean prose is nearly all Hangul syllables; other legacy decodes of the
+        // same bytes are a mix, so require Hangul to dominate the other letters and keep a
+        // small common-syllable floor against accidental all-Hangul short Chinese pairs.
+        if (hangul * 10 < (hangul + cjk + other) * 9) return null
+        if (hangulHits * 5 < hangul) return null
         val score = (
-            hangulHits * 1.2 + (hangul - hangulHits) * 0.2 + commonCjk * 0.2 +
+            hangulHits * 1.2 + (hangul - hangulHits) * 0.7 + commonCjk * 0.2 +
                 full * 0.2 + ascii * 0.25 + punct * 0.2 - other * 4.0
             ) / count
         return if (score >= 0.5) score else null

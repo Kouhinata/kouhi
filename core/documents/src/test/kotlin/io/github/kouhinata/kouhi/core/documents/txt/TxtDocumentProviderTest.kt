@@ -171,6 +171,23 @@ class TxtDocumentProviderTest {
         }
     }
 
+    @Test fun ordinaryKoreanEucKrSentencesAreDetectedReliably() {
+        val sentences = listOf(
+            "황제의 명령을 받은 병사들이 북쪽 성문을 향해 빠르게 움직이기 시작했다.",
+            "그날 밤 하늘에는 별이 총총히 빛나고 있었다.",
+            "도서관 앞 작은 카페에서 따뜻한 차를 마시며 책을 읽었다.",
+            "작은 마을의 아침 풍경은 무척 평화로워 보였다.",
+            "그녀는 창밖을 바라보며 조용히 미소를 지었다.",
+            "회의가 끝난 뒤 동료들과 함께 점심을 먹으러 나갔다.",
+            "서울특별시의 밤거리는 오늘도 활기차게 빛났다.",
+        )
+        for (original in sentences) {
+            val bytes = original.toByteArray(Charset.forName("EUC-KR"))
+            val doc = provider.open(BytesSource("korean.txt", bytes))
+            assertEquals(original, textOf(doc))
+        }
+    }
+
     @Test fun shortChineseEncodingsAreNotConfusedWithHalfWidthKatakana() {
         val simplified = "中文"
         assertEquals(
