@@ -171,7 +171,8 @@ private fun cleanHtmlNode(root: Element) {
             when (child) {
                 is TextNode -> Unit
                 is Element -> {
-                    if (child.tagName().lowercase(Locale.ROOT) in DROPPED_HTML_TAGS) {
+                    val tag = child.tagName().lowercase(Locale.ROOT)
+                    if (tag in DROPPED_HTML_TAGS || isHiddenHtmlElement(child, tag)) {
                         child.remove()
                     } else {
                         stripUnneededAttributes(child)
@@ -182,6 +183,26 @@ private fun cleanHtmlNode(root: Element) {
             }
         }
     }
+}
+
+/** Hidden elements are not rendered and their text must not leak into the reading text. */
+private fun isHiddenHtmlElement(element: Element, tag: String): Boolean {
+    if (element.hasAttr("hidden")) return true
+    if (tag == "input" && element.attr("type").trim().equals("hidden", ignoreCase = true)) return true
+    val style = element.attr("style")
+    if (style.isEmpty()) return false
+    for (declaration in style.split(';')) {
+        val colon = declaration.indexOf(':')
+        if (colon < 0) continue
+        val property = declaration.substring(0, colon).trim().lowercase(Locale.ROOT)
+        val value = declaration.substring(colon + 1)
+            .replace("!important", "", ignoreCase = true)
+            .trim()
+            .lowercase(Locale.ROOT)
+        if (property == "display" && value == "none") return true
+        if (property == "visibility" && (value == "hidden" || value == "collapse")) return true
+    }
+    return false
 }
 
 private fun stripUnneededAttributes(element: Element) {
