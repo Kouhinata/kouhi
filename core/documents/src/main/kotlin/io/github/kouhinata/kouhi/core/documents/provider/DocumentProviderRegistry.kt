@@ -1,6 +1,8 @@
 package io.github.kouhinata.kouhi.core.documents.provider
 
 import android.content.Context
+import io.github.kouhinata.kouhi.core.documents.comic.ComicDocumentProvider
+import io.github.kouhinata.kouhi.core.documents.comic.ImageFolderDocumentProvider
 import io.github.kouhinata.kouhi.core.documents.epub.EpubDocumentProvider
 import io.github.kouhinata.kouhi.core.documents.importing.FormatDetector
 import io.github.kouhinata.kouhi.core.documents.txt.TxtDocumentProvider
@@ -60,7 +62,15 @@ class DocumentProviderRegistry(val providers: List<DocumentProvider>) {
 
 /** The single way screens and repositories open a library item (T-202 uses this). */
 object DocumentProviders {
-    val registry: DocumentProviderRegistry = DocumentProviderRegistry(listOf(EpubDocumentProvider(), TxtDocumentProvider()))
+    val registry: DocumentProviderRegistry = DocumentProviderRegistry(
+        listOf(
+            EpubDocumentProvider(),
+            TxtDocumentProvider(),
+            ComicDocumentProvider.cbz(),
+            ComicDocumentProvider.cbt(),
+            ImageFolderDocumentProvider(),
+        ),
+    )
 
     fun open(
         context: Context,

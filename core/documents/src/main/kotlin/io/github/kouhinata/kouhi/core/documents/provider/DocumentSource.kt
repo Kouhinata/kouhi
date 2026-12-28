@@ -2,6 +2,7 @@ package io.github.kouhinata.kouhi.core.documents.provider
 
 import android.content.Context
 import android.net.Uri
+import android.provider.DocumentsContract
 import android.provider.OpenableColumns
 import java.io.File
 import java.io.FileInputStream
@@ -26,16 +27,31 @@ interface DocumentSource {
      */
     val fileOrNull: File? get() = null
 
+    /** The files directly inside when this source is a folder; null when it is not one. Blocking. */
+    @Throws(IOException::class)
+    fun folderFiles(): List<FolderFile>? = null
+
     /** Opens a fresh stream of the whole document. Blocking; call off the main thread. */
     @Throws(IOException::class)
     fun open(): InputStream
 }
+
+/** One file directly inside a folder source. */
+class FolderFile(val name: String, val open: () -> InputStream)
 
 /** A document kept at a path on disk. */
 class FileDocumentSource(private val file: File, override val name: String = file.name) : DocumentSource {
     override val fileOrNull: File? get() = file
 
     override fun sizeBytes(): Long? = if (file.isFile) file.length() else null
+
+    override fun folderFiles(): List<FolderFile>? =
+        if (!file.isDirectory) {
+            null
+        } else {
+            val children = file.listFiles() ?: throw IOException("The folder cannot be listed.")
+            children.filter { it.isFile }.map { child -> FolderFile(child.name) { FileInputStream(child) } }
+        }
 
     override fun open(): InputStream {
         if (file.isDirectory) throw IOException("The location is a folder, not a file.")
@@ -59,6 +75,34 @@ internal class ContentUriDocumentSource(
         }
     } catch (_: Exception) {
         null
+    }
+
+    override fun folderFiles(): List<FolderFile>? {
+        if (resolver.getType(uri) != DocumentsContract.Document.MIME_TYPE_DIR) return null
+        val children = DocumentsContract.buildChildDocumentsUriUsingTree(uri, DocumentsContract.getDocumentId(uri))
+        val columns = arrayOf(
+            DocumentsContract.Document.COLUMN_DOCUMENT_ID,
+            DocumentsContract.Document.COLUMN_DISPLAY_NAME,
+            DocumentsContract.Document.COLUMN_MIME_TYPE,
+        )
+        val rows = resolver.query(children, columns, null, null, null)
+            ?: throw IOException("The folder cannot be listed.")
+        return rows.use { cursor ->
+            buildList {
+                while (cursor.moveToNext()) {
+                    val id = cursor.getString(0) ?: continue
+                    val name = cursor.getString(1) ?: continue
+                    if (cursor.getString(2) == DocumentsContract.Document.MIME_TYPE_DIR) continue
+                    val child = DocumentsContract.buildDocumentUriUsingTree(uri, id)
+                    add(
+                        FolderFile(name) {
+                            resolver.openInputStream(child)
+                                ?: throw FileNotFoundException("The page has no readable content.")
+                        },
+                    )
+                }
+            }
+        }
     }
 
     override fun open(): InputStream =

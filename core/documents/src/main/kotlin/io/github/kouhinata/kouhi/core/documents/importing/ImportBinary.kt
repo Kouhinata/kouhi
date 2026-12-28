@@ -86,7 +86,7 @@ internal fun unwrapLines(text: String?): String? =
     text?.replace(Regex("[ \\t]*[\\r\\n]+[ \\t]*"), " ")?.trim()?.takeIf { it.isNotEmpty() }
 
 /** Identifies the image container from its first bytes; SVG and unknown data return null. */
-internal fun sniffImage(bytes: ByteArray): String? {
+fun sniffImage(bytes: ByteArray): String? {
     if (bytes.size < 4) return null
     if (bytes.size >= 8 &&
         bytes[0] == 0x89.toByte() && bytes[1] == 0x50.toByte() &&
@@ -195,7 +195,7 @@ internal fun String.extensionLower(): String = substringAfterLast('.', "").lower
 
 internal val IMAGE_EXTENSIONS = setOf("jpg", "jpeg", "png", "webp", "gif", "bmp")
 
-internal fun naturalCompare(left: String, right: String): Int {
+fun naturalCompare(left: String, right: String): Int {
     var i = 0
     var j = 0
     while (i < left.length && j < right.length) {

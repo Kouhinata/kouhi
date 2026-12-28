@@ -31,6 +31,9 @@ enum class ImportFormat(
     ODT("odt", ImportType.BOOK),
     CBZ("cbz", ImportType.COMIC),
     CBT("cbt", ImportType.COMIC),
+
+    /** A folder of page pictures read in place; folder import finds it, no file name ever does. */
+    IMAGE_FOLDER("folder", ImportType.COMIC),
     MP4("mp4", ImportType.VIDEO),
     MKV("mkv", ImportType.VIDEO),
     WEBM("webm", ImportType.VIDEO),
@@ -39,7 +42,7 @@ enum class ImportFormat(
     TS("ts", ImportType.VIDEO);
 
     val displayName: String = code.uppercase(Locale.ROOT)
-    val extensions: List<String> get() = listOf(code) + aliases
+    val extensions: List<String> get() = if (code == "folder") emptyList() else listOf(code) + aliases
 }
 
 /** What the file name and MIME type say a picked file is. */

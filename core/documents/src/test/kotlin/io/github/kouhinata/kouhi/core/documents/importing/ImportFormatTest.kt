@@ -8,7 +8,7 @@ import org.junit.Test
 class ImportFormatTest {
     @Test fun everyFormatHasAUniqueCodeAndExtension() {
         val formats = ImportFormat.entries
-        assertEquals(22, formats.size)
+        assertEquals(23, formats.size)
         assertEquals(formats.size, formats.map { it.code }.toSet().size)
         assertEquals(formats.size, formats.map { it.type to it.code }.toSet().size)
         for (format in formats) {
@@ -30,6 +30,7 @@ class ImportFormatTest {
         assertEquals(DetectedFormat.UnsupportedContainer("CBR"), FormatDetector.detect("comic.cbr"))
         assertEquals(DetectedFormat.UnsupportedContainer("CB7"), FormatDetector.detect("comic.cb7"))
         assertEquals(DetectedFormat.Unknown("xyz"), FormatDetector.detect("notes.xyz"))
+        assertEquals(DetectedFormat.Unknown("folder"), FormatDetector.detect("notes.folder"))
         assertEquals(DetectedFormat.Unknown(null), FormatDetector.detect("README"))
         assertEquals(DetectedFormat.Unknown(null), FormatDetector.detect(".hidden"))
         assertEquals(DetectedFormat.Supported(ImportFormat.PDF), FormatDetector.detect("no-ext", "application/pdf"))
