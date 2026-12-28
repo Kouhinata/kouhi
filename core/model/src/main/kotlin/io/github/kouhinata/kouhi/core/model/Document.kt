@@ -28,6 +28,16 @@ data class Document(
     val hasText: Boolean
         get() = blocks.any { textOf(it).isNotEmpty() }
 
+    /** Cumulative block weights for [percent], built once for this Document instance. */
+    private val cumulativeWeights: LongArray by lazy {
+        val weights = LongArray(blocks.size + 1)
+        for (index in blocks.indices) {
+            val length = textLength(blocks[index])
+            weights[index + 1] = weights[index] + maxOf(1, length).toLong()
+        }
+        weights
+    }
+
     /** The text of [block] in the shared position space; empty for blocks with no text. */
     fun textOf(block: DocumentBlock): String = when (block) {
         is TextBlock -> block.text
@@ -62,17 +72,12 @@ data class Document(
     fun percent(position: DocumentPosition): Float {
         if (blocks.isEmpty()) return 0f
         val place = clamp(position)
-        var before = 0L
-        var total = 0L
-        for (index in blocks.indices) {
-            val weight = maxOf(1, textLength(blocks[index]))
-            if (index < place.block) before += weight
-            total += weight
-        }
+        val weights = cumulativeWeights
+        val total = weights.last()
         if (total <= 0L) return 0f
         val length = textLength(blocks[place.block])
         val within = if (length > 0) minOf(place.offset, length).toLong() else 1L
-        return (before + within).toFloat() / total.toFloat()
+        return (weights[place.block] + within).toFloat() / total.toFloat()
     }
 
     /**

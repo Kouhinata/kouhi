@@ -105,6 +105,37 @@ class DocumentTest {
         assertEquals(1f, mixed.percent(DocumentPosition(1, 0)), 0f)
     }
 
+    @Test fun progressWeightsAreComputedOncePerDocumentAndRefreshWithTextLayers() {
+        val counting = object : AbstractList<DocumentBlock>() {
+            val items: List<DocumentBlock> = List(1_000) { TextBlock("abcd") }
+            var reads = 0
+            override val size: Int get() = items.size
+            override fun get(index: Int): DocumentBlock {
+                reads++
+                return items[index]
+            }
+        }
+        val doc = Document(blocks = counting)
+        assertEquals(0.25f, doc.percent(DocumentPosition(250, 0)), 0f)
+        val afterWarmup = counting.reads
+        repeat(10) { doc.percent(DocumentPosition(it * 100, 2)) }
+        assertTrue("weights should be cached, reads grew by ${counting.reads - afterWarmup}", counting.reads - afterWarmup < 100)
+
+        val firstLayer = TextLayer("1234567890")
+        val withImage = Document(
+            blocks = listOf(
+                TextBlock("12345"),
+                ImageBlock(ImageSource.Page(0), textLayer = firstLayer),
+                TextBlock("12345"),
+            ),
+        )
+        assertEquals(0.5f, withImage.percent(DocumentPosition(1, 5)), 0f)
+        val updated = withImage.withTextLayer(1, TextLayer("12345678901234567890"))
+        assertEquals(0.5f, updated.percent(DocumentPosition(1, 10)), 0f)
+        assertEquals(25f / 30f, updated.percent(DocumentPosition(2, 0)), 0f)
+        assertEquals(1f, withImage.percent(DocumentPosition(2, 5)), 0f)
+    }
+
     @Test fun rectsComeFromTheSharedTextLayer() {
         val doc = sample()
         val hit = DocumentRange(DocumentPosition(1, 1), DocumentPosition(1, 6))
