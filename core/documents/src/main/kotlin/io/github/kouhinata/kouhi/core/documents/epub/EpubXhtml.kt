@@ -285,7 +285,13 @@ private class XhtmlWalker(
         var child = element.firstChild
         while (child != null) {
             when (child.nodeType) {
-                Node.TEXT_NODE, Node.CDATA_SECTION_NODE -> run.append(child.nodeValue.orEmpty(), style)
+                Node.TEXT_NODE, Node.CDATA_SECTION_NODE -> {
+                    val value = child.nodeValue.orEmpty()
+                    if (run.pendingBlockBoundary && value.any { !isCollapsibleWhitespace(it) }) {
+                        startBlock(run, style)
+                    }
+                    run.append(value, style)
+                }
                 Node.ELEMENT_NODE -> appendInlineElement(child as Element, run, style)
             }
             child = child.nextSibling
@@ -295,21 +301,35 @@ private class XhtmlWalker(
     private fun appendInlineElement(element: Element, run: InlineRun, style: InlineStyle) {
         val tag = element.localName().lowercase(Locale.ROOT)
         if (tag in IGNORED_TAGS) return
+        // Prefixed unknown tags such as Word's <o:p> stay inline, like a browser does.
+        val blockTag = !element.nodeName.contains(':') && tag in BLOCK_TAGS
         recordRunAnchor(element, run)
-        when (tag) {
-            "br" -> run.append(HARD_BREAK.toString(), style)
-            "img" -> {
+        when {
+            tag == "br" -> run.append(HARD_BREAK.toString(), style)
+            tag == "img" -> {
                 flush(run)
                 emitImage(element)
             }
-            "svg" -> if (hasSvgImage(element)) {
+            tag == "svg" -> if (hasSvgImage(element)) {
                 flush(run)
                 emitSvgImages(element)
             } else {
                 appendChildren(element, run, style)
             }
-            "ruby" -> appendRuby(element, run, style)
-            "a" -> appendLink(element, run, style)
+            tag == "ruby" -> appendRuby(element, run, style)
+            tag == "a" -> appendLink(element, run, style)
+            tag == "pre" && !element.nodeName.contains(':') -> {
+                startBlock(run, style)
+                run.text.append(PRESERVE_START)
+                appendChildren(element, run, style)
+                run.text.append(PRESERVE_END)
+                endBlock(run)
+            }
+            blockTag -> {
+                startBlock(run, style)
+                appendChildren(element, run, style)
+                endBlock(run)
+            }
             else -> {
                 val nextStyle = inlineStyleFor(tag, style)
                 appendChildren(element, run, nextStyle)
