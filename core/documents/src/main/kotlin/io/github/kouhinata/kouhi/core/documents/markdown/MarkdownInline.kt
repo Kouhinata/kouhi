@@ -518,12 +518,20 @@ private class MdInlineScanner(
 
     private data class Closing(val start: Int, val after: Int)
 
+    private data class ScanKey(val delimiter: Char, val useLength: Int, val end: Int)
+
+    /** Earliest start of a failed closer scan; any later start for the same key fails too. */
+    private val failedScans = HashMap<ScanKey, Int>()
+
     private fun findClosingDelimiter(
         delimiter: Char,
         from: Int,
         end: Int,
         useLength: Int,
     ): Closing? {
+        val key = ScanKey(delimiter, useLength, end)
+        val failedFrom = failedScans[key]
+        if (failedFrom != null && from >= failedFrom) return null
         var cursor = from
         while (cursor < end) {
             val ch = text[cursor]
@@ -548,6 +556,7 @@ private class MdInlineScanner(
                 else -> cursor++
             }
         }
+        failedScans[key] = minOf(failedFrom ?: from, from)
         return null
     }
 
