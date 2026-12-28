@@ -1,5 +1,7 @@
 package io.github.kouhinata.kouhi.core.documents.markdown
 
+import io.github.kouhinata.kouhi.core.documents.provider.DocumentFailure
+import io.github.kouhinata.kouhi.core.documents.provider.DocumentProblemException
 import io.github.kouhinata.kouhi.core.documents.text.HARD_BREAK
 import io.github.kouhinata.kouhi.core.model.DocumentBlock
 import io.github.kouhinata.kouhi.core.model.DocumentResource
@@ -43,6 +45,7 @@ private data class MdListMatch(
 private class MdBlockParser(
     private val lines: List<String>,
     private val resolveImage: (String) -> DocumentResource?,
+    private val quoteDepth: Int = 0,
 ) {
     private val blocks = ArrayList<MdBlock>()
     private val listStack = ArrayList<MdListLevel>()
@@ -105,6 +108,9 @@ private class MdBlockParser(
     }
 
     private fun parseQuote(start: Int): Int {
+        if (quoteDepth >= MAX_QUOTE_DEPTH) {
+            throw DocumentProblemException(DocumentFailure.Damaged("MD", "quotes are nested too deeply"))
+        }
         val inner = ArrayList<String>()
         var index = start
         while (index < lines.size) {
@@ -112,7 +118,7 @@ private class MdBlockParser(
             inner += match.groupValues[1]
             index++
         }
-        val innerBlocks = MdBlockParser(inner, resolveImage).parseLines()
+        val innerBlocks = MdBlockParser(inner, resolveImage, quoteDepth + 1).parseLines()
         for (parsed in innerBlocks) {
             val block = parsed.block
             if (block is TextBlock && block.kind == TextBlockKind.Paragraph) {
@@ -441,6 +447,7 @@ private class MdBlockParser(
     }
 
     private companion object {
+        const val MAX_QUOTE_DEPTH = 100
         val QUOTE_LINE = Regex("^ {0,3}> ?(.*)$")
         val FENCE_OPEN = Regex("^( {0,3})(`{3,}|~{3,})(.*)$")
         val ATX_HEADING = Regex("^ {0,3}(#{1,6})(?:[ \\t]+(.*?))?[ \\t]*$")
