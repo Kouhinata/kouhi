@@ -8,9 +8,11 @@ import java.io.FileNotFoundException
 import java.io.IOException
 import java.io.InputStream
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertSame
 import org.junit.Assert.assertThrows
+import org.junit.Assert.assertTrue
 import org.junit.Test
 
 class DocumentProviderRegistryTest {
@@ -55,6 +57,31 @@ class DocumentProviderRegistryTest {
         assertSame(custom, customRegistry.providerFor("Story", "custom"))
         assertSame(custom, customRegistry.providerFor("file.alias"))
         assertNull(customRegistry.providerFor("Story"))
+    }
+
+    @Test fun opensMarkdownHtmlAndMhtmlThroughTheDefaultRegistry() {
+        val markdown = DocumentProviders.open(BytesSource("notes.md", "# Title\n\nBody".toByteArray()))
+        assertEquals(listOf("Title", "Body"), markdown.blocks.map { (it as TextBlock).text })
+        val markdownAlias = DocumentProviders.open(BytesSource("notes.markdown", "Body".toByteArray()))
+        assertEquals(listOf("Body"), markdownAlias.blocks.map { (it as TextBlock).text })
+        val html = DocumentProviders.open(BytesSource("page.html", "<p>Page</p>".toByteArray()))
+        assertEquals(listOf("Page"), html.blocks.map { (it as TextBlock).text })
+        val htm = DocumentProviders.open(BytesSource("page.htm", "<p>Page</p>".toByteArray()))
+        assertEquals(listOf("Page"), htm.blocks.map { (it as TextBlock).text })
+        val mhtml = "MIME-Version: 1.0\r\nContent-Type: text/html\r\n\r\n<p>Saved</p>"
+        val archive = DocumentProviders.open(BytesSource("saved.mhtml", mhtml.toByteArray()))
+        assertEquals(listOf("Saved"), archive.blocks.map { (it as TextBlock).text })
+        val mht = DocumentProviders.open(BytesSource("saved.mht", mhtml.toByteArray()))
+        assertEquals(listOf("Saved"), mht.blocks.map { (it as TextBlock).text })
+
+        assertTrue(DocumentProviders.canOpen("md"))
+        assertTrue(DocumentProviders.canOpen("MD"))
+        assertTrue(DocumentProviders.canOpen("markdown"))
+        assertTrue(DocumentProviders.canOpen("html"))
+        assertTrue(DocumentProviders.canOpen("htm"))
+        assertTrue(DocumentProviders.canOpen("mhtml"))
+        assertTrue(DocumentProviders.canOpen("mht"))
+        assertFalse(DocumentProviders.canOpen("mobi"))
     }
 
     @Test fun opensWithFormatHintWhenTheNameHasNoExtension() {

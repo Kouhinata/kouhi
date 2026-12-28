@@ -4,7 +4,10 @@ import android.content.Context
 import io.github.kouhinata.kouhi.core.documents.comic.ComicDocumentProvider
 import io.github.kouhinata.kouhi.core.documents.comic.ImageFolderDocumentProvider
 import io.github.kouhinata.kouhi.core.documents.epub.EpubDocumentProvider
+import io.github.kouhinata.kouhi.core.documents.html.HtmlDocumentProvider
+import io.github.kouhinata.kouhi.core.documents.html.MhtmlDocumentProvider
 import io.github.kouhinata.kouhi.core.documents.importing.FormatDetector
+import io.github.kouhinata.kouhi.core.documents.markdown.MarkdownDocumentProvider
 import io.github.kouhinata.kouhi.core.documents.pdf.AndroidPdfEngine
 import io.github.kouhinata.kouhi.core.documents.pdf.PdfDocumentProvider
 import io.github.kouhinata.kouhi.core.documents.txt.TxtDocumentProvider
@@ -71,6 +74,9 @@ object DocumentProviders {
         listOf(
             EpubDocumentProvider(),
             TxtDocumentProvider(),
+            MarkdownDocumentProvider(),
+            HtmlDocumentProvider(),
+            MhtmlDocumentProvider(),
             PdfDocumentProvider(AndroidPdfEngine(context)),
             ComicDocumentProvider.cbz(),
             ComicDocumentProvider.cbt(),
