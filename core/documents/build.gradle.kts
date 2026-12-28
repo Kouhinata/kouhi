@@ -11,4 +11,5 @@ dependencies {
     api(libs.coroutines.android)
     implementation(libs.annotation)
     implementation(libs.pdfbox)
+    implementation(libs.jsoup)
 }
