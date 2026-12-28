@@ -1,5 +1,6 @@
 package io.github.kouhinata.kouhi.core.documents.html
 
+import io.github.kouhinata.kouhi.core.documents.content.EmbeddedImageResolver
 import io.github.kouhinata.kouhi.core.documents.content.EmbeddedResource
 import io.github.kouhinata.kouhi.core.documents.content.EmbeddedResources
 import io.github.kouhinata.kouhi.core.documents.content.sniffedImageMime
@@ -167,23 +168,16 @@ private data class MhtmlResource(
 )
 
 private class MhtmlImageResolver(
-    private val embedded: EmbeddedResources,
+    embedded: EmbeddedResources,
     private val parts: List<MhtmlResource>,
     private val htmlBase: String,
 ) {
-    private val dataUris = HashMap<String, EmbeddedResource?>()
+    private val dataUris = EmbeddedImageResolver(embedded)
 
     fun resolve(src: String): DocumentResource? {
         val value = src.trim()
         if (value.isEmpty()) return null
-        if (value.startsWith("data:", ignoreCase = true)) {
-            val resource = if (dataUris.containsKey(value)) {
-                dataUris[value]
-            } else {
-                embedded.addDataUri(value).also { dataUris[value] = it }
-            } ?: return null
-            return DocumentResource(resource.id, resource.mimeType)
-        }
+        if (value.startsWith("data:", ignoreCase = true)) return dataUris.resolve(value)
         val part = matchPart(value) ?: return null
         return DocumentResource(part.resource.id, part.resource.mimeType)
     }

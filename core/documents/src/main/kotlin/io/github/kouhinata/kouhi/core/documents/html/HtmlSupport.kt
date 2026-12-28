@@ -1,7 +1,5 @@
 package io.github.kouhinata.kouhi.core.documents.html
 
-import io.github.kouhinata.kouhi.core.documents.content.EmbeddedResource
-import io.github.kouhinata.kouhi.core.documents.content.EmbeddedResources
 import io.github.kouhinata.kouhi.core.documents.epub.XhtmlAnchor
 import io.github.kouhinata.kouhi.core.documents.epub.XhtmlChapter
 import io.github.kouhinata.kouhi.core.documents.epub.XhtmlPendingLink
@@ -197,22 +195,4 @@ private fun internalHtmlTarget(
         document.position(anchor.blockIndex, anchor.offset)
     }
     return LinkTarget.Position(position)
-}
-
-/** Resolves data-URI pictures inside one HTML page and holds their decoded bytes. */
-internal class HtmlImageResolver {
-    private val embedded = EmbeddedResources()
-    private val dataUris = HashMap<String, EmbeddedResource?>()
-
-    fun resolve(src: String): DocumentResource? {
-        if (!src.startsWith("data:", ignoreCase = true)) return null
-        val resource = if (dataUris.containsKey(src)) {
-            dataUris[src]
-        } else {
-            embedded.addDataUri(src).also { dataUris[src] = it }
-        } ?: return null
-        return DocumentResource(resource.id, resource.mimeType)
-    }
-
-    fun content(): DocumentContent = embedded.content()
 }

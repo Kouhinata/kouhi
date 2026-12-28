@@ -3,6 +3,7 @@ package io.github.kouhinata.kouhi.core.documents.content
 import io.github.kouhinata.kouhi.core.documents.importing.decodeBase64
 import io.github.kouhinata.kouhi.core.documents.importing.sniffImage
 import io.github.kouhinata.kouhi.core.model.DocumentContent
+import io.github.kouhinata.kouhi.core.model.DocumentResource
 import java.io.ByteArrayInputStream
 import java.io.ByteArrayOutputStream
 import java.io.FileNotFoundException
@@ -31,6 +32,23 @@ internal class EmbeddedResources {
 
     fun content(): DocumentContent =
         if (bytesById.isEmpty()) DocumentContent.None else EmbeddedDocumentContent(bytesById)
+}
+
+/** Caches data-URI pictures for one document, such as HTML or Markdown pages (T-206). */
+internal class EmbeddedImageResolver(private val embedded: EmbeddedResources = EmbeddedResources()) {
+    private val dataUris = HashMap<String, EmbeddedResource?>()
+
+    fun resolve(src: String): DocumentResource? {
+        if (!src.startsWith("data:", ignoreCase = true)) return null
+        val resource = if (dataUris.containsKey(src)) {
+            dataUris[src]
+        } else {
+            embedded.addDataUri(src).also { dataUris[src] = it }
+        } ?: return null
+        return DocumentResource(resource.id, resource.mimeType)
+    }
+
+    fun content(): DocumentContent = embedded.content()
 }
 
 private class EmbeddedDocumentContent(private val resources: Map<String, ByteArray>) : DocumentContent {

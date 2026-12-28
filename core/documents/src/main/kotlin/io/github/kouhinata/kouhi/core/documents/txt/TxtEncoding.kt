@@ -23,21 +23,21 @@ internal object TxtEncoding {
     fun decode(bytes: ByteArray): String = decodeChecked(bytes).text
 
     /** Same decoding, also telling whether damaged bytes had to be replaced with U+FFFD. */
-    fun decodeChecked(bytes: ByteArray): DecodedText {
+    fun decodeChecked(bytes: ByteArray, format: String = FORMAT): DecodedText {
         var damaged = false
-        val text = decodeText(bytes) { damaged = true }
+        val text = decodeText(bytes, format) { damaged = true }
         return DecodedText(text, damaged)
     }
 
-    private fun decodeText(bytes: ByteArray, onDamaged: () -> Unit): String {
+    private fun decodeText(bytes: ByteArray, format: String, onDamaged: () -> Unit): String {
         if (startsWith(bytes, 0x00, 0x00, 0xFE, 0xFF) || startsWith(bytes, 0xFF, 0xFE, 0x00, 0x00)) {
-            throw DocumentProblemException(DocumentFailure.UnsupportedEncoding(FORMAT, "UTF-32"))
+            throw DocumentProblemException(DocumentFailure.UnsupportedEncoding(format, "UTF-32"))
         }
-        if (startsWith(bytes, 0xFF, 0xFE)) return decodeWith(bytes, 2, Charsets.UTF_16LE, "UTF-16LE")
-        if (startsWith(bytes, 0xFE, 0xFF)) return decodeWith(bytes, 2, Charsets.UTF_16BE, "UTF-16BE")
-        if (startsWith(bytes, 0xEF, 0xBB, 0xBF)) return decodeWith(bytes, 3, Charsets.UTF_8, "UTF-8")
-        if (bytes.any { it == 0.toByte() }) throw DocumentProblemException(DocumentFailure.NotText(FORMAT))
-        if (bytes.any { it.isBinaryControl() }) throw DocumentProblemException(DocumentFailure.NotText(FORMAT))
+        if (startsWith(bytes, 0xFF, 0xFE)) return decodeWith(bytes, 2, Charsets.UTF_16LE, "UTF-16LE", format)
+        if (startsWith(bytes, 0xFE, 0xFF)) return decodeWith(bytes, 2, Charsets.UTF_16BE, "UTF-16BE", format)
+        if (startsWith(bytes, 0xEF, 0xBB, 0xBF)) return decodeWith(bytes, 3, Charsets.UTF_8, "UTF-8", format)
+        if (bytes.any { it == 0.toByte() }) throw DocumentProblemException(DocumentFailure.NotText(format))
+        if (bytes.any { it.isBinaryControl() }) throw DocumentProblemException(DocumentFailure.NotText(format))
         try {
             return decodeStrict(bytes, 0, Charsets.UTF_8)
         } catch (_: CharacterCodingException) {
@@ -56,18 +56,18 @@ internal object TxtEncoding {
         val legacy = detectLegacy(bytes)
         if (legacy != null) {
             if (legacy.unique) return legacy.text
-            throw unrecognized()
+            throw unrecognized(format)
         }
         val fallbackUtf8 = stats.invalidBytes in 1..4 && stats.invalidBytes * 10 <= total
         if (fallbackUtf8) {
             onDamaged()
             return decodeLenient(bytes, Charsets.UTF_8)
         }
-        throw unrecognized()
+        throw unrecognized(format)
     }
 
-    private fun unrecognized(): DocumentProblemException =
-        DocumentProblemException(DocumentFailure.UnsupportedEncoding(FORMAT, UNRECOGNIZED))
+    private fun unrecognized(format: String): DocumentProblemException =
+        DocumentProblemException(DocumentFailure.UnsupportedEncoding(format, UNRECOGNIZED))
 
     private fun detectLegacy(bytes: ByteArray): LegacyMatch? {
         var bestText: String? = null
@@ -325,10 +325,10 @@ internal object TxtEncoding {
             value != 0x0B && value != 0x0C
     }
 
-    private fun decodeWith(bytes: ByteArray, offset: Int, charset: Charset, label: String): String = try {
+    private fun decodeWith(bytes: ByteArray, offset: Int, charset: Charset, label: String, format: String): String = try {
         decodeStrict(bytes, offset, charset)
     } catch (error: CharacterCodingException) {
-        throw DocumentProblemException(DocumentFailure.Damaged(FORMAT, "invalid $label text"), error)
+        throw DocumentProblemException(DocumentFailure.Damaged(format, "invalid $label text"), error)
     }
 
     private fun decodeStrict(bytes: ByteArray, offset: Int, charset: Charset): String {

@@ -1,5 +1,6 @@
 package io.github.kouhinata.kouhi.core.documents.html
 
+import io.github.kouhinata.kouhi.core.documents.content.EmbeddedImageResolver
 import io.github.kouhinata.kouhi.core.documents.provider.DocumentProvider
 import io.github.kouhinata.kouhi.core.documents.provider.DocumentSource
 import io.github.kouhinata.kouhi.core.documents.provider.mapOpenFailures
@@ -19,7 +20,7 @@ class HtmlDocumentProvider(private val maxBytes: Long = MAX_BYTES) : DocumentPro
         ensureHtmlText(bytes, format)
         val parsed = parseJsoupHtml(bytes, format, charsetName = null)
         val metadata = htmlMetadata(parsed)
-        val resolver = HtmlImageResolver()
+        val resolver = EmbeddedImageResolver()
         val chapter = parseHtmlBlocks(parsed, format, source.name) { resolver.resolve(it) }
         if (chapter.blocks.isEmpty()) htmlDamaged(format, "the file has no readable content")
         buildHtmlDocument(metadata, chapter, resolver.content(), source.name)

@@ -3,6 +3,8 @@ package io.github.kouhinata.kouhi.core.documents.text
 internal const val HARD_BREAK = '\u000B'
 internal const val PRESERVE_START = '\u000E'
 internal const val PRESERVE_END = '\u000F'
+internal const val INLINE_PRESERVE_START = '\u0010'
+internal const val INLINE_PRESERVE_END = '\u0011'
 
 internal fun isCollapsibleWhitespace(ch: Char): Boolean =
     ch == ' ' || ch == '\t' || ch == '\n' || ch == '\r' || ch == '\u000C'
@@ -30,10 +32,20 @@ internal fun collapseWhitespace(raw: CharSequence): CollapsedText {
     val out = StringBuilder(raw.length)
     val map = IntArray(raw.length + 1)
     var preserved = false
+    var inlinePreserved = false
     var index = 0
     while (index < raw.length) {
         map[index] = out.length
         val ch = raw[index]
+        if (inlinePreserved) {
+            when (ch) {
+                INLINE_PRESERVE_END -> inlinePreserved = false
+                HARD_BREAK -> out.append('\n')
+                else -> out.append(ch)
+            }
+            index++
+            continue
+        }
         if (preserved) {
             when (ch) {
                 PRESERVE_END -> preserved = false
@@ -44,6 +56,10 @@ internal fun collapseWhitespace(raw: CharSequence): CollapsedText {
             continue
         }
         when {
+            ch == INLINE_PRESERVE_START -> {
+                inlinePreserved = true
+                index++
+            }
             ch == PRESERVE_START -> {
                 preserved = true
                 index++
