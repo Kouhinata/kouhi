@@ -18,8 +18,9 @@ import io.github.kouhinata.kouhi.core.model.TextBlock
  * Ruby readings follow their base as small parenthetical text, keeping every original character.
  * Span ranges are clamped to the text; links wait for their own task (T-220).
  */
-internal fun readerAnnotatedText(block: TextBlock): AnnotatedString {
-    val text = block.text
+internal fun readerAnnotatedText(block: TextBlock, dropTrailingLineBreak: Boolean = false): AnnotatedString {
+    val raw = block.text
+    val text = if (dropTrailingLineBreak) raw.dropTrailingLineBreak() else raw
     val rubies = acceptedRubySpans(text, block.ruby)
     if (block.spans.isEmpty() && rubies.isEmpty()) return AnnotatedString(text)
     return buildAnnotatedString {
@@ -45,6 +46,16 @@ internal fun readerAnnotatedText(block: TextBlock): AnnotatedString {
 }
 
 private val RubyReadingStyle = SpanStyle(fontSize = 0.75.em)
+
+/** Drops one line ending at a split seam; the stored block text stays untouched (K-04). */
+private fun String.dropTrailingLineBreak(): String {
+    if (isEmpty()) return this
+    val last = this[length - 1]
+    if (last != '\n' && last != '\r') return this
+    var end = length - 1
+    if (last == '\n' && end > 0 && this[end - 1] == '\r') end--
+    return substring(0, end)
+}
 
 private fun acceptedRubySpans(text: String, ruby: List<RubySpan>): List<RubySpan> {
     if (ruby.isEmpty()) return emptyList()

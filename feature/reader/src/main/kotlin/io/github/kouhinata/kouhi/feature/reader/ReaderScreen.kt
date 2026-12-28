@@ -192,7 +192,9 @@ private fun ReaderLoadedBody(
     content: ReaderContent,
     onClose: () -> Unit,
 ) {
-    val blocks = remember(content.id, content.document) { readerBlocks(content.document) }
+    val blocks = remember(content.id, content.document, content.format) {
+        readerBlocks(content.document, content.format)
+    }
     val listState = rememberLazyListState()
     var controlsVisible by rememberSaveable(content.id) { mutableStateOf(true) }
     val progress = remember(content.id, content.document, blocks, listState) {
@@ -616,13 +618,13 @@ private fun ReaderBlockView(entry: ReaderBlock) {
 private fun ReaderTextBlock(entry: ReaderBlock, block: TextBlock) {
     when (val kind = block.kind) {
         TextBlockKind.Paragraph -> {
-            val style = if (entry.firstParagraph) {
-                PaperProse
-            } else {
+            val style = if (entry.firstLineIndented) {
                 PaperProse.copy(textIndent = TextIndent(firstLine = 1.35.em))
+            } else {
+                PaperProse
             }
             BasicText(
-                text = readerAnnotatedText(block),
+                text = readerAnnotatedText(block, dropTrailingLineBreak = entry.splitBeforeNext),
                 modifier = Modifier.fillMaxWidth(),
                 style = style,
             )

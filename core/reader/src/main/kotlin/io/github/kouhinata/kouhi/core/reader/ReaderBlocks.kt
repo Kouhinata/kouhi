@@ -13,14 +13,23 @@ data class ReaderBlock(
     val block: DocumentBlock,
     val firstParagraph: Boolean = false,
     val orderedNumber: Int? = null,
-)
+    /** This paragraph is cut before the next block by a plain-text size split. */
+    val splitBeforeNext: Boolean = false,
+    /** This paragraph continues the previous block after a plain-text size split. */
+    val splitContinuation: Boolean = false,
+) {
+    /** True when the paragraph starts a new paragraph rather than continuing a split block. */
+    val firstLineIndented: Boolean
+        get() = !firstParagraph && !splitContinuation
+}
 
 /**
  * Turns the document's blocks into the drawable reading list without changing any text (K-04):
  * empty text blocks and row-less tables are skipped, the first paragraph loses its indent
  * (mockup `.prose p:first-of-type`) and ordered list items count their ordinal for the marker.
+ * Plain-text blocks cut by the size cap are flagged so their seam keeps no gap or indent.
  */
-fun readerBlocks(document: Document): List<ReaderBlock> {
+fun readerBlocks(document: Document, format: String? = null): List<ReaderBlock> {
     val result = ArrayList<ReaderBlock>(document.blocks.size)
     var seenParagraph = false
     val orderedCounters = HashMap<Int, Int>()
@@ -68,7 +77,39 @@ fun readerBlocks(document: Document): List<ReaderBlock> {
             }
         }
     }
+    if (format.equals("TXT", ignoreCase = true)) {
+        for (position in 0 until result.lastIndex) {
+            val currentBlock = result[position].block as? TextBlock ?: continue
+            val nextBlock = result[position + 1].block as? TextBlock ?: continue
+            if (currentBlock.kind != TextBlockKind.Paragraph || nextBlock.kind != TextBlockKind.Paragraph) {
+                continue
+            }
+            if (!endsWithBlankLine(currentBlock.text)) {
+                result[position] = result[position].copy(splitBeforeNext = true)
+                result[position + 1] = result[position + 1].copy(splitContinuation = true)
+            }
+        }
+    }
     return result
+}
+
+/** True when [text] ends with a real blank-line separator, not a single split line break. */
+private fun endsWithBlankLine(text: String): Boolean {
+    var index = text.length
+    var lineBreaks = 0
+    while (index > 0 && text[index - 1].isWhitespace()) {
+        val ch = text[index - 1]
+        index--
+        when (ch) {
+            '\n' -> {
+                lineBreaks++
+                if (index > 0 && text[index - 1] == '\r') index--
+            }
+            '\r' -> lineBreaks++
+        }
+        if (lineBreaks >= 2) return true
+    }
+    return false
 }
 
 /** Reading progress 0..100 for the block at the top of the viewport plus how far it has scrolled (T-202). */

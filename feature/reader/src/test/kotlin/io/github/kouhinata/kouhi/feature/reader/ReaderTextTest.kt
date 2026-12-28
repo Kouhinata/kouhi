@@ -26,6 +26,17 @@ class ReaderTextTest {
     }
 
     @Test
+    fun splitSeamDisplayDropsOnlyOneTrailingLineBreak() {
+        assertEquals("one\r\ntwo", readerAnnotatedText(TextBlock("one\r\ntwo\r\n"), dropTrailingLineBreak = true).text)
+        assertEquals("one\r\ntwo\r\n", readerAnnotatedText(TextBlock("one\r\ntwo\r\n")).text)
+        assertEquals("one\ntwo", readerAnnotatedText(TextBlock("one\ntwo\n"), dropTrailingLineBreak = true).text)
+        assertEquals("one\r\ntwo", readerAnnotatedText(TextBlock("one\r\ntwo\r"), dropTrailingLineBreak = true).text)
+        assertEquals("one\ntwo\n", readerAnnotatedText(TextBlock("one\ntwo\n\n"), dropTrailingLineBreak = true).text)
+        assertEquals("one\r\ntwo", readerAnnotatedText(TextBlock("one\r\ntwo"), dropTrailingLineBreak = true).text)
+        assertEquals("", readerAnnotatedText(TextBlock(""), dropTrailingLineBreak = true).text)
+    }
+
+    @Test
     fun spansStyleTheirRangeWithoutChangingAnyCharacter() {
         val text = "Hello brave world"
         val bold = InlineStyle(bold = true)
