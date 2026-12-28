@@ -2,6 +2,9 @@ package io.github.kouhinata.kouhi.core.documents.html
 
 import io.github.kouhinata.kouhi.core.documents.importing.decodeBase64
 import io.github.kouhinata.kouhi.core.documents.importing.decodeQuotedPrintable
+import io.github.kouhinata.kouhi.core.documents.importing.unwrapLines
+import java.io.ByteArrayOutputStream
+import java.nio.charset.Charset
 import java.util.Locale
 
 /** One MIME header block and where its body starts in the source text. */
@@ -174,6 +177,88 @@ internal fun splitMimeParts(text: String, bodyStart: Int, boundary: String): Lis
         parts += MimePart(block.headers, text.substring(block.bodyStart, end))
     }
     return parts
+}
+
+private val ENCODED_WORD = Regex("=\\?([^?]+)\\?([bBqQ])\\?([^?]*)\\?=")
+
+/** Decodes RFC 2047 encoded words in a MIME header value; plain text stays as written. */
+internal fun decodeMimeHeader(value: String?): String? {
+    val raw = unwrapLines(value) ?: return null
+    if (!raw.contains("=?")) return raw
+    val out = StringBuilder()
+    var cursor = 0
+    var afterEncoded = false
+    for (match in ENCODED_WORD.findAll(raw)) {
+        val gap = raw.substring(cursor, match.range.first)
+        if (gap.isNotEmpty()) {
+            val foldedSpace = afterEncoded && gap.all { it == ' ' || it == '\t' }
+            if (!foldedSpace) {
+                out.append(gap)
+                afterEncoded = false
+            }
+        }
+        val decoded = decodeEncodedWord(
+            match.groupValues[1],
+            match.groupValues[2],
+            match.groupValues[3],
+        )
+        if (decoded != null) {
+            out.append(decoded)
+            afterEncoded = true
+        } else {
+            out.append(match.value)
+            afterEncoded = false
+        }
+        cursor = match.range.last + 1
+    }
+    out.append(raw.substring(cursor))
+    return out.toString()
+}
+
+private fun decodeEncodedWord(charsetSpec: String, encoding: String, text: String): String? {
+    val charsetName = charsetSpec.substringBefore('*').trim()
+    if (charsetName.isEmpty()) return null
+    val charset = try {
+        Charset.forName(charsetName)
+    } catch (_: Exception) {
+        return null
+    }
+    val bytes = when (encoding.lowercase(Locale.ROOT)) {
+        "b" -> decodeBase64(text) ?: return null
+        "q" -> decodeQWord(text)
+        else -> return null
+    }
+    return try {
+        String(bytes, charset)
+    } catch (_: Exception) {
+        null
+    }
+}
+
+private fun decodeQWord(text: String): ByteArray {
+    val out = ByteArrayOutputStream(text.length)
+    var index = 0
+    while (index < text.length) {
+        val ch = text[index]
+        if (ch == '_') {
+            out.write(' '.code)
+            index++
+        } else if (ch == '=' && index + 2 < text.length) {
+            val high = Character.digit(text[index + 1], 16)
+            val low = Character.digit(text[index + 2], 16)
+            if (high >= 0 && low >= 0) {
+                out.write((high shl 4) or low)
+                index += 3
+            } else {
+                out.write(ch.code)
+                index++
+            }
+        } else {
+            out.write(ch.code and 0xFF)
+            index++
+        }
+    }
+    return out.toByteArray()
 }
 
 /** Decodes a part body through its transfer encoding; null when base64 or the encoding is invalid. */

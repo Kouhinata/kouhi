@@ -5,7 +5,6 @@ import io.github.kouhinata.kouhi.core.documents.content.EmbeddedResource
 import io.github.kouhinata.kouhi.core.documents.content.EmbeddedResources
 import io.github.kouhinata.kouhi.core.documents.content.sniffedImageMime
 import io.github.kouhinata.kouhi.core.documents.importing.decodePercent
-import io.github.kouhinata.kouhi.core.documents.importing.unwrapLines
 import io.github.kouhinata.kouhi.core.documents.provider.DocumentProvider
 import io.github.kouhinata.kouhi.core.documents.provider.DocumentSource
 import io.github.kouhinata.kouhi.core.documents.provider.mapOpenFailures
@@ -59,7 +58,7 @@ class MhtmlDocumentProvider(private val maxBytes: Long = MAX_BYTES) : DocumentPr
         val metadata = if (htmlMeta.title != null) {
             htmlMeta
         } else {
-            htmlMeta.copy(title = unwrapLines(topHeaders["subject"]))
+            htmlMeta.copy(title = decodeMimeHeader(topHeaders["subject"]))
         }
         val resolver = MhtmlImageResolver(embedded, resources, loaded.base)
         val chapter = parseHtmlBlocks(parsed, format, loaded.path) { resolver.resolve(it) }
