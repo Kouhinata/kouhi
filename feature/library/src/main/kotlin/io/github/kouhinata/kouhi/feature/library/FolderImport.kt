@@ -4,6 +4,8 @@ import io.github.kouhinata.kouhi.core.database.entities.LibraryGroupEntity
 import io.github.kouhinata.kouhi.core.documents.importing.DetectedFormat
 import io.github.kouhinata.kouhi.core.documents.importing.FormatDetector
 import io.github.kouhinata.kouhi.core.documents.importing.ImportType
+import io.github.kouhinata.kouhi.core.documents.importing.isComicImagePath
+import io.github.kouhinata.kouhi.core.documents.importing.naturalCompare
 import java.util.Locale
 
 /** Presets for the Minimum file size stepper, in bytes (FR-002). Order is the stepper order. */
@@ -56,12 +58,23 @@ data class FolderEntry(
     val mimeType: String? = null,
     val sizeBytes: Long? = null,
     val firstLevelFolder: String? = null,
+    val folder: FolderRef? = null,
+)
+
+/** The folder a file sits in directly; [depth] is 0 for the chosen folder itself. */
+data class FolderRef(
+    val location: String,
+    val name: String,
+    val depth: Int,
+    val hasSubfolders: Boolean = false,
 )
 
 /** A file that passed the format and size rules, with the group it joins in groups mode. */
 data class FolderPlannedFile(
     val entry: FolderEntry,
     val groupName: String?,
+    /** Page pictures in reading order when [entry] stands for a whole image folder; else empty. */
+    val pages: List<FolderEntry> = emptyList(),
 )
 
 /**
@@ -148,20 +161,51 @@ private fun classifyFolderEntry(entry: FolderEntry, options: FolderImportOptions
     return FolderVerdict.Included
 }
 
-/** Applies the chosen format, size and subfolder rules to every file found in the folder. */
-fun planFolderImport(entries: List<FolderEntry>, options: FolderImportOptions): FolderImportPlan {
-    val files = ArrayList<FolderPlannedFile>(entries.size)
+/** Fewer pictures than this is treated as a stray cover, not a comic. */
+private const val MINIMUM_FOLDER_PAGES = 2
+
+private fun isPagePicture(entry: FolderEntry): Boolean = isComicImagePath(entry.displayName)
+
+/** A last-level folder with pictures and nothing Kouhi opens on its own is one comic (FORMATS.md). */
+private fun isImageFolder(files: List<FolderEntry>): Boolean {
+    val folder = files.first().folder ?: return false
+    if (folder.hasSubfolders || folder.name.startsWith(".")) return false
+    if (files.any { FormatDetector.detect(it.displayName, it.mimeType) is DetectedFormat.Supported }) return false
+    return files.count(::isPagePicture) >= MINIMUM_FOLDER_PAGES
+}
+
+private fun FolderImportPlanner.planImageFolder(files: List<FolderEntry>) {
+    val folder = files.first().folder ?: return
+    val pages = files.filter(::isPagePicture)
+        .sortedWith { left, right -> naturalCompare(left.displayName, right.displayName) }
+    val size = if (pages.all { it.sizeBytes != null }) pages.sumOf { it.sizeBytes ?: 0L } else null
+    val entry = FolderEntry(
+        location = folder.location,
+        displayName = folder.name,
+        sizeBytes = size,
+        firstLevelFolder = pages.first().firstLevelFolder,
+    )
+    when {
+        LibraryKind.COMIC !in options.kinds ->
+            skipped += FolderSkippedFile(folder.name, FolderSkipReason.FORMAT_NOT_TICKED)
+        options.minimumBytes > 0L && size != null && size < options.minimumBytes ->
+            skipped += FolderSkippedFile(folder.name, FolderSkipReason.TOO_SMALL, options.minimumBytes)
+        // A first-level folder that is itself the comic needs no group of its own.
+        else -> this.files += FolderPlannedFile(entry, groupFor(entry).takeIf { folder.depth >= 2 }, pages)
+    }
+    files.filterNot(::isPagePicture).forEach(::planFile)
+}
+
+private class FolderImportPlanner(val options: FolderImportOptions) {
+    val files = ArrayList<FolderPlannedFile>()
     val skipped = ArrayList<FolderSkippedFile>()
-    for (entry in entries) {
+
+    fun groupFor(entry: FolderEntry): String? =
+        if (options.groupsFromSubfolders) entry.firstLevelFolder?.takeIf { it.isNotBlank() } else null
+
+    fun planFile(entry: FolderEntry) {
         when (val verdict = classifyFolderEntry(entry, options)) {
-            FolderVerdict.Included -> files += FolderPlannedFile(
-                entry = entry,
-                groupName = if (options.groupsFromSubfolders) {
-                    entry.firstLevelFolder?.takeIf { it.isNotBlank() }
-                } else {
-                    null
-                },
-            )
+            FolderVerdict.Included -> files += FolderPlannedFile(entry = entry, groupName = groupFor(entry))
             is FolderVerdict.Skipped -> skipped += FolderSkippedFile(
                 displayName = entry.displayName,
                 reason = verdict.reason,
@@ -169,7 +213,19 @@ fun planFolderImport(entries: List<FolderEntry>, options: FolderImportOptions): 
             )
         }
     }
-    return FolderImportPlan(files = files, skipped = skipped)
+}
+
+/** Applies the chosen format, size and subfolder rules to every file found in the folder. */
+fun planFolderImport(entries: List<FolderEntry>, options: FolderImportOptions): FolderImportPlan {
+    val planner = FolderImportPlanner(options)
+    for (inFolder in entries.groupBy { it.folder?.location }.values) {
+        if (isImageFolder(inFolder)) {
+            planner.planImageFolder(inFolder)
+        } else {
+            inFolder.forEach(planner::planFile)
+        }
+    }
+    return FolderImportPlan(files = planner.files, skipped = planner.skipped)
 }
 
 /** One reason's skipped file names, in the order they were found. */

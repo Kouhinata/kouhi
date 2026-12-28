@@ -30,18 +30,27 @@ import io.github.kouhinata.kouhi.core.documents.importing.StreamFingerprint
 import io.github.kouhinata.kouhi.core.documents.importing.failureFor
 import io.github.kouhinata.kouhi.core.documents.importing.fingerprintStream
 import io.github.kouhinata.kouhi.core.documents.importing.sha256Hex
+import io.github.kouhinata.kouhi.core.documents.importing.sniffImage
 import io.github.kouhinata.kouhi.core.documents.pdf.PdfOpenException
 import io.github.kouhinata.kouhi.core.documents.pdf.PdfPages
 import io.github.kouhinata.kouhi.core.documents.pdf.PdfProblem
 import java.io.File
 import java.io.IOException
+import java.io.InputStream
+import java.util.UUID
+import java.util.zip.ZipEntry
+import java.util.zip.ZipOutputStream
 import javax.inject.Inject
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.NonCancellable
+import kotlinx.coroutines.currentCoroutineContext
 import kotlinx.coroutines.ensureActive
 import kotlinx.coroutines.runBlocking
 import kotlinx.coroutines.withContext
+
+private const val MAX_FOLDER_COVER_BYTES = 12 * 1024 * 1024
+private const val FIXED_ENTRY_TIME = 315_619_200_000L
 
 /** What importing one planned folder file produced (FR-002). */
 sealed interface FolderFileImportResult {
@@ -138,7 +147,10 @@ class LibraryImporter @Inject constructor(
     suspend fun scanFolder(treeUri: Uri): FolderScan = withContext(Dispatchers.IO) {
         val rootId = DocumentsContract.getTreeDocumentId(treeUri)
         val pending = ArrayDeque<Triple<String, String?, String>>()
-        pending.add(Triple(rootId, null, ""))
+        val rootName = resolve(DocumentsContract.buildDocumentUriUsingTree(treeUri, rootId)).displayName
+        pending.add(Triple(rootId, null, rootName))
+        val depths = HashMap<String, Int>().apply { put(rootId, 0) }
+        val withSubfolders = HashSet<String>()
         val visited = HashSet<String>()
         visited.add(rootId)
         val entries = ArrayList<FolderEntry>()
@@ -177,7 +189,9 @@ class LibraryImporter @Inject constructor(
                             null
                         }
                         if (mime == DocumentsContract.Document.MIME_TYPE_DIR) {
+                            withSubfolders.add(DocumentsContract.buildDocumentUriUsingTree(treeUri, parentId).toString())
                             if (visited.add(docId)) {
+                                depths[docId] = (depths[parentId] ?: 0) + 1
                                 val childFirst = firstLevelFolder ?: listedName.takeIf { it.isNotEmpty() }
                                 pending.add(Triple(docId, childFirst, listedName.ifEmpty { docId }))
                             }
@@ -198,6 +212,12 @@ class LibraryImporter @Inject constructor(
                                 mimeType = mime,
                                 sizeBytes = size,
                                 firstLevelFolder = firstLevelFolder,
+                                folder = FolderRef(
+                                    location = DocumentsContract
+                                        .buildDocumentUriUsingTree(treeUri, parentId).toString(),
+                                    name = parentName,
+                                    depth = depths[parentId] ?: 0,
+                                ),
                             )
                         )
                     }
@@ -210,25 +230,49 @@ class LibraryImporter @Inject constructor(
                 unreadable.add(ImportFailureItem(parentName, failureFor(error)))
             }
         }
-        FolderScan(entries, unreadable)
+        val complete = entries.map { entry ->
+            val folder = entry.folder
+            if (folder != null && folder.location in withSubfolders) {
+                entry.copy(folder = folder.copy(hasSubfolders = true))
+            } else {
+                entry
+            }
+        }
+        FolderScan(complete, unreadable)
     }
 
     /** Finds planned folder files whose bytes match items already in the library (FR-001, FR-002). */
-    suspend fun findFolderDuplicates(planned: List<FolderPlannedFile>): List<DuplicateImportItem> =
+    suspend fun findFolderDuplicates(
+        planned: List<FolderPlannedFile>,
+        readInPlace: Boolean,
+    ): List<DuplicateImportItem> =
         withContext(Dispatchers.IO) {
             if (planned.isEmpty()) return@withContext emptyList()
             val existingItems = itemDao.getAll()
             if (existingItems.isEmpty()) return@withContext emptyList()
-            val candidates = planned.mapIndexed { index, file ->
-                val uri = Uri.parse(file.entry.location)
+            // A folder kept in place has no bytes of its own to hash, so it is matched by its location.
+            val sameFolders = planned.mapIndexedNotNull { index, file ->
+                if (file.pages.isEmpty()) return@mapIndexedNotNull null
+                val match = existingItems.firstOrNull { it.location == file.entry.location }
+                    ?: return@mapIndexedNotNull null
+                DuplicateImportItem(index, file.entry.displayName, match.id, match.title)
+            }
+            val candidates = planned.mapIndexedNotNull { index, file ->
+                val isFolder = file.pages.isNotEmpty()
+                if (isFolder && readInPlace) return@mapIndexedNotNull null
                 DuplicateCandidate(
                     pickedIndex = index,
                     fileName = file.entry.displayName,
-                    knownSize = file.entry.sizeBytes,
-                    readFingerprint = { fingerprintUri(uri) },
+                    // A copied folder is compared as the CBZ it would become.
+                    knownSize = if (isFolder) null else file.entry.sizeBytes,
+                    readFingerprint = {
+                        if (isFolder) fingerprintPacked(file.pages) else fingerprintUri(Uri.parse(file.entry.location))
+                    },
                 )
             }
-            findDuplicateMatches(existingItems, candidates, storedLocator)
+            (sameFolders + findDuplicateMatches(existingItems, candidates, storedLocator))
+                .distinctBy { it.pickedIndex }
+                .sortedBy { it.pickedIndex }
         }
 
     /**
@@ -327,6 +371,7 @@ class LibraryImporter @Inject constructor(
         repeats: RepeatTracker,
     ): FolderFileImportResult = withContext(Dispatchers.IO) {
         val entry = file.entry
+        if (file.pages.isNotEmpty()) return@withContext importImageFolder(file, updateId, options)
         val uri = Uri.parse(entry.location)
         val fingerprint = repeats.fingerprint(entry.sizeBytes) { fingerprintUri(uri) }
         repeats.earlierName(fingerprint)?.let {
@@ -389,6 +434,95 @@ class LibraryImporter @Inject constructor(
             throw error
         } finally {
             temp?.deleteQuietly()
+        }
+    }
+
+    /** Read in place keeps the folder; otherwise its pictures are packed into one CBZ Kouhi owns. */
+    private suspend fun importImageFolder(
+        file: FolderPlannedFile,
+        updateId: Long?,
+        options: FolderImportOptions,
+    ): FolderFileImportResult {
+        val entry = file.entry
+        val coverBytes = readCover(file.pages)
+        var packed: File? = null
+        var cover: File? = null
+        try {
+            val size: Long
+            val location: String
+            val format: ImportFormat
+            if (options.readInPlace) {
+                size = entry.sizeBytes ?: file.pages.sumOf { querySize(Uri.parse(it.location)) ?: 0L }
+                location = entry.location
+                format = ImportFormat.IMAGE_FOLDER
+            } else {
+                val target = File(ownedImportsDir, "${UUID.randomUUID()}.cbz")
+                packed = target
+                packPages(file.pages, target)
+                size = target.length()
+                location = target.absolutePath
+                format = ImportFormat.CBZ
+            }
+            // The folder name is the title as written; a dot in it is not a file extension.
+            val inspected = Inspected(title = entry.displayName, coverBytes = coverBytes)
+            val prepared = prepared(format, entry.displayName, inspected, size, location)
+            cover = prepared.cover
+            currentCoroutineContext().ensureActive()
+            val persisted = withContext(NonCancellable) {
+                persistPrepared(prepared, updateId, System.currentTimeMillis(), file.groupName, replaceGroups = true)
+            }
+            return FolderFileImportResult.Imported(persisted.itemId, persisted.ungroupedFrom)
+        } catch (error: Throwable) {
+            packed?.deleteQuietly()
+            cover?.deleteQuietly()
+            throw error
+        }
+    }
+
+    /** The first page that is a real picture and small enough to keep as the cover. */
+    private fun readCover(pages: List<FolderEntry>): ByteArray? {
+        for (page in pages) {
+            if ((page.sizeBytes ?: 0L) > MAX_FOLDER_COVER_BYTES) continue
+            val bytes = openPage(page).use { it.readBytes() }
+            if (bytes.size <= MAX_FOLDER_COVER_BYTES && sniffImage(bytes) != null) return bytes
+        }
+        return null
+    }
+
+    private fun openPage(page: FolderEntry): InputStream =
+        context.contentResolver.openInputStream(Uri.parse(page.location))
+            ?: throw ImportProblemException(ImportFailure.CopyFailed(null))
+
+    /** Writes the same bytes for the same pages, so a second import of a folder is recognised. */
+    private fun packPages(pages: List<FolderEntry>, target: File) {
+        val directory = target.parentFile
+        if (directory != null && !directory.isDirectory && !directory.mkdirs()) {
+            throw ImportProblemException(ImportFailure.CopyFailed(null))
+        }
+        try {
+            ZipOutputStream(target.outputStream().buffered()).use { zip ->
+                for (page in pages) {
+                    zip.putNextEntry(ZipEntry(page.displayName).apply { time = FIXED_ENTRY_TIME })
+                    openPage(page).use { it.copyTo(zip) }
+                    zip.closeEntry()
+                }
+            }
+        } catch (error: IOException) {
+            throw ImportProblemException(ImportFailure.CopyFailed(error.message))
+        }
+    }
+
+    private fun fingerprintPacked(pages: List<FolderEntry>): StreamFingerprint? {
+        val temp = File(context.cacheDir, "pack-${UUID.randomUUID()}.cbz")
+        return try {
+            packPages(pages, temp)
+            temp.inputStream().buffered().use { fingerprintStream(it) }
+        } catch (_: ImportProblemException) {
+            null
+        } catch (_: IOException) {
+            null
+        } finally {
+            temp.deleteQuietly()
         }
     }
 
@@ -711,6 +845,7 @@ class LibraryImporter @Inject constructor(
         format: ImportFormat,
     ): Inspected = when (format) {
         ImportFormat.PDF -> inspectPdf(file)
+        ImportFormat.IMAGE_FOLDER -> throw ImportProblemException(ImportFailure.UnsupportedFormat(null))
         ImportFormat.MP4,
         ImportFormat.MKV,
         ImportFormat.WEBM,

@@ -111,7 +111,7 @@
     <string name="folder_kind_books">Books</string>
     <string name="folder_kind_books_formats">EPUB, PDF, MOBI, AZW, AZW3, PRC, FB2, TXT, MD, HTML, MHTML, RTF, DOCX, ODT</string>
     <string name="folder_kind_comics">Comics</string>
-    <string name="folder_kind_comics_formats">CBZ, CBT</string>
+    <string name="folder_kind_comics_formats">CBZ, CBT, image folders</string>
     <string name="folder_kind_video">Video</string>
     <string name="folder_kind_video_formats">MP4, MKV, WEBM, MOV, AVI, TS</string>
     <string name="folder_minimum_header">Minimum file size</string>
