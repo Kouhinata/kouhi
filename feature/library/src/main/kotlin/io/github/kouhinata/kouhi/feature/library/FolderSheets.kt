@@ -45,6 +45,7 @@ import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.ColorFilter
 import androidx.compose.ui.graphics.drawscope.Stroke
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalResources
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
@@ -107,22 +108,43 @@ fun FolderOptionsSheet(
                     modifier = Modifier.padding(start = 2.dp, end = 2.dp, bottom = 8.dp),
                 )
             }
-            Row(
-                modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.spacedBy(10.dp),
-            ) {
-                KouhiQuietButton(
-                    text = stringResource(R.string.folder_cancel),
-                    onClick = onDismiss,
-                    modifier = Modifier.weight(1f),
-                )
-                KouhiCtaButton(
-                    text = stringResource(R.string.folder_choose),
-                    onClick = onChooseFolder,
-                    iconRes = DesignR.drawable.kouhi_ic_folder,
-                    enabled = options.hasKinds && !backupRunning,
-                    modifier = Modifier.weight(1.45f),
-                )
+            val largeFont = LocalDensity.current.fontScale >= 1.5f
+            if (largeFont) {
+                Column(
+                    modifier = Modifier.fillMaxWidth(),
+                    verticalArrangement = Arrangement.spacedBy(10.dp),
+                ) {
+                    KouhiQuietButton(
+                        text = stringResource(R.string.folder_cancel),
+                        onClick = onDismiss,
+                        modifier = Modifier.fillMaxWidth(),
+                    )
+                    KouhiCtaButton(
+                        text = stringResource(R.string.folder_choose),
+                        onClick = onChooseFolder,
+                        iconRes = DesignR.drawable.kouhi_ic_folder,
+                        enabled = options.hasKinds && !backupRunning,
+                        modifier = Modifier.fillMaxWidth(),
+                    )
+                }
+            } else {
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.spacedBy(10.dp),
+                ) {
+                    KouhiQuietButton(
+                        text = stringResource(R.string.folder_cancel),
+                        onClick = onDismiss,
+                        modifier = Modifier.weight(1f),
+                    )
+                    KouhiCtaButton(
+                        text = stringResource(R.string.folder_choose),
+                        onClick = onChooseFolder,
+                        iconRes = DesignR.drawable.kouhi_ic_folder,
+                        enabled = options.hasKinds && !backupRunning,
+                        modifier = Modifier.weight(1.45f),
+                    )
+                }
             }
         },
     ) {
