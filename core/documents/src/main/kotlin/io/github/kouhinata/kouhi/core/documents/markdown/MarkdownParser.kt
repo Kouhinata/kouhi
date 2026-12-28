@@ -222,22 +222,61 @@ private class MdBlockParser(
         val itemLines = ArrayList<String>()
         itemLines += first.text
         var index = start + 1
+        var openFence: FenceStart? = null
         while (index < lines.size) {
             val next = lines[index]
-            if (next.isBlank()) break
-            if (matchList(next) != null) break
-            if (indentColumns(next) > first.indent) {
-                itemLines += next.trimStart()
+            if (next.isBlank() && openFence == null) break
+            if (next.isNotBlank() && matchList(next) != null) break
+            if (next.isBlank() || indentColumns(next) > first.indent) {
+                val stripped = next.trimStart()
+                itemLines += stripped
+                val fence = openFence
+                if (fence == null) {
+                    openFence = matchFence(stripped)
+                } else if (isClosingFence(stripped, fence.char, fence.length)) {
+                    openFence = null
+                }
                 index++
             } else {
                 break
             }
         }
-        addInlineBlocks(
+        addListItemBlocks(
             itemLines,
             TextBlockKind.ListItem(ordered = first.ordered, level = level, start = first.start),
         )
         return index
+    }
+
+    private fun addListItemBlocks(lines: List<String>, kind: TextBlockKind) {
+        val textLines = ArrayList<String>()
+        var index = 0
+        while (index < lines.size) {
+            val line = lines[index]
+            val fence = matchFence(line)
+            if (fence == null) {
+                textLines += line
+                index++
+                continue
+            }
+            if (textLines.isNotEmpty()) {
+                addInlineBlocks(textLines, kind)
+                textLines.clear()
+            }
+            val content = ArrayList<String>()
+            index++
+            while (index < lines.size) {
+                if (isClosingFence(lines[index], fence.char, fence.length)) {
+                    index++
+                    break
+                }
+                content += if (fence.indent > 0) stripIndentColumns(lines[index], fence.indent) else lines[index]
+                index++
+            }
+            val code = content.joinToString("\n")
+            if (code.isNotEmpty()) blocks += MdBlock(TextBlock(text = code, kind = TextBlockKind.Code))
+        }
+        if (textLines.isNotEmpty()) addInlineBlocks(textLines, kind)
     }
 
     private fun parseParagraph(start: Int): Int {
