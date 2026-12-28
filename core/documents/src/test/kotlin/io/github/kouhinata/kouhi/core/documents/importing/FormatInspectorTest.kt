@@ -632,6 +632,13 @@ class FormatInspectorTest {
                 "Content-Type: text/html\r\n\r\n<html><title>Mail</title></html>",
         )
         assertEquals("Mail", FormatInspector.inspect(mhtml, "mail.mht").title)
+        val subject = textFile(
+            "subject.mht",
+            "MIME-Version: 1.0\r\nContent-Type: multipart/related; boundary=x\r\n" +
+                "Subject: =?utf-8?Q?Caf=C3=A9_Page?=\r\n\r\n--x\r\n" +
+                "Content-Type: text/html\r\n\r\n<p>no title</p>",
+        )
+        assertEquals("Café Page", FormatInspector.inspect(subject, "subject.mht").title)
         val badMhtml = textFile("bad.mht", "just some words")
         assertFailure("bad.mht", badMhtml) { assertEquals(ImportFailure.Damaged("MHTML"), it) }
 

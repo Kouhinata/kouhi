@@ -1,5 +1,6 @@
 package io.github.kouhinata.kouhi.core.documents.importing
 
+import io.github.kouhinata.kouhi.core.documents.html.decodeMimeHeader
 import java.io.File
 import java.io.IOException
 import java.io.RandomAccessFile
@@ -532,7 +533,15 @@ object FormatInspector {
         val sample = readSample(file, 256 * 1024)
         val head = String(sample, Charsets.ISO_8859_1).take(16 * 1024)
         if (!MIME_HEADER.containsMatchIn(head)) damaged("MHTML")
-        return ImportMetadata(title = extractMhtmlTitle(sample))
+        return ImportMetadata(title = extractMhtmlTitle(sample) ?: extractMhtmlSubject(sample))
+    }
+
+    /** Reads the top-level Subject header (RFC 2047 encoded words decoded) when the page has no title. */
+    private fun extractMhtmlSubject(sample: ByteArray): String? {
+        val text = String(sample, Charsets.ISO_8859_1)
+        val headerEnd = BLANK_LINE.find(text)?.range?.first ?: return null
+        val subject = SUBJECT_HEADER.find(text.substring(0, headerEnd))?.groupValues?.get(1) ?: return null
+        return decodeMimeHeader(subject)?.trim()?.takeIf { it.isNotEmpty() }
     }
 
     /** Decodes the HTML part (transfer encoding and charset) before reading its title (K-04). */
@@ -580,6 +589,7 @@ object FormatInspector {
     }
 
     private val MIME_HEADER = Regex("(?im)^(mime-version|content-type|from|subject):")
+    private val SUBJECT_HEADER = Regex("(?im)^subject[ \\t]*:[ \\t]*([^\\r\\n]*(?:\\r?\\n[ \\t]+[^\\r\\n]*)*)")
     private val HTML_TITLE = Regex("(?is)<title[^>]*>(.*?)</title>")
     private val HTML_TAG = Regex("<[^>]*>")
     private val MHTML_HTML_TYPE = Regex("(?im)^content-type:[ \t]*text/html")
