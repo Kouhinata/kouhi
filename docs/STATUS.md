@@ -1,11 +1,18 @@
 # Status
 
-Phase: 2 — in progress (T-201, T-202, T-203, T-204 done; T-205 next).
+Phase: 2 — in progress (T-201, T-202, T-203, T-204, T-205 done; T-206 next).
 Task: none in progress.
-Last green commit: 56af665 (CI run 52250752400: rules, lock, build, device 35 green).
-APK: CI debug 24,348,476 bytes, sha256 1cc45062241c3ce27304d504c364940bfbd3ea0f9095981533a0d1c0dd490e77 (installed APK hash verified on the Antigem virtual screen).
-Next: T-205 (PDF).
-Open problems: FR-004 deferred actions (Download, Pack, Send, Nearby) await later phases; reader controls beyond back, paper toggle and the progress strip wait for T-210..T-219; bottom navigation labels truncate at system font scale 2.0 (pre-existing, outside the T-201..T-204 folders); library row metadata labels truncate at system font scale 2.0 (for example Comic and FOLDER) in shared core/design KouhiLibraryRow, outside the T-204 folders.
+Last green commit: 1fcd87b (CI run 52273783847: rules, lock, build, device 35 green).
+APK: CI debug 24,367,484 bytes, sha256 6c82f0449ae1deaf5c9a6cf8ad385c2d8174c8b2ac00a5c68ebff8ddfa71cc97 (installed APK hash verified on the Antigem virtual screen).
+Next: T-206 (MD, HTML, MHTML).
+Open problems: FR-004 deferred actions (Download, Pack, Send, Nearby) await later phases; reader controls beyond back, paper toggle and the progress strip wait for T-210..T-219.
+
+Task     : T-205 PDF
+Commit   : 1fcd87b (CI green on 1fcd87b, run 52273783847)
+Scenario : pass
+Images   : Antigem virtual screen 610x1356. Fresh install. Multi-file import saved Normal.pdf, TwoColumn.pdf, Scanned.pdf, Large.pdf, SideBySide.pdf and SideBySide.cbz, and the notice listed "Locked.pdf: This PDF needs a password." and "Broken.pdf: This PDF is damaged or uses a feature that cannot be read." Normal opened in the reading layout as "PDF, 0%" through "PDF, 67%" to "PDF, 100%" across Kouhi PDF Page 1, Page 2 and Page 3 with the paper, header, back button and 0% to 100% dock; tapping the page hid the header and dock and tapping again showed them. Scanned.pdf showed "This PDF has no searchable text. Its pages are images." above SCANNED PAGE 1 and SCANNED PAGE 2 and reached PDF, 100%. Large.pdf opened at PDF, 0% and scrolled to Large PDF page 80 of 80 at PDF, 100%. TwoColumn.pdf drew the two-column sample page at PDF, 100%. SideBySide.pdf (Book/PDF) and SideBySide.cbz (Comic/CBZ) with the same three images showed SAME PAGE 1, SAME PAGE 2 and SAME PAGE 10 at 0%/67%/100% in the same reading layout, differing only in the PDF/CBZ subtitle and the PDF no-text notice on the image-only PDF. Temporarily renaming Normal's stored copy showed "Could not open this title", "Normal", "This file could not be found. It may have been moved, deleted or is no longer available." and Try again opened it after the file was restored. Light and dark themes were checked on the library, reader and scanned notice; at font scale 2.0 library rows showed "Book · PDF" / "Comic · CBZ", the scanned notice wrapped to two lines, and title, subtitle and 0%/100% dock stayed whole; 1.0 was restored.
+Findings : No blocking defect. Fixed the Android 15 platform text path in PlatformPdfTextBackend.kt / PdfText.kt so each word gets its own box via short selections and the shared column order can split two-column pages; unit tests cover word ranges, code points and single-column text, and the API 35 device test columnsAreReadOneAfterAnother passed. Updated SelectDetailsTest.kt to use MOBI as its still-unsupported format after PDF became openable. tools/check-rules.sh and tools/test_check_licenses.py pass. Test fixture folder /sdcard/Download/KouhiT205 removed; app data cleared; font_scale restored to 1.0 and night mode to yes.
+Not testable: rotation on the fixed 610x1356 virtual display (orientation is T-219); loading indicator during open (open finished before screenshots); two-column reading order inside the reader UI (no search or highlight screen yet; covered by the API 35 device test columnsAreReadOneAfterAnother); password entry UI (there is no password prompt yet; Locked.pdf shows the password-needed import reason).
 
 Task     : T-204 CBZ, CBT and image folders
 Commit   : 56af665 (CI green on 56af665, run 52250752400)
