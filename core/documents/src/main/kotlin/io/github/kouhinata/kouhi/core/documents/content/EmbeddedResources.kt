@@ -59,13 +59,15 @@ internal fun parseImageDataUri(raw: String): ImageDataUri? {
         percentDecodeBytes(payload)
     }
     if (bytes.isEmpty()) return null
-    val sniffed = sniffImage(bytes)?.let(::imageMime)
-    val mime = if (declared.startsWith("image/")) declared else sniffed ?: return null
+    val mime = if (declared.startsWith("image/")) declared else sniffedImageMime(bytes) ?: return null
     if (!mime.startsWith("image/")) return null
     return ImageDataUri(mime, bytes)
 }
 
-private fun imageMime(kind: String): String = when (kind) {
+/** Image MIME type for bytes whose header sniffing knows the container, else null. */
+internal fun sniffedImageMime(bytes: ByteArray): String? = sniffImage(bytes)?.let(::imageMimeFor)
+
+internal fun imageMimeFor(kind: String): String = when (kind) {
     "png" -> "image/png"
     "jpg" -> "image/jpeg"
     "gif" -> "image/gif"

@@ -63,7 +63,7 @@ internal fun parseEpubXhtml(
     mediaTypes: Map<String, String?>,
 ): XhtmlChapter {
     val baseDir = path.substringBeforeLast('/', "")
-    return parseXhtmlDocument(parseEpubXml(bytes, path), path) { src ->
+    return parseXhtmlDocument(parseEpubXml(bytes, path), path, EPUB_FORMAT) { src ->
         resolveEpubPath(baseDir, src)?.let { resolved -> DocumentResource(resolved, mediaTypes[resolved]) }
     }
 }
@@ -72,12 +72,14 @@ internal fun parseEpubXhtml(
 internal fun parseXhtmlDocument(
     document: Document,
     path: String,
+    format: String,
     resolveImage: (String) -> DocumentResource?,
 ): XhtmlChapter {
-    val root = document.documentElement ?: epubDamaged("$path is not valid XHTML")
+    val root = document.documentElement
+        ?: throw DocumentProblemException(DocumentFailure.Damaged(format, "$path is not valid XHTML"))
     val rootName = root.localName().lowercase(Locale.ROOT)
     if (rootName != "html" && rootName != "body" && rootName != "svg") {
-        epubDamaged("$path is not an XHTML document")
+        throw DocumentProblemException(DocumentFailure.Damaged(format, "$path is not an XHTML document"))
     }
     val body = if (rootName == "body") root else root.firstByLocalName("body") ?: root
     val walker = XhtmlWalker(resolveImage)
