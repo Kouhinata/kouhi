@@ -122,13 +122,15 @@ private class MdBlockParser(
         if (!FRONT_MATTER_OPEN.matches(lines[index])) return false
         val first = lines.getOrNull(index + 1) ?: return false
         if (first.isBlank()) return false
+        var hasKey = false
         var cursor = index + 1
         while (cursor < lines.size && !FRONT_MATTER_CLOSE.matches(lines[cursor])) {
             val line = lines[cursor]
             if (line.isNotBlank() && !looksLikeFrontMatterLine(line)) return false
+            if (FRONT_MATTER_KEY.matches(line)) hasKey = true
             cursor++
         }
-        return cursor < lines.size
+        return hasKey && cursor < lines.size
     }
 
     private fun looksLikeFrontMatterLine(line: String): Boolean =
