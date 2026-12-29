@@ -121,8 +121,21 @@ private class MdBlockParser(
     private fun startsFrontMatter(index: Int): Boolean {
         if (!FRONT_MATTER_OPEN.matches(lines[index])) return false
         val first = lines.getOrNull(index + 1) ?: return false
-        return first.isNotBlank() && FRONT_MATTER_KEY.matches(first)
+        if (first.isBlank()) return false
+        var cursor = index + 1
+        while (cursor < lines.size && !FRONT_MATTER_CLOSE.matches(lines[cursor])) {
+            val line = lines[cursor]
+            if (line.isNotBlank() && !looksLikeFrontMatterLine(line)) return false
+            cursor++
+        }
+        return cursor < lines.size
     }
+
+    private fun looksLikeFrontMatterLine(line: String): Boolean =
+        FRONT_MATTER_KEY.matches(line) ||
+            FRONT_MATTER_INDENTED.matches(line) ||
+            FRONT_MATTER_LIST_ITEM.matches(line) ||
+            FRONT_MATTER_COMMENT.matches(line)
 
     private fun parseQuote(start: Int): Int {
         if (quoteDepth >= MAX_QUOTE_DEPTH) {
@@ -507,6 +520,9 @@ private class MdBlockParser(
         val FRONT_MATTER_OPEN = Regex("^---[ \\t]*$")
         val FRONT_MATTER_CLOSE = Regex("^(?:---|\\.\\.\\.)[ \\t]*$")
         val FRONT_MATTER_KEY = Regex("^[A-Za-z0-9_][A-Za-z0-9_. -]*:(?:[ \\t].*)?$")
+        val FRONT_MATTER_INDENTED = Regex("^[ \\t]+.*$")
+        val FRONT_MATTER_LIST_ITEM = Regex("^-(?:[ \\t].*)?$")
+        val FRONT_MATTER_COMMENT = Regex("^#.*$")
         val QUOTE_LINE = Regex("^ {0,3}> ?(.*)$")
         val FENCE_OPEN = Regex("^( {0,3})(`{3,}|~{3,})(.*)$")
         val ATX_HEADING = Regex("^ {0,3}(#{1,6})(?:[ \\t]+(.*?))?[ \\t]*$")
