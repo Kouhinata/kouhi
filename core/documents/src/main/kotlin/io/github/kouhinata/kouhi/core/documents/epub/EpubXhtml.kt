@@ -388,6 +388,7 @@ private class XhtmlWalker(
     }
 
     private fun appendRuby(element: Element, run: InlineRun, style: InlineStyle) {
+        if (run.pendingBlockBoundary && hasRubyBaseContent(element)) startBlock(run, style)
         val baseStart = run.text.length
         val readings = ArrayList<String>()
         var child = element.firstChild
@@ -395,7 +396,7 @@ private class XhtmlWalker(
             when (child.nodeType) {
                 Node.TEXT_NODE, Node.CDATA_SECTION_NODE -> {
                     val value = child.nodeValue.orEmpty()
-                    if (value.isNotBlank()) run.append(value, style)
+                    if (value.isNotBlank()) appendRunText(run, value, style)
                 }
                 Node.ELEMENT_NODE -> {
                     val el = child as Element
@@ -417,6 +418,24 @@ private class XhtmlWalker(
             val reading = collapseWhitespace(readings.joinToString("")).text
             if (reading.isNotEmpty()) run.rubies += RubySpan(baseStart, baseEnd, reading)
         }
+    }
+
+    private fun hasRubyBaseContent(element: Element): Boolean {
+        var child = element.firstChild
+        while (child != null) {
+            when (child.nodeType) {
+                Node.TEXT_NODE, Node.CDATA_SECTION_NODE -> {
+                    if (child.nodeValue.orEmpty().any { !isCollapsibleWhitespace(it) }) return true
+                }
+                Node.ELEMENT_NODE -> {
+                    val el = child as Element
+                    val tag = el.localName().lowercase(Locale.ROOT)
+                    if (tag != "rt" && tag != "rp" && hasRubyBaseContent(el)) return true
+                }
+            }
+            child = child.nextSibling
+        }
+        return false
     }
 
     private fun walkList(list: Element, ordered: Boolean, level: Int) {
