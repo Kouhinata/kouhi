@@ -171,6 +171,12 @@ class AuditT206Test {
         assertEquals(listOf(RubySpan(5, 6, "かん")), blocks[0].ruby)
     }
 
+    @Test fun f18_headingBetweenSceneBreaksIsNotFrontMatter() {
+        val blocks = md("---\n# Chapter One\n\n---").blocks.filterIsInstance<TextBlock>()
+        assertEquals(listOf("Chapter One"), blocks.map { it.text })
+        assertEquals(listOf(TextBlockKind.Heading(1)), blocks.map { it.kind })
+    }
+
     @Test fun u1_formFeedDoesNotDamageThePage() {
         assertTrue(html("<p>page one\u000Cpage two</p>").allText().contains("page two"))
     }
