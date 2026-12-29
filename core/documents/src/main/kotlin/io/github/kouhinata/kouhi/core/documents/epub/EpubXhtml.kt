@@ -213,7 +213,7 @@ private class XhtmlWalker(
             when (child.nodeType) {
                 Node.TEXT_NODE, Node.CDATA_SECTION_NODE -> {
                     val value = child.nodeValue.orEmpty()
-                    if (!(run.isEmpty() && value.isBlank())) run.append(value, InlineStyle())
+                    if (!(run.isEmpty() && value.isBlank())) appendRunText(run, value, InlineStyle())
                 }
                 Node.ELEMENT_NODE -> handleContainerChild(child as Element, run, forcedKind)
             }
@@ -262,7 +262,7 @@ private class XhtmlWalker(
                     emitImageBlock(element, resource, imageAlt(element))
                 } else {
                     val alt = imageAlt(element)
-                    if (!alt.isNullOrEmpty()) run.append(alt, InlineStyle())
+                    if (!alt.isNullOrEmpty()) appendRunText(run, alt, InlineStyle())
                 }
             }
             tag == "svg" -> {
@@ -294,10 +294,7 @@ private class XhtmlWalker(
             when (child.nodeType) {
                 Node.TEXT_NODE, Node.CDATA_SECTION_NODE -> {
                     val value = child.nodeValue.orEmpty()
-                    if (run.pendingBlockBoundary && value.any { !isCollapsibleWhitespace(it) }) {
-                        startBlock(run, style)
-                    }
-                    run.append(value, style)
+                    appendRunText(run, value, style)
                 }
                 Node.ELEMENT_NODE -> appendInlineElement(child as Element, run, style)
             }
@@ -321,7 +318,7 @@ private class XhtmlWalker(
                     emitImageBlock(element, resource, imageAlt(element))
                 } else {
                     val alt = imageAlt(element)
-                    if (!alt.isNullOrEmpty()) run.append(alt, style)
+                    if (!alt.isNullOrEmpty()) appendRunText(run, alt, style)
                 }
             }
             tag == "svg" -> if (hasSvgImage(element)) {
@@ -488,6 +485,13 @@ private class XhtmlWalker(
     }
 
     private fun appendListText(run: InlineRun, value: String, style: InlineStyle) {
+        if (run.pendingBlockBoundary && value.any { !isCollapsibleWhitespace(it) }) {
+            startBlock(run, style)
+        }
+        run.append(value, style)
+    }
+
+    private fun appendRunText(run: InlineRun, value: String, style: InlineStyle) {
         if (run.pendingBlockBoundary && value.any { !isCollapsibleWhitespace(it) }) {
             startBlock(run, style)
         }
