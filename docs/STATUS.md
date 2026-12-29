@@ -2,17 +2,17 @@
 
 Phase: 2 — in progress (T-201, T-202, T-203, T-204, T-205, T-206 done; T-207 next).
 Task: none in progress.
-Last green commit: 614507a (CI run 52418405962: rules, lock, build, device 35 green).
-APK: CI debug 24,679,561 bytes, sha256 52a040278b157abed3d623f84f3000130c73427930cf28acc6bae81d21410ef4 (installed APK hash verified on the Antigem virtual screen).
+Last green commit: 78040c3 (CI run 52421843607: rules, lock, build, device 35 green).
+APK: CI debug 24,679,561 bytes, sha256 8cb7a79a6c69839e59470bb30295cc0ac7980713906a8a0f894eab9b73e229e3 (installed APK hash verified on the Antigem virtual screen).
 Next: T-207 (MOBI, AZW, AZW3, PRC, FB2).
 Open problems: FR-004 deferred actions (Download, Pack, Send, Nearby) await later phases; reader controls beyond back, paper toggle and the progress strip wait for T-210..T-219.
 
-Task     : T-206 MD, HTML, MHTML (reopened for multi-line front matter and ruby block boundary)
-Commit   : 614507a (CI green on 614507a, run 52418405962)
+Task     : T-206 MD, HTML, MHTML (reopened for a heading between scene breaks)
+Commit   : 78040c3 (CI green on 78040c3, run 52421843607)
 Scenario : pass
-Images   : Antigem virtual screen 610x1356. Fresh install of CI debug APK 614507a (sha256 verified on device). "Reaudit FrontLines.md" imported as a Book/MD title and opened at MD, 100%: "Chapter 1: The Beginning" and "She ran." rendered as text, with no raw "---" or "**" and no swallowed body. "Reaudit CommentFront.md" imported as a Book/MD title and opened at MD, 100%: the front matter "# comment" and "title: My Book" stayed a plain paragraph above "Hi", with no heading "comment". "Reaudit RubyBlock.html" imported as a Book/HTML title and opened at HTML, 100%: "One." was on its own line and "漢(かん)" on the next line, with the reading shown on 漢 only and not glued as "One.漢(かん)".
-Findings : No blocking defect. All three new audit tests were added first and failed as expected (f15, f16, f17; AuditT206Test 22 tests, 3 failed), then passed after the fixes. MarkdownParser now treats leading "---" as front matter only when the first following line is non-blank and every non-blank line up to the closer looks like YAML (key:, indented, "- ", "#"), so a body starting with a YAML-looking line is parsed normally and front matter starting with "# comment" still stays plain front matter. EpubXhtml.appendRuby now checks pendingBlockBoundary against ruby base content before recording the base range, starts the block first, and routes base text through appendRunText, so the line break comes before 漢 and the RubySpan covers only 漢. All 181 core/documents JVM tests pass locally; CI build (testDebugUnitTest, lintDebug, assembleDebug), rules, lock and device 35 jobs are green on 614507a; tools/check-rules.sh and tools/test_check_licenses.py pass. Test fixture folder /sdcard/Download/KouhiT206Round3 removed; app data cleared.
-Not testable: rotation on the fixed 610x1356 virtual display (orientation is T-219); loading indicator during open (open finished before screenshots); the ruby block boundary was checked on device through HTML (the shared Xhtml walker also used by EPUB and MHTML) and in unit tests.
+Images   : Antigem virtual screen 610x1356. Fresh install of CI debug APK 78040c3 (sha256 verified on device). "Reaudit HeadingBreak.md" (exactly "---\n# Chapter One\n\n---") imported and opened at MD, 100%: "Chapter One" rendered as the large serif heading with no raw "#" and no scene-break text.
+Findings : No blocking defect. The new audit test f18 was added first with fix_t206.py and failed as expected (AuditT206Test 23 tests, 1 failed: f18), then passed after the script fix. MarkdownParser.startsFrontMatter now requires at least one "key:" line (FRONT_MATTER_KEY) inside the block, so a heading between two scene breaks is parsed as a heading instead of being swallowed as front matter, while real front matter with a key stays plain front matter. fix_t206.py was deleted without being committed. All 182 core/documents JVM tests pass locally; CI build (testDebugUnitTest, lintDebug, assembleDebug), rules, lock and device 35 jobs are green on 78040c3; tools/check-rules.sh and tools/test_check_licenses.py pass. Test fixture folder /sdcard/Download/KouhiT206Round4 removed; app data cleared.
+Not testable: rotation on the fixed 610x1356 virtual display (orientation is T-219); loading indicator during open (open finished before screenshots); the heading case is Markdown-only and was checked on device through Markdown plus the unit test.
 
 Task     : T-205 PDF
 Commit   : 1fcd87b (CI green on 1fcd87b, run 52273783847)
