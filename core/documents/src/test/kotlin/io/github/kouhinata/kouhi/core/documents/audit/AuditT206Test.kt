@@ -9,6 +9,7 @@ import io.github.kouhinata.kouhi.core.documents.provider.DocumentSource
 import io.github.kouhinata.kouhi.core.model.Document
 import io.github.kouhinata.kouhi.core.model.ImageBlock
 import io.github.kouhinata.kouhi.core.model.InlineStyle
+import io.github.kouhinata.kouhi.core.model.RubySpan
 import io.github.kouhinata.kouhi.core.model.TextBlock
 import io.github.kouhinata.kouhi.core.model.TextBlockKind
 import io.github.kouhinata.kouhi.core.model.TextSpan
@@ -145,6 +146,29 @@ class AuditT206Test {
     @Test fun f14_textAfterAnInlineWrapperBlockIsSeparated() {
         assertEquals(listOf("First.\nSecond."), html("<span><p>First.</p></span>Second.").texts())
         assertEquals(listOf("One.\nTwo."), html("<div><font><p>One.</p></font>Two.</div>").texts())
+    }
+
+    @Test fun f15_yamlLookingFirstLineDoesNotMakeFrontMatter() {
+        val doc = md("---\nChapter 1: The Beginning\n\nShe **ran**.\n\n---")
+        val blocks = doc.blocks.filterIsInstance<TextBlock>()
+        assertEquals(listOf("Chapter 1: The Beginning", "She ran."), blocks.map { it.text })
+        assertEquals(listOf(TextBlockKind.Paragraph, TextBlockKind.Paragraph), blocks.map { it.kind })
+        assertEquals(listOf(TextSpan(4, 7, InlineStyle(bold = true))), blocks[1].spans)
+    }
+
+    @Test fun f16_frontMatterMayStartWithAComment() {
+        val doc = md("---\n# comment\ntitle: My Book\n---\n\nHi")
+        val blocks = doc.blocks.filterIsInstance<TextBlock>()
+        assertEquals(listOf("# comment\ntitle: My Book", "Hi"), blocks.map { it.text })
+        assertEquals(listOf(TextBlockKind.Paragraph, TextBlockKind.Paragraph), blocks.map { it.kind })
+    }
+
+    @Test fun f17_rubyAfterAnInlineWrapperBlockIsSeparated() {
+        val blocks = html("<span><p>One.</p></span><ruby>漢<rt>かん</rt></ruby>")
+            .blocks.filterIsInstance<TextBlock>()
+        assertEquals(1, blocks.size)
+        assertEquals("One.\n漢", blocks[0].text)
+        assertEquals(listOf(RubySpan(5, 6, "かん")), blocks[0].ruby)
     }
 
     @Test fun u1_formFeedDoesNotDamageThePage() {
