@@ -8,8 +8,10 @@ import io.github.kouhinata.kouhi.core.documents.provider.DocumentProvider
 import io.github.kouhinata.kouhi.core.documents.provider.DocumentSource
 import io.github.kouhinata.kouhi.core.model.Document
 import io.github.kouhinata.kouhi.core.model.ImageBlock
+import io.github.kouhinata.kouhi.core.model.InlineStyle
 import io.github.kouhinata.kouhi.core.model.TextBlock
 import io.github.kouhinata.kouhi.core.model.TextBlockKind
+import io.github.kouhinata.kouhi.core.model.TextSpan
 import java.io.ByteArrayInputStream
 import java.io.InputStream
 import org.junit.Assert.assertEquals
@@ -127,6 +129,22 @@ class AuditT206Test {
         md(text)
         val millis = (System.nanoTime() - start) / 1_000_000
         assertTrue("took $millis ms", millis < 2_000)
+    }
+
+    @Test fun f13_sceneBreakAtTheStartIsNotFrontMatter() {
+        val doc = md("---\n\n# Chapter One\n\nShe **ran**.\n\n---\n\nAfter.")
+        val blocks = doc.blocks.filterIsInstance<TextBlock>()
+        assertEquals(listOf("Chapter One", "She ran.", "After."), blocks.map { it.text })
+        assertEquals(
+            listOf(TextBlockKind.Heading(1), TextBlockKind.Paragraph, TextBlockKind.Paragraph),
+            blocks.map { it.kind },
+        )
+        assertEquals(listOf(TextSpan(4, 7, InlineStyle(bold = true))), blocks[1].spans)
+    }
+
+    @Test fun f14_textAfterAnInlineWrapperBlockIsSeparated() {
+        assertEquals(listOf("First.\nSecond."), html("<span><p>First.</p></span>Second.").texts())
+        assertEquals(listOf("One.\nTwo."), html("<div><font><p>One.</p></font>Two.</div>").texts())
     }
 
     @Test fun u1_formFeedDoesNotDamageThePage() {

@@ -9,7 +9,7 @@ Read first: `docs/02-design/SCREENS.md` (Reading), `docs/03-technical/FORMATS.md
 | [x] | T-203 | EPUB | core/documents, feature/reader | Original-text test + Antigem |
 | [x] | T-204 | CBZ, CBT and image folders as image blocks. CBR and CB7 come with T-209 | core/documents | Side-by-side screenshots |
 | [x] | T-205 | PDF | core/documents | Side-by-side screenshots |
-| [x] | T-206 | MD, HTML, MHTML | core/documents | Original-text test |
+| [ ] | T-206 | MD, HTML, MHTML | core/documents | Original-text test |
 | [ ] | T-207 | MOBI, AZW, AZW3, PRC, FB2 | core/documents | Original-text test |
 | [ ] | T-208 | DOCX, ODT, RTF | core/documents | Original-text test |
 | [ ] | T-209 | ZIP, RAR, 7Z archives, including CBR and CB7. The RAR library licence needs owner approval first | core/documents | Test |
